@@ -251,6 +251,10 @@ class _FakeAiStudyRepository implements AiStudyRepository {
             priorityRank: 1,
             weeklyMinutes: 240,
             sharePercentage: 40,
+            dailyMinutes: 35,
+            totalModules: 10,
+            remainingModules: 10,
+            targetModulesPerWeek: 1.4,
           ),
           AiSubjectAllocation(
             subjectCode: 'MAT',
@@ -258,6 +262,10 @@ class _FakeAiStudyRepository implements AiStudyRepository {
             priorityRank: 2,
             weeklyMinutes: 180,
             sharePercentage: 30,
+            dailyMinutes: 25,
+            totalModules: 10,
+            remainingModules: 10,
+            targetModulesPerWeek: 1.4,
           ),
         ],
         dailyFocusTasks: const [
@@ -275,7 +283,23 @@ class _FakeAiStudyRepository implements AiStudyRepository {
         modulePriorityBySubject: const {
           'PHY': ['PHY-M01'],
         },
-        generatedBy: 'gemini',
+        remainingDays: 90,
+        remainingWeeks: 12.9,
+        intensityLabel: 'Accelerated Bridge',
+        revisionBufferDays: 14,
+        recommendedModulesPerWeek: 2.5,
+        phaseTimeline: const [
+          StudyProgramPhasePlan(
+            phaseNumber: 1,
+            title: 'Priority Cross-Grade Core',
+            startDay: 1,
+            endDay: 30,
+            focusSubjects: ['PHY', 'MAT'],
+            weeklyModuleGoal: 2.5,
+            summary: 'Clear priority Physics & Mathematics foundations.',
+          ),
+        ],
+        generatedBy: 'adaptive',
         generatedAt: '2026-11-24T20:30:00.000Z',
       ),
       subjectSummaries: const [
@@ -511,7 +535,7 @@ void main() {
     expect(fakeAds.adPlayed, isTrue);
     expect(fakeAds.adClaimed, isTrue);
     expect(fakeRepo.generateCalls, 1);
-    expect(find.text('ACEDEX AI BLUEPRINT'), findsOneWidget);
+    expect(find.text('ADAPTIVE STUDY BLUEPRINT'), findsOneWidget);
     expect(find.text('Start Topic Study Program'), findsOneWidget);
 
     // Finish onboarding -> returns from full-screen route to Workspace with nav bar
@@ -521,13 +545,31 @@ void main() {
 
     expect(find.byType(AiTopicWorkspaceView), findsOneWidget);
     expect(find.byType(AcedexBottomNavBar), findsOneWidget);
-    expect(find.text('Physics Cross-Grade Map'), findsOneWidget);
+
+    // Level 1: Study Program Overview with Countdown & Big Subject Cards
+    expect(find.text('Study Program'), findsOneWidget);
+    expect(find.textContaining('DAYS LEFT'), findsOneWidget);
+    expect(find.text('Program Subjects'), findsOneWidget);
+    expect(find.text('Physics'), findsOneWidget);
+    expect(find.text('0/10 modules • 0% mastered'), findsWidgets);
+
+    // Tap Big Subject Card -> Level 2: Subject Modules & Inline Topics
+    await tester.ensureVisible(find.text('Physics'));
+    await tester.tap(find.text('Physics'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Physics Modules'), findsOneWidget);
     expect(find.text('0/10 modules mastered (0%)'), findsOneWidget);
     expect(
       find.text('Measurement Standards, Precision & Vector Analysis'),
       findsOneWidget,
     );
-    expect(find.text('G9 U1 • pp. 1–10'), findsOneWidget);
+    expect(find.text('Topics under Module 1 (2)'), findsOneWidget);
+    expect(
+      find.text('Review SI base and derived units with dimensional checks.'),
+      findsOneWidget,
+    );
+    expect(find.text('G9 U1 • pp. 1–10'), findsWidgets);
   });
 
   testWidgets(
@@ -603,6 +645,11 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    // Level 1 -> Tap Big Physics Subject Card -> Level 2 Subject Modules
+    await tester.ensureVisible(find.text('Physics'));
+    await tester.tap(find.text('Physics'));
+    await tester.pumpAndSettle();
+
     // Tap Module 1 card to open Detail Sheet
     await tester.tap(
       find.text('Measurement Standards, Precision & Vector Analysis'),
@@ -614,9 +661,14 @@ void main() {
     expect(find.text('Quick Notes'), findsOneWidget);
     expect(find.text('Unit 1: Physics and Human Society'), findsOneWidget);
 
-    // Check first learning step -> 50%
+    // Check first learning step inside AiModuleDetailSheet -> 50%
     await tester.tap(
-      find.text('Review SI base and derived units with dimensional checks.'),
+      find.descendant(
+        of: find.byType(AiModuleDetailSheet),
+        matching: find.text(
+          'Review SI base and derived units with dimensional checks.',
+        ),
+      ),
     );
     await tester.pumpAndSettle();
     expect(find.text('50% Mastered'), findsOneWidget);
@@ -664,14 +716,23 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Recommended Physics module displays AI Focus badge
-    expect(find.text('AI Focus'), findsOneWidget);
+    // Level 1 shows Big Subject Cards; open Physics -> pushes full-screen route
+    expect(find.byType(AiSubjectModulesScreen), findsNothing);
+    await tester.ensureVisible(find.text('Physics'));
+    await tester.tap(find.text('Physics'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AiSubjectModulesScreen), findsOneWidget);
+    expect(find.text('Focus'), findsOneWidget);
 
-    // Switch to Mathematics while fetch fails -> shows Retry CTA
+    // Navigate back to Study Program, then tap Mathematics while fetch fails -> shows Retry CTA
+    await tester.tap(find.byTooltip('Back to Study Program'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AiSubjectModulesScreen), findsNothing);
+    await tester.ensureVisible(find.text('Mathematics'));
     await tester.tap(find.text('Mathematics'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Mathematics Cross-Grade Map'), findsOneWidget);
+    expect(find.text('Mathematics Modules'), findsOneWidget);
     expect(find.text('Retry Loading Topics'), findsOneWidget);
 
     // Recover and retry -> serves Mathematics modules
@@ -680,7 +741,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Number Systems, Sets & Logic Foundations'), findsOneWidget);
-    expect(find.text('G9 U1 • pp. 1–26'), findsOneWidget);
+    expect(find.text('G9 U1 • pp. 1–26'), findsWidgets);
   });
 
   test(
@@ -889,8 +950,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('• Completed'), findsNothing);
 
-    // Switch back to AI Study tab, open PHY-M01, and mark referenced unit PHY-G09-U01 mastered
+    // Switch back to AI Study tab, tap Physics subject card, open PHY-M01, and mark referenced unit PHY-G09-U01 mastered
     await tester.tap(find.text('Switch To AI'));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Physics'));
+    await tester.tap(find.text('Physics'));
     await tester.pumpAndSettle();
 
     await tester.tap(
@@ -916,6 +981,8 @@ void main() {
     await tester.tapAt(const Offset(10, 10));
     await tester.pumpAndSettle();
 
+    await tester.tap(find.byTooltip('Back to Study Program'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Switch To Study'));
     await tester.pumpAndSettle();
 

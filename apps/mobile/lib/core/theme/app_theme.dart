@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'app_colors.dart';
 
-/// Central Material 3 Theme Configuration for Acedex Mobile (Purple System)
+/// Central Material 3 Theme Configuration for Acedex Mobile (Deep Petrol Teal System)
 abstract class AppTheme {
   /// --- Light Theme ---
   static ThemeData get lightTheme {
@@ -153,23 +153,24 @@ abstract class AppTheme {
       primary: AppColors.darkPrimary,
       onPrimary: AppColors.darkOnAccent,
       primaryContainer: AppColors.darkAccentSoft,
-      onPrimaryContainer: AppColors.darkPrimary,
+      onPrimaryContainer: AppColors.darkAccentText,
       secondary: AppColors.darkSecondaryText,
       onSecondary: AppColors.darkBackground,
       secondaryContainer: AppColors.darkAccentSoft,
-      onSecondaryContainer: AppColors.darkPrimary,
+      onSecondaryContainer: AppColors.darkAccentText,
       tertiary: AppColors.darkAccent,
       onTertiary: AppColors.darkOnAccent,
       surface: AppColors.darkSurface,
       onSurface: AppColors.darkText,
+      surfaceContainerLow: AppColors.darkSurface,
       surfaceContainerHighest: AppColors.darkRaised,
       onSurfaceVariant: AppColors.darkSecondaryText,
       error: AppColors.darkError,
-      onError: AppColors.darkOnAccent,
-      errorContainer: AppColors.darkAccentSoft,
+      onError: AppColors.darkBackground,
+      errorContainer: AppColors.darkErrorSoft,
       onErrorContainer: AppColors.darkError,
       outline: AppColors.darkLine,
-      outlineVariant: AppColors.darkLine.withValues(alpha: 0.5),
+      outlineVariant: AppColors.darkLine.withValues(alpha: 0.55),
     );
 
     return ThemeData(
@@ -200,6 +201,22 @@ abstract class AppTheme {
           side: const BorderSide(color: AppColors.darkLine, width: 1),
         ),
       ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: AppColors.darkSurface,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(24),
+          side: const BorderSide(color: AppColors.darkLine, width: 1),
+        ),
+      ),
+      bottomSheetTheme: const BottomSheetThemeData(
+        backgroundColor: AppColors.darkSurface,
+        surfaceTintColor: Colors.transparent,
+        modalBackgroundColor: AppColors.darkSurface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+      ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           backgroundColor: AppColors.darkPrimary,
@@ -219,7 +236,7 @@ abstract class AppTheme {
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.darkPrimary,
+          foregroundColor: AppColors.darkAccentText,
           minimumSize: const Size.fromHeight(48),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
           side: const BorderSide(color: AppColors.darkPrimary, width: 1.5),
@@ -246,14 +263,14 @@ abstract class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(20),
-          borderSide: const BorderSide(color: AppColors.darkPrimary, width: 1.8),
+          borderSide: const BorderSide(color: AppColors.darkAccentText, width: 1.8),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(20),
           borderSide: const BorderSide(color: AppColors.darkError, width: 1.5),
         ),
         labelStyle: const TextStyle(color: AppColors.darkSecondaryText, fontSize: 14),
-        hintStyle: TextStyle(color: AppColors.darkSecondaryText.withValues(alpha: 0.7), fontSize: 14),
+        hintStyle: TextStyle(color: AppColors.darkSecondaryText.withValues(alpha: 0.72), fontSize: 14),
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: AppColors.darkBackground,
@@ -264,7 +281,7 @@ abstract class AppTheme {
             return const TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.bold,
-              color: AppColors.darkPrimary,
+              color: AppColors.darkAccentText,
             );
           }
           return const TextStyle(
@@ -275,9 +292,9 @@ abstract class AppTheme {
         }),
         iconTheme: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
-            return const IconThemeData(color: AppColors.darkPrimary, size: 24);
+            return const IconThemeData(color: AppColors.darkAccentText, size: 24);
           }
-          return const IconThemeData(color: AppColors.darkSecondaryText, size: 24);
+          return const IconThemeData(color: AppColors.darkMutedIcon, size: 24);
         }),
       ),
       dividerTheme: const DividerThemeData(

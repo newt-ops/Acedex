@@ -137,6 +137,20 @@ export interface AiSubjectAllocation {
   priorityRank: number | null;
   weeklyMinutes: number;
   sharePercentage: number;
+  dailyMinutes?: number;
+  totalModules?: number;
+  remainingModules?: number;
+  targetModulesPerWeek?: number;
+}
+
+export interface StudyProgramPhasePlan {
+  phaseNumber: number;
+  title: string;
+  startDay: number;
+  endDay: number;
+  focusSubjects: string[];
+  weeklyModuleGoal: number;
+  summary: string;
 }
 
 export interface AiDailyTaskItem {
@@ -169,7 +183,14 @@ export interface AiStudyProgram {
   subjectAllocations: AiSubjectAllocation[];
   dailyFocusTasks: AiDailyTaskItem[];
   modulePriorityBySubject: Record<string, string[]>;
-  generatedBy: 'gemini' | 'deterministic';
+  examTargetDate?: string;
+  remainingDays?: number;
+  remainingWeeks?: number;
+  intensityLabel?: string;
+  revisionBufferDays?: number;
+  recommendedModulesPerWeek?: number;
+  phaseTimeline?: StudyProgramPhasePlan[];
+  generatedBy: 'adaptive' | 'gemini' | 'deterministic';
   generatedDate?: string;
   generatedAt: string;
 }

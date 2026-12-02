@@ -61,7 +61,7 @@ class LiquidDomePainter extends CustomPainter {
 
     path.close();
 
-    // Fill with Canonical Royal Purple
+    // Fill with Deep Petrol Teal brand tone
     final fillPaint = Paint()
       ..shader = LinearGradient(
         begin: Alignment.topCenter,

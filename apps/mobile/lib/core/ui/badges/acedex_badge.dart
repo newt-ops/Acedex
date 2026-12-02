@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../theme/app_colors.dart';
 
 enum AcedexBadgeVariant {
   primary,
@@ -34,22 +35,22 @@ class AcedexBadge extends StatelessWidget {
     switch (variant) {
       case AcedexBadgeVariant.primary:
         backgroundColor = theme.colorScheme.primaryContainer;
-        textColor = theme.colorScheme.primary;
+        textColor = theme.colorScheme.onPrimaryContainer;
         break;
       case AcedexBadgeVariant.success:
-        backgroundColor = isDark ? const Color(0xFF132F21) : const Color(0xFFDCFCE7);
-        textColor = isDark ? const Color(0xFF4ADE80) : const Color(0xFF16A34A);
+        backgroundColor = isDark ? AppColors.darkSuccessSoft : AppColors.successContainer;
+        textColor = isDark ? AppColors.darkSuccess : AppColors.success;
         break;
       case AcedexBadgeVariant.warning:
-        backgroundColor = isDark ? const Color(0xFF32230D) : const Color(0xFFFEF3C7);
-        textColor = isDark ? const Color(0xFFFBBF24) : const Color(0xFFD97706);
+        backgroundColor = isDark ? AppColors.darkWarningSoft : AppColors.warningContainer;
+        textColor = isDark ? AppColors.darkWarning : AppColors.warning;
         break;
       case AcedexBadgeVariant.error:
-        backgroundColor = isDark ? const Color(0xFF351515) : const Color(0xFFFEE2E2);
-        textColor = isDark ? const Color(0xFFF87171) : const Color(0xFFDC2626);
+        backgroundColor = isDark ? AppColors.darkErrorSoft : AppColors.errorContainer;
+        textColor = isDark ? AppColors.darkError : AppColors.error;
         break;
       case AcedexBadgeVariant.neutral:
-        backgroundColor = isDark ? const Color(0xFF2B2B31) : const Color(0xFFE4E4E8);
+        backgroundColor = isDark ? AppColors.darkRaised : AppColors.lightLine;
         textColor = theme.colorScheme.onSurfaceVariant;
         break;
     }

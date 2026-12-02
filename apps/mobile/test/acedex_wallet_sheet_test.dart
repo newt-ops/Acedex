@@ -231,7 +231,7 @@ void main() {
     expect(find.textContaining('left'), findsNothing);
 
     // Bank-style statement shows BOTH earn & spend rows with running balances
-    expect(find.text('TRANSACTION LOGS'), findsOneWidget);
+    expect(find.text('DAILY LOGS'), findsOneWidget);
     expect(find.text('Unit Assessment Entry (PHY-G09-U01)'), findsOneWidget);
     expect(find.text('-10 AC'), findsOneWidget);
     expect(find.text('Bal: 15 AC'), findsOneWidget);
@@ -257,8 +257,16 @@ void main() {
 
     expect(find.text('25 AC'), findsOneWidget);
     expect(EconomyService.instance.coinBalanceNotifier.value, 25);
+    expect(find.text('Today'), findsOneWidget);
+    expect(find.text('Nov 25, 2026'), findsOneWidget);
     expect(find.text('Watched Rewarded Ad (+10 AC)'), findsOneWidget);
     expect(find.text('+10 AC'), findsOneWidget);
+
+    // Older day is collapsed by default; tapping its header expands its logs
+    await tester.ensureVisible(find.text('Nov 25, 2026'));
+    await tester.tap(find.text('Nov 25, 2026'));
+    await tester.pumpAndSettle();
+    expect(find.text('Unit Assessment Entry (PHY-G09-U01)'), findsOneWidget);
 
     // Watch Ad stays enabled with no daily limit even when remaining counter hits 0
     expect(find.text('Watch 1 Ad (+10 AC)'), findsOneWidget);

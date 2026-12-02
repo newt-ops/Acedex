@@ -54,7 +54,7 @@ class _CurriculumHeroCardState extends State<CurriculumHeroCard> {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final primaryColor = theme.colorScheme.primary;
-    final lineBorder = isDark ? const Color(0xFF383842) : const Color(0xFFE4E4E8);
+    final lineBorder = isDark ? AppColors.darkLine : AppColors.lightLine;
     final subtextColor = isDark ? AppColors.darkSubtext : AppColors.lightSubtext;
 
     final totalUnits = widget.subject.units.length;
@@ -91,16 +91,8 @@ class _CurriculumHeroCardState extends State<CurriculumHeroCard> {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: isDark
-              ? const [
-                  Color(0xFF211826),
-                  Color(0xFF1C1722),
-                  Color(0xFF18181F),
-                ]
-              : const [
-                  Color(0xFFFBF6FD),
-                  Color(0xFFF4E9F8),
-                  Color(0xFFEFE2F4),
-                ],
+              ? AppColors.darkHeroGradient
+              : AppColors.lightHeroGradient,
         ),
         border: Border.all(
           color: primaryColor.withValues(alpha: isDark ? 0.22 : 0.16),
@@ -220,7 +212,7 @@ class _CurriculumHeroCardState extends State<CurriculumHeroCard> {
                       gradient: LinearGradient(
                         colors: [
                           primaryColor,
-                          isDark ? const Color(0xFFC478D8) : const Color(0xFF782390),
+                          isDark ? AppColors.darkAccentText : AppColors.limeHighlight,
                         ],
                       ),
                       borderRadius: BorderRadius.circular(999),

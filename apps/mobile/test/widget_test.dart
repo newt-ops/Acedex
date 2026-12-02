@@ -1,6 +1,8 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:acedex/core/models/user_profile.dart';
+import 'package:acedex/core/ui/ui.dart';
 import 'package:acedex/features/auth/screens/auth_screen.dart';
 import 'package:acedex/features/home/screens/home_screen.dart';
 import 'package:acedex/features/splash/screens/loading_screen.dart';
@@ -55,5 +57,26 @@ void main() {
 
     expect(find.byType(HomeScreen), findsOneWidget);
     expect(find.text('Abebe Kebede'), findsOneWidget);
+    expect(find.byType(AcedexHeaderBar), findsOneWidget);
+
+    // Switch to Study, Progress, and Profile tabs -> constant Home header is hidden
+    await tester.tap(find.byKey(const Key('nav-slot-1')));
+    await tester.pumpAndSettle();
+    expect(find.byType(AcedexHeaderBar), findsNothing);
+
+    await tester.tap(find.byKey(const Key('nav-slot-3')));
+    await tester.pumpAndSettle();
+    expect(find.byType(AcedexHeaderBar), findsNothing);
+    expect(find.text('Progress'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('nav-slot-4')));
+    await tester.pumpAndSettle();
+    expect(find.byType(AcedexHeaderBar), findsNothing);
+    expect(find.text('Profile'), findsOneWidget);
+
+    // Switch back to Home tab -> AcedexHeaderBar returns
+    await tester.tap(find.byKey(const Key('nav-slot-0')));
+    await tester.pumpAndSettle();
+    expect(find.byType(AcedexHeaderBar), findsOneWidget);
   });
 }

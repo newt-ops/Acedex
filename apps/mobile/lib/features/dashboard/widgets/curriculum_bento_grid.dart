@@ -94,8 +94,8 @@ class _CurriculumBentoGridState extends State<CurriculumBentoGrid>
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final primaryColor = theme.colorScheme.primary;
-    final surfaceColor = isDark ? const Color(0xFF1B1B1F) : const Color(0xFFF4F4F6);
-    final lineBorder = isDark ? const Color(0xFF2B2B31) : const Color(0xFFE4E4E8);
+    final surfaceColor = isDark ? AppColors.darkSurface : AppColors.lightSurface;
+    final lineBorder = isDark ? AppColors.darkLine : AppColors.lightLine;
     final subtextColor = isDark ? AppColors.darkSubtext : AppColors.lightSubtext;
 
     return Column(

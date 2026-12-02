@@ -261,9 +261,9 @@ class _AddStudyPlanSheetState extends State<AddStudyPlanSheet> {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final primaryColor = theme.colorScheme.primary;
-    final surfaceColor = isDark ? const Color(0xFF1B1B1F) : const Color(0xFFF4F4F6);
-    final raisedBg = isDark ? const Color(0xFF2B2B31) : Colors.white;
-    final lineBorder = isDark ? const Color(0xFF383842) : const Color(0xFFE4E4E8);
+    final surfaceColor = isDark ? AppColors.darkSurface : AppColors.lightSurface;
+    final raisedBg = isDark ? AppColors.darkRaised : Colors.white;
+    final lineBorder = isDark ? AppColors.darkLine : AppColors.lightLine;
     final subtextColor = isDark ? AppColors.darkSubtext : AppColors.lightSubtext;
     final durationMins = (_endMinutes - _startMinutes).clamp(15, 600);
 

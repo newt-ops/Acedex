@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../theme/app_colors.dart';
 
 /// Apple-Style Shimmer & Skeleton Loading System
 ///
@@ -79,7 +80,7 @@ class AcedexSkeletonBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final defaultBg = isDark ? const Color(0xFF23232A) : const Color(0xFFE4E4E9);
+    final defaultBg = isDark ? AppColors.darkSkeletonBone : const Color(0xFFE3ECEF);
 
     return Container(
       width: width,
@@ -122,9 +123,9 @@ class AcedexSkeletonUnitCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final cardBg = isDark ? const Color(0xFF16161A) : Colors.white;
-    final border = isDark ? const Color(0xFF26262E) : const Color(0xFFECECEF);
-    final boneBg = isDark ? const Color(0xFF24242C) : const Color(0xFFE6E6EC);
+    final cardBg = isDark ? AppColors.darkSurface : Colors.white;
+    final border = isDark ? AppColors.darkLine : const Color(0xFFECECEF);
+    final boneBg = isDark ? AppColors.darkSkeletonBone : const Color(0xFFE6E6EC);
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -205,8 +206,8 @@ class AcedexSkeletonCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final cardBg = isDark ? const Color(0xFF16161A) : Colors.white;
-    final border = isDark ? const Color(0xFF26262E) : const Color(0xFFECECEF);
+    final cardBg = isDark ? AppColors.darkSurface : Colors.white;
+    final border = isDark ? AppColors.darkLine : const Color(0xFFECECEF);
 
     return Container(
       height: height,
@@ -282,9 +283,9 @@ class AcedexDashboardSkeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final cardBg = isDark ? const Color(0xFF16161A) : Colors.white;
-    final border = isDark ? const Color(0xFF26262E) : const Color(0xFFECECEF);
-    final boneBg = isDark ? const Color(0xFF24242C) : const Color(0xFFE6E6EC);
+    final cardBg = isDark ? AppColors.darkSurface : Colors.white;
+    final border = isDark ? AppColors.darkLine : const Color(0xFFECECEF);
+    final boneBg = isDark ? AppColors.darkSkeletonBone : const Color(0xFFE6E6EC);
 
     return AcedexSkeleton(
       child: SingleChildScrollView(
@@ -483,7 +484,7 @@ class AcedexStudySkeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final boneBg = isDark ? const Color(0xFF24242C) : const Color(0xFFE6E6EC);
+    final boneBg = isDark ? AppColors.darkSkeletonBone : const Color(0xFFE6E6EC);
 
     return AcedexSkeleton(
       child: SingleChildScrollView(
@@ -540,9 +541,9 @@ class AcedexAiStudySkeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final cardBg = isDark ? const Color(0xFF16161A) : Colors.white;
-    final border = isDark ? const Color(0xFF26262E) : const Color(0xFFECECEF);
-    final boneBg = isDark ? const Color(0xFF24242C) : const Color(0xFFE6E6EC);
+    final cardBg = isDark ? AppColors.darkSurface : Colors.white;
+    final border = isDark ? AppColors.darkLine : const Color(0xFFECECEF);
+    final boneBg = isDark ? AppColors.darkSkeletonBone : const Color(0xFFE6E6EC);
 
     return AcedexSkeleton(
       child: SingleChildScrollView(
@@ -633,9 +634,9 @@ class AcedexProgressSkeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final cardBg = isDark ? const Color(0xFF16161A) : Colors.white;
-    final border = isDark ? const Color(0xFF26262E) : const Color(0xFFECECEF);
-    final boneBg = isDark ? const Color(0xFF24242C) : const Color(0xFFE6E6EC);
+    final cardBg = isDark ? AppColors.darkSurface : Colors.white;
+    final border = isDark ? AppColors.darkLine : const Color(0xFFECECEF);
+    final boneBg = isDark ? AppColors.darkSkeletonBone : const Color(0xFFE6E6EC);
 
     return AcedexSkeleton(
       child: SingleChildScrollView(
@@ -723,9 +724,9 @@ class AcedexProfileSkeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final cardBg = isDark ? const Color(0xFF16161A) : Colors.white;
-    final border = isDark ? const Color(0xFF26262E) : const Color(0xFFECECEF);
-    final boneBg = isDark ? const Color(0xFF24242C) : const Color(0xFFE6E6EC);
+    final cardBg = isDark ? AppColors.darkSurface : Colors.white;
+    final border = isDark ? AppColors.darkLine : const Color(0xFFECECEF);
+    final boneBg = isDark ? AppColors.darkSkeletonBone : const Color(0xFFE6E6EC);
 
     return AcedexSkeleton(
       child: SingleChildScrollView(

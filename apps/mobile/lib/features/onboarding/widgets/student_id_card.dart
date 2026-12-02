@@ -178,10 +178,10 @@ class StudentIdCardState extends State<StudentIdCard>
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1B1B1F) : const Color(0xFFFFFFFF),
+        color: isDark ? AppColors.darkSurface : AppColors.lightRaised,
         borderRadius: BorderRadius.circular(22),
         border: Border.all(
-          color: isDark ? const Color(0xFF382A40) : const Color(0xFFE4E4E8),
+          color: isDark ? AppColors.darkLine : AppColors.lightLine,
           width: 1.2,
         ),
         boxShadow: [

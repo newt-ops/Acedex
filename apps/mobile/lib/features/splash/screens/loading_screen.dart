@@ -15,7 +15,7 @@ import '../painters/liquid_dome_painter.dart';
 /// - Stage 1 (0.0s – 2.2s): Splash lockup with staggered Apple springs for the
 ///   3-part vector Acedex mark (arch, wave, orb) and geometric "Acedex" wordmark.
 /// - Stage 2 (2.2s – 5.6s): Liquid morph from center orb into a full-bleed convex
-///   Royal Purple dome with multi-harmonic wave ripples, revealing upper
+///   Deep Petrol Teal dome with multi-harmonic wave ripples, revealing upper
 ///   "STUDY FLOW" / "Focus deeply" editorial copy and floating dome emblem with
 ///   concentric breathing rings.
 /// - Stage 3 (5.6s – 7.0s+): Dome gracefully settles to lower ~33% of the viewport,
@@ -133,6 +133,8 @@ class _LoadingScreenState extends State<LoadingScreen>
     final isDark = theme.brightness == Brightness.dark;
 
     final accent = isDark ? AppColors.darkAccent : AppColors.lightAccent;
+    final accentText =
+        isDark ? AppColors.darkAccentText : AppColors.lightPrimary;
     final accentSoft =
         isDark ? AppColors.darkAccentSoft : AppColors.lightAccentSoft;
     final onAccent = isDark ? AppColors.darkOnAccent : AppColors.lightOnAccent;
@@ -194,7 +196,7 @@ class _LoadingScreenState extends State<LoadingScreen>
                             waveSpring: visualState.waveSpring,
                             orbSpring: visualState.orbSpring,
                             showOrb: visualState.svgOrbOpacity > 0.5,
-                            color: accent,
+                            color: accentText,
                           ),
                         ),
                       ),
@@ -259,7 +261,9 @@ class _LoadingScreenState extends State<LoadingScreen>
                               width: 6,
                               height: 6,
                               decoration: BoxDecoration(
-                                color: accent,
+                                color: isDark
+                                    ? AppColors.limeHighlight
+                                    : accentText,
                                 shape: BoxShape.circle,
                               ),
                             ),
@@ -270,7 +274,7 @@ class _LoadingScreenState extends State<LoadingScreen>
                                 fontSize: 11,
                                 fontWeight: FontWeight.w800,
                                 letterSpacing: 1.0,
-                                color: accent,
+                                color: accentText,
                               ),
                             ),
                           ],
@@ -405,7 +409,7 @@ class _LoadingScreenState extends State<LoadingScreen>
                             fontSize: 11,
                             fontWeight: FontWeight.w800,
                             letterSpacing: 1.0,
-                            color: accent,
+                            color: accentText,
                           ),
                         ),
                       ),

@@ -5,6 +5,8 @@ import '../../../core/models/user_profile.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/storage/auth_storage.dart';
 import '../../../core/ui/ui.dart';
+import '../../study/models/study_models.dart';
+import '../../study/widgets/unit_quick_notes_sheet.dart';
 import '../models/ai_study_models.dart';
 import '../screens/ai_calibration_screen.dart';
 import '../services/ai_study_service.dart';
@@ -49,6 +51,7 @@ class _AiStudyScreenState extends State<AiStudyScreen> {
 
   AiTopicProgramOverview? _overview;
   String _selectedSubjectCode = '';
+  final ValueNotifier<int> _detailRevision = ValueNotifier<int>(0);
   final Map<String, List<TopicModuleItem>> _modulesBySubject = {};
 
   @override
@@ -72,10 +75,19 @@ class _AiStudyScreenState extends State<AiStudyScreen> {
   }
 
   @override
+  void setState(VoidCallback fn) {
+    super.setState(fn);
+    if (mounted) {
+      _detailRevision.value++;
+    }
+  }
+
+  @override
   void dispose() {
     AuthStorage.instance.completedUnitsNotifier.removeListener(
       _onExternalUnitCompletionsChanged,
     );
+    _detailRevision.dispose();
     super.dispose();
   }
 
@@ -251,14 +263,92 @@ class _AiStudyScreenState extends State<AiStudyScreen> {
     }
   }
 
+  Future<void> _openSubjectDetail(String subjectCode) async {
+    final normalized = subjectCode.toUpperCase().trim();
+    if (normalized.isEmpty) return;
+
+    unawaited(_loadSubjectModules(normalized));
+
+    await Navigator.of(context, rootNavigator: true).push<void>(
+      MaterialPageRoute<void>(
+        builder: (ctx) => AiSubjectModulesScreen(
+          revisionListenable: _detailRevision,
+          getOverview: () =>
+              _overview ??
+              const AiTopicProgramOverview(
+                hasProgram: false,
+                canGenerateToday: true,
+                requiresAd: true,
+                subjectSummaries: [],
+              ),
+          subjectCode: normalized,
+          getModules: () => _modulesBySubject[normalized] ?? const [],
+          getIsLoadingModules: () =>
+              _loadingModules &&
+              _selectedSubjectCode.toUpperCase() == normalized,
+          getModulesError: () =>
+              _selectedSubjectCode.toUpperCase() == normalized
+                  ? _modulesError
+                  : null,
+          onRetryLoadModules: () => _loadSubjectModules(normalized),
+          onOpenModule: _openModuleDetail,
+          onToggleTopicStep: (mod, stepNum, completed) =>
+              _updateModuleProgress(
+                mod,
+                stepNumber: stepNum,
+                stepCompleted: completed,
+              ),
+          onToggleModuleMastered: (mod, completed) =>
+              _updateModuleProgress(mod, isCompleted: completed),
+          onOpenQuickNotes: _openQuickNotesForReference,
+        ),
+      ),
+    );
+  }
+
+  void _openQuickNotesForReference(
+    TopicModuleItem module,
+    TopicReadingReference ref,
+  ) {
+    final unit = StudyUnit(
+      id: ref.unitCode,
+      code: 'U${ref.unitNumber}',
+      title: ref.unitTitle,
+      examWeight: ref.pages,
+      expanded: true,
+      topics: const [],
+      unitCode: ref.unitCode,
+    );
+    final subject = SubjectCurriculum(
+      id: module.subjectCode.toLowerCase(),
+      name: module.subjectName,
+      mastery: module.progressPercentage,
+      lastTopicId: module.moduleId,
+      iconData: AiStudyPresets.iconForSubjectCode(module.subjectCode),
+      color: Theme.of(context).colorScheme.primary,
+      units: const [],
+    );
+
+    UnitQuickNotesSheet.show(
+      context,
+      unit: unit,
+      subject: subject,
+      primaryActionLabel: 'Done Reading Notes',
+      onCompleteAndUnlockAssessment: () {},
+    );
+  }
+
   Future<void> _openDailyTask(AiDailyTaskItem task) async {
     final code = task.subjectCode.toUpperCase().trim();
     if (code.isEmpty) return;
 
-    if (code != _selectedSubjectCode.toUpperCase() ||
-        (_modulesBySubject[code] ?? const []).isEmpty) {
-      await _loadSubjectModules(code);
-    }
+    final loadFuture = (code != _selectedSubjectCode.toUpperCase() ||
+            (_modulesBySubject[code] ?? const []).isEmpty)
+        ? _loadSubjectModules(code)
+        : Future<void>.value();
+
+    unawaited(_openSubjectDetail(code));
+    await loadFuture;
 
     if (!mounted) return;
     final list = _modulesBySubject[code] ?? const [];
@@ -605,13 +695,24 @@ class _AiStudyScreenState extends State<AiStudyScreen> {
         return AiTopicWorkspaceView(
           overview: overview,
           selectedSubjectCode: _selectedSubjectCode,
+          isSubjectDetailOpen: false,
           modules: currentModules,
           isLoadingModules: _loadingModules,
           modulesError: _modulesError,
-          onSelectSubject: _loadSubjectModules,
+          onSelectSubject: _openSubjectDetail,
+          onBackToProgram: null,
           onRetryLoadModules: () => _loadSubjectModules(_selectedSubjectCode),
           onOpenDailyTask: _openDailyTask,
           onOpenModule: _openModuleDetail,
+          onToggleTopicStep: (mod, stepNum, completed) =>
+              _updateModuleProgress(
+                mod,
+                stepNumber: stepNum,
+                stepCompleted: completed,
+              ),
+          onToggleModuleMastered: (mod, completed) =>
+              _updateModuleProgress(mod, isCompleted: completed),
+          onOpenQuickNotes: _openQuickNotesForReference,
           onRecalibrate: _openFullScreenCalibration,
         );
     }

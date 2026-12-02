@@ -120,16 +120,16 @@ class _SmartNotesReaderSheetState extends State<SmartNotesReaderSheet> {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final surfaceColor =
-        isDark ? const Color(0xFF16161C) : const Color(0xFFFFFFFF);
-    final cardBg = isDark ? const Color(0xFF1E1E26) : const Color(0xFFF7F7F9);
-    final raisedBg = isDark ? const Color(0xFF2B2B36) : const Color(0xFFECECEF);
+        isDark ? AppColors.darkSurface : AppColors.lightBackground;
+    final cardBg = isDark ? AppColors.darkRaised : AppColors.lightSurface;
+    final raisedBg = isDark ? AppColors.darkAccentSoft : const Color(0xFFE7EFF2);
     final lineColor = isDark ? AppColors.darkLine : AppColors.lightLine;
     final textColor = isDark ? AppColors.darkText : AppColors.lightText;
     final subtextColor =
         isDark ? AppColors.darkSecondaryText : AppColors.lightSecondaryText;
-    final accent = isDark ? AppColors.accentDark : AppColors.royalPurple;
+    final accent = isDark ? AppColors.accentDark : AppColors.petrol;
     final accentSoft =
-        isDark ? accent.withValues(alpha: 0.18) : AppColors.royalPurpleSoft;
+        isDark ? AppColors.accentSoftDark : AppColors.accentSoftLight;
 
     final mediaQuery = MediaQuery.of(context);
     final maxHeight = mediaQuery.size.height * 0.90;
@@ -499,7 +499,7 @@ class _SmartNotesReaderSheetState extends State<SmartNotesReaderSheet> {
         padding: const EdgeInsets.symmetric(horizontal: 8),
         constraints: const BoxConstraints(minWidth: 28),
         decoration: BoxDecoration(
-          color: bgColor ?? (isDark ? const Color(0xFF24242C) : Colors.white),
+          color: bgColor ?? (isDark ? AppColors.darkRaised : Colors.white),
           borderRadius: BorderRadius.circular(999),
           border: Border.all(color: lineColor),
         ),
@@ -932,7 +932,7 @@ class _SmartNotesReaderSheetState extends State<SmartNotesReaderSheet> {
     final isCorrect = index == correctIndex;
 
     Color border = lineColor;
-    Color bg = isDark ? const Color(0xFF24242C) : Colors.white;
+    Color bg = isDark ? AppColors.darkRaised : Colors.white;
 
     if (isAnswered) {
       if (isSelected) {

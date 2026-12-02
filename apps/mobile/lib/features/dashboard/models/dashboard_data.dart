@@ -108,7 +108,7 @@ class FlashcardItem {
 Color getSubjectColor(String subject) {
   switch (subject.toLowerCase()) {
     case 'physics':
-      return AppColors.royalPurple;
+      return AppColors.petrol;
     case 'math':
     case 'mathematics':
       return const Color(0xFF2563EB);
@@ -121,7 +121,7 @@ Color getSubjectColor(String subject) {
     case 'aptitude':
       return const Color(0xFF8B5CF6);
     default:
-      return AppColors.royalPurple;
+      return AppColors.petrol;
   }
 }
 

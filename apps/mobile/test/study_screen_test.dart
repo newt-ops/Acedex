@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:acedex/core/config/feature_flags.dart';
+import 'package:acedex/core/economy/economy.dart';
 import 'package:acedex/core/models/user_profile.dart';
 import 'package:acedex/features/study/models/study_models.dart';
 import 'package:acedex/features/study/screens/study_screen.dart';
 import 'package:acedex/features/study/widgets/curriculum_hero_card.dart';
 import 'package:acedex/features/study/widgets/subject_pill_rail_and_search.dart';
 import 'package:acedex/features/study/widgets/syllabus_unit_accordion.dart';
+import 'package:acedex/features/study/widgets/topic_drill_engine_sheet.dart';
 
 void main() {
   const testUser = UserProfile(
@@ -150,6 +152,7 @@ void main() {
   group('StudyScreen Live Curriculum & 15-Question Assessment Tests', () {
     setUp(() {
       FeatureFlags.enableSmartNotes = true;
+      EconomyService.instance.reset();
     });
 
     testWidgets('renders all core inside components without hardcoded data', (tester) async {
@@ -170,9 +173,10 @@ void main() {
       expect(find.byType(CurriculumHeroCard), findsOneWidget);
       expect(find.text('G12 • NATIONAL CURRICULUM'), findsNothing);
 
-      // Component 3: Syllabus Unit Accordion
+      // Component 3: Syllabus Unit Accordion (no "Tap to expand" hint)
       expect(find.byType(SyllabusUnitAccordion), findsOneWidget);
       expect(find.text('Application of Physics in Other Fields'), findsOneWidget);
+      expect(find.textContaining('Tap to expand'), findsNothing);
     });
 
     testWidgets('switching to Mathematics shows all 5 Grade 12 units', (tester) async {
@@ -225,9 +229,15 @@ void main() {
       await tester.tap(find.text('Complete Unit').first);
       await tester.pumpAndSettle();
 
-      // Now "Unit Assessment" card is unlocked and visible
+      // Now "Unit Assessment" card is visible with "Unlock" CTA and no "10 AC" label
       expect(find.text('Unit Assessment'), findsWidgets);
       expect(find.text('15 Questions • Ethiopian Curriculum Bank'), findsWidgets);
+      expect(find.text('10 AC'), findsNothing);
+      expect(find.text('Unlock'), findsWidgets);
+
+      // Once unlocked for this unit, the button switches to "Take Assessment"
+      EconomyService.instance.markAssessmentUnlocked('PHY-G12-U01');
+      await tester.pumpAndSettle();
       expect(find.text('Take Assessment'), findsWidgets);
     });
 
@@ -248,6 +258,109 @@ void main() {
 
       // Should display loading or error message when map is empty
       expect(find.textContaining('Curriculum'), findsWidgets);
+    });
+
+    testWidgets('TopicDrillEngineSheet renders interactive EUEE flow, rationale drawer & summary',
+        (tester) async {
+      configureViewport(tester);
+      int? completedScore;
+      int? completedTotal;
+
+      const physicsSubject = SubjectCurriculum(
+        id: 'phy',
+        name: 'Physics',
+        mastery: 50,
+        lastTopicId: 'phy-u1',
+        iconData: HugeIcons.strokeRoundedAtom01,
+        color: Color(0xFF1D3D46),
+        units: [],
+      );
+
+      final sampleQuestions = [
+        const DrillQuestionItem(
+          topicCode: 'PHY-U1-Q1',
+          topicTitle: 'Optics',
+          difficulty: 'EUEE Standard',
+          q: 'Which phenomenon enables optical fiber endoscopy?',
+          options: [
+            'Total Internal Reflection',
+            'Rayleigh Scattering',
+            'Diffraction',
+            'Polarization',
+          ],
+          correctIndex: 0,
+          explanation: 'Light reflects internally above the critical angle.',
+        ),
+        const DrillQuestionItem(
+          topicCode: 'PHY-U1-Q2',
+          topicTitle: 'Geophysics',
+          difficulty: 'EUEE High-Yield',
+          q: 'Which seismic wave cannot travel through liquids?',
+          options: [
+            'P-waves',
+            'S-waves',
+            'Sound waves',
+            'Gamma waves',
+          ],
+          correctIndex: 1,
+          explanation: 'Liquids cannot support transverse shear restoring forces.',
+        ),
+      ];
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: TopicDrillEngineSheet(
+            questions: sampleQuestions,
+            headerBadge: 'Physics • 15-Q Assessment',
+            headerTitle: 'U1 • Application of Physics',
+            subject: physicsSubject,
+            onDrillCompleted: (score, total, boost) {
+              completedScore = score;
+              completedTotal = total;
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Physics • 15-Q Assessment'), findsOneWidget);
+      expect(find.text('1 of 2'), findsOneWidget);
+      expect(find.text('0/2 Correct'), findsOneWidget);
+      expect(find.text('Select an Answer'), findsOneWidget);
+
+      // Select correct option A for Q1 -> button becomes "Check Answer"
+      await tester.tap(find.text('A. Total Internal Reflection'));
+      await tester.pumpAndSettle();
+      expect(find.text('Check Answer'), findsOneWidget);
+
+      await tester.tap(find.text('Check Answer'));
+      await tester.pumpAndSettle();
+      expect(find.text('CORRECT • EUEE RATIONALE'), findsOneWidget);
+      expect(find.text('1/2 Correct'), findsOneWidget);
+      expect(find.text('Next Question'), findsOneWidget);
+
+      // Advance to Q2, pick wrong option A, check -> complete
+      await tester.tap(find.text('Next Question'));
+      await tester.pumpAndSettle();
+      expect(find.text('2 of 2'), findsOneWidget);
+
+      await tester.tap(find.text('A. P-waves'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Check Answer'));
+      await tester.pumpAndSettle();
+      expect(find.text('ANSWER: B • EUEE RATIONALE'), findsOneWidget);
+      expect(find.text('Complete Assessment'), findsOneWidget);
+
+      await tester.tap(find.text('Complete Assessment'));
+      await tester.pumpAndSettle();
+
+      expect(completedScore, 1);
+      expect(completedTotal, 2);
+      expect(find.text('ASSESSMENT COMPLETE'), findsOneWidget);
+      expect(find.text('1 / 2 Correct!'), findsOneWidget);
+      expect(find.text('50%'), findsOneWidget);
+      expect(find.text('Review All 2 Questions'), findsOneWidget);
+      expect(find.text('Back to Study Syllabus'), findsOneWidget);
     });
   });
 }

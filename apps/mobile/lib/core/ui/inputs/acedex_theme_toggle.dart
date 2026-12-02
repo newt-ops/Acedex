@@ -12,10 +12,12 @@ import '../animations/bounceable.dart';
 /// continuous squircles, and tactile haptic feedback.
 class AcedexThemeToggle extends StatelessWidget {
   final bool compact;
+  final bool onDarkHeader;
 
   const AcedexThemeToggle({
     super.key,
     this.compact = false,
+    this.onDarkHeader = false,
   });
 
   @override
@@ -26,9 +28,20 @@ class AcedexThemeToggle extends StatelessWidget {
         final theme = Theme.of(context);
         final isDark = theme.brightness == Brightness.dark;
         final accent = isDark ? AppColors.darkAccent : AppColors.lightAccent;
-        final surface = isDark ? AppColors.darkSurface : AppColors.lightSurface;
-        final line = isDark ? AppColors.darkLine : AppColors.lightLine;
-        final subtext = isDark ? AppColors.darkSubtext : AppColors.lightSubtext;
+        final accentText = isDark
+            ? AppColors.darkAccentText
+            : AppColors.lightPrimary;
+        final surface = onDarkHeader
+            ? Colors.white.withValues(alpha: isDark ? 0.07 : 0.10)
+            : (isDark ? AppColors.darkSurface : AppColors.lightSurface);
+        final line = onDarkHeader
+            ? (isDark
+                  ? AppColors.darkAccentText.withValues(alpha: 0.24)
+                  : Colors.white.withValues(alpha: 0.18))
+            : (isDark ? AppColors.darkLine : AppColors.lightLine);
+        final subtext = onDarkHeader
+            ? Colors.white.withValues(alpha: 0.60)
+            : (isDark ? AppColors.darkSubtext : AppColors.lightSubtext);
 
         final modes = const [
           (ThemeMode.system, HugeIcons.strokeRoundedLaptop, 'System'),
@@ -63,16 +76,34 @@ class AcedexThemeToggle extends StatelessWidget {
                 height: slotHeight,
                 child: Container(
                   decoration: BoxDecoration(
-                    color: isDark ? AppColors.darkAccentSoft : AppColors.lightAccentSoft,
+                    gradient: onDarkHeader
+                        ? const LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [Color(0xFF278692), Color(0xFF1D6872)],
+                          )
+                        : null,
+                    color: onDarkHeader
+                        ? null
+                        : (isDark
+                              ? AppColors.darkAccentSoft
+                              : AppColors.lightAccentSoft),
                     borderRadius: BorderRadius.circular(999),
                     border: Border.all(
-                      color: accent.withValues(alpha: 0.5),
+                      color: onDarkHeader
+                          ? AppColors.limeHighlight.withValues(alpha: 0.45)
+                          : accent.withValues(alpha: 0.5),
                       width: 1.0,
                     ),
                     boxShadow: [
                       BoxShadow(
-                        color: accent.withValues(alpha: isDark ? 0.25 : 0.12),
-                        blurRadius: 6,
+                        color: (onDarkHeader ? AppColors.darkAccent : accent)
+                            .withValues(
+                              alpha: onDarkHeader
+                                  ? 0.45
+                                  : (isDark ? 0.25 : 0.12),
+                            ),
+                        blurRadius: onDarkHeader ? 10 : 6,
                         offset: const Offset(0, 1),
                       ),
                     ],
@@ -104,7 +135,9 @@ class AcedexThemeToggle extends StatelessWidget {
                           child: HugeIcon(
                             icon: icon,
                             size: iconSize,
-                            color: isSelected ? accent : subtext,
+                            color: isSelected
+                                ? (onDarkHeader ? Colors.white : accentText)
+                                : subtext,
                           ),
                         ),
                       ),

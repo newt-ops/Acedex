@@ -206,44 +206,13 @@ describe('AI Cross-Grade Topic Study & Gemini Planner Backend Tests', { timeout:
     expect(repeatRes.body.error.code).toBe('DAILY_PLAN_LIMIT_REACHED');
   });
 
-  it('4. GeminiPlannerService collaborates with mocked Gemini API and hydrates exact MongoDB page references', async () => {
+  it('4. Adaptive planner builds countdown-aware schedule with exact MongoDB page references and zero Gemini calls', async () => {
     const matModules = await TopicModuleModel.find({ subjectCode: 'MAT' })
       .sort({ moduleNumber: 1 })
       .lean();
     expect(matModules.length).toBe(10);
 
-    const prevKey = env.GEMINI_API_KEY;
-    env.GEMINI_API_KEY = 'test-mock-gemini-key';
-    GeminiPlannerService.resetRuntimeState();
-    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce({
-      ok: true,
-      json: async () => ({
-        candidates: [
-          {
-            content: {
-              parts: [
-                {
-                  text: JSON.stringify({
-                    diagnosticSummary:
-                      'Gemini prioritized MAT-M04 and MAT-M08 for your 540+ Natural Science target.',
-                    recommendedModules: [
-                      {
-                        moduleId: 'MAT-M04',
-                        coachingNote: 'Master function behavior before Grade 12 calculus.',
-                      },
-                      {
-                        moduleId: 'MAT-M08',
-                        coachingNote: 'Build directly on derivatives and definite integrals.',
-                      },
-                    ],
-                  }),
-                },
-              ],
-            },
-          },
-        ],
-      }),
-    } as any);
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
 
     try {
       const program = await GeminiPlannerService.generateStudyProgram({
@@ -262,16 +231,19 @@ describe('AI Cross-Grade Topic Study & Gemini Planner Backend Tests', { timeout:
         completedModuleIds: [],
       });
 
-      expect(program.generatedBy).toBe('gemini');
-      expect(program.diagnosticSummary).toContain('Gemini prioritized MAT-M04');
-      expect(program.dailyFocusTasks[0].moduleId).toBe('MAT-M04');
-      expect(program.dailyFocusTasks[0].whereToRead).toContain('G10 U1');
+      expect(program.generatedBy).toBe('adaptive');
+      expect(program.remainingDays).toBeGreaterThanOrEqual(1);
+      expect(program.remainingWeeks).toBeGreaterThanOrEqual(1);
+      expect(program.examTargetDate).toBeTruthy();
+      expect(program.phaseTimeline?.length).toBe(3);
+      expect(program.recommendedModulesPerWeek).toBeGreaterThanOrEqual(1);
+      expect(program.diagnosticSummary).toContain('days left until EUEE');
+      expect(program.dailyFocusTasks[0].whereToRead).toContain('G');
       expect(program.dailyFocusTasks[0].whereToRead).toContain('pp.');
-      expect(fetchSpy).toHaveBeenCalledTimes(1);
+      expect(fetchSpy).not.toHaveBeenCalled();
     } finally {
       fetchSpy.mockRestore();
       GeminiPlannerService.resetRuntimeState();
-      env.GEMINI_API_KEY = prevKey;
     }
   });
 
@@ -412,7 +384,7 @@ describe('AI Cross-Grade Topic Study & Gemini Planner Backend Tests', { timeout:
     expect(unknownRes.status).toBe(404);
   });
 
-  it('8. GeminiPlannerService falls back on 429, cools down exhausted models, compresses prompts, and caches identical plans', async () => {
+  it('8. Adaptive planner scales pacing by countdown horizon & weak assessments without external API calls', async () => {
     const allNaturalModules = await TopicModuleModel.find({
       streamCategory: { $in: ['common', 'natural'] },
     })
@@ -420,75 +392,7 @@ describe('AI Cross-Grade Topic Study & Gemini Planner Backend Tests', { timeout:
       .lean();
     expect(allNaturalModules.length).toBeGreaterThanOrEqual(40);
 
-    const prevKey = env.GEMINI_API_KEY;
-    const prevModel = env.GEMINI_MODEL;
-    const prevFallback = env.GEMINI_FALLBACK_MODELS;
-
-    env.GEMINI_API_KEY = 'test-mock-gemini-key';
-    env.GEMINI_MODEL = 'gemini-2.5-flash';
-    env.GEMINI_FALLBACK_MODELS = 'gemini-2.5-flash-lite,gemini-2.0-flash';
-    GeminiPlannerService.resetRuntimeState();
-
-    const fetchSpy = vi
-      .spyOn(globalThis, 'fetch')
-      // Call 1 attempt 1: primary gemini-2.5-flash returns 429 daily quota exceeded
-      .mockResolvedValueOnce({
-        ok: false,
-        status: 429,
-        text: async () => 'Quota exceeded for metric: generate_content_free_tier_requests PerDay',
-      } as any)
-      // Call 1 attempt 2: fallback gemini-2.5-flash-lite succeeds
-      .mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({
-          candidates: [
-            {
-              content: {
-                parts: [
-                  {
-                    text: JSON.stringify({
-                      diagnosticSummary:
-                        'Compact fallback plan generated on gemini-2.5-flash-lite for Physics and Chemistry.',
-                      recommendedModules: [
-                        {
-                          moduleId: 'PHY-M01',
-                          coachingNote: 'Start with PHY G9 U1–U2 foundations.',
-                        },
-                      ],
-                    }),
-                  },
-                ],
-              },
-            },
-          ],
-        }),
-      } as any)
-      // Call 2 (different profile): primary should be skipped via cooldown, hitting fallback directly (only 1 fetch call!)
-      .mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({
-          candidates: [
-            {
-              content: {
-                parts: [
-                  {
-                    text: JSON.stringify({
-                      diagnosticSummary:
-                        'Second profile skipped cooled-down 2.5-flash and ran directly on flash-lite.',
-                      recommendedModules: [
-                        {
-                          moduleId: 'BIO-M01',
-                          coachingNote: 'Begin Biology cell foundations.',
-                        },
-                      ],
-                    }),
-                  },
-                ],
-              },
-            },
-          ],
-        }),
-      } as any);
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
 
     try {
       const baseCalibration = {
@@ -500,71 +404,44 @@ describe('AI Cross-Grade Topic Study & Gemini Planner Backend Tests', { timeout:
         prepStageId: 'reviewing' as const,
       };
 
-      // 8a. First call: primary 429s, fallback succeeds
-      const firstPlan = await GeminiPlannerService.generateStudyProgram({
+      // 8a. Weak assessment unit floats that module to top of PHY schedule
+      const weakUnitPlan = await GeminiPlannerService.generateStudyProgram({
         stream: 'natural',
         grade: 12,
         calibration: baseCalibration,
         modules: allNaturalModules as any,
         completedUnitCodes: [],
+        weakAssessmentUnits: [{ unitCode: 'PHY-G11-U04', bestPercentage: 40 }],
         completedModuleIds: [],
+        now: new Date('2026-04-01T09:00:00.000Z'), // 68 days before June 8
       });
 
-      expect(firstPlan.generatedBy).toBe('gemini');
-      expect(firstPlan.dailyFocusTasks[0].moduleId).toBe('PHY-M01');
-      expect(fetchSpy).toHaveBeenCalledTimes(2);
+      expect(weakUnitPlan.generatedBy).toBe('adaptive');
+      expect(weakUnitPlan.remainingDays).toBe(68);
+      expect(weakUnitPlan.intensityLabel).toBe('Accelerated Bridge');
+      expect(weakUnitPlan.revisionBufferDays).toBe(14);
+      expect(weakUnitPlan.dailyFocusTasks[0].priorityTag).toBe('Score Repair');
+      expect(weakUnitPlan.dailyFocusTasks[0].coachingNote).toContain('PHY-G11-U04');
 
-      // Verify compact request body (thinkingBudget=0 on 2.5 models, lean schema, filtered <= 22 modules)
-      const secondUrl = String(fetchSpy.mock.calls[1][0]);
-      expect(secondUrl).toContain('gemini-2.5-flash-lite:generateContent');
-      const sentBody = JSON.parse(String((fetchSpy.mock.calls[1][1] as any).body));
-      expect(sentBody.generationConfig.thinkingConfig).toEqual({ thinkingBudget: 0 });
-      expect(sentBody.generationConfig.responseSchema.properties.subjectModuleOrdering).toBeUndefined();
-      const promptText: string = sentBody.contents[0].parts[0].text;
-      const catalogRowCount = promptText
-        .split('\n')
-        .filter((line) => /^[A-Z]{3}-M\d+\|/.test(line)).length;
-      expect(catalogRowCount).toBeLessThanOrEqual(22);
-
-      // 8b. Identical calibration with slight targetScore change inside same tier uses cache -> 0 new fetch calls!
-      const cachedPlan = await GeminiPlannerService.generateStudyProgram({
+      // 8b. Tight 30-day sprint flips to High-Yield Sprint intensity and higher modules/week
+      const sprintPlan = await GeminiPlannerService.generateStudyProgram({
         stream: 'natural',
         grade: 12,
-        calibration: { ...baseCalibration, targetScore: 500 },
+        calibration: { ...baseCalibration, prepStageId: 'sprint' },
         modules: allNaturalModules as any,
         completedUnitCodes: [],
         completedModuleIds: [],
+        now: new Date('2026-05-09T09:00:00.000Z'), // 30 days before June 8
       });
 
-      expect(cachedPlan.generatedBy).toBe('gemini');
-      expect(cachedPlan.projectedScore).toBe(510);
-      expect(cachedPlan.dailyFocusTasks[0].moduleId).toBe('PHY-M01');
-      expect(fetchSpy).toHaveBeenCalledTimes(2);
-
-      // 8c. Distinct profile should skip cooled-down gemini-2.5-flash and hit gemini-2.5-flash-lite directly
-      const nextProfilePlan = await GeminiPlannerService.generateStudyProgram({
-        stream: 'natural',
-        grade: 12,
-        calibration: {
-          ...baseCalibration,
-          weakSubjectCodes: ['BIO', 'MAT'],
-          prepStageId: 'sprint',
-        },
-        modules: allNaturalModules as any,
-        completedUnitCodes: [],
-        completedModuleIds: [],
-      });
-
-      expect(nextProfilePlan.generatedBy).toBe('gemini');
-      expect(nextProfilePlan.dailyFocusTasks[0].moduleId).toBe('BIO-M01');
-      expect(fetchSpy).toHaveBeenCalledTimes(3);
-      expect(String(fetchSpy.mock.calls[2][0])).toContain('gemini-2.5-flash-lite:generateContent');
+      expect(sprintPlan.remainingDays).toBe(30);
+      expect(sprintPlan.intensityLabel).toBe('High-Yield Sprint');
+      expect(sprintPlan.recommendedModulesPerWeek!).toBeGreaterThan(
+        weakUnitPlan.recommendedModulesPerWeek!
+      );
+      expect(fetchSpy).not.toHaveBeenCalled();
     } finally {
       fetchSpy.mockRestore();
-      GeminiPlannerService.resetRuntimeState();
-      env.GEMINI_API_KEY = prevKey;
-      env.GEMINI_MODEL = prevModel;
-      env.GEMINI_FALLBACK_MODELS = prevFallback;
     }
   });
 });

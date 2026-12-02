@@ -6,7 +6,7 @@ import '../animations/bounceable.dart';
 /// Apple-Style Fluid Toggle Switch
 ///
 /// Features iOS-native pill dimensions (50x30), sliding thumb with spring physics,
-/// light tactile haptic feedback, and Royal Purple active state styling.
+/// light tactile haptic feedback, and Deep Petrol Teal active state styling.
 class AcedexToggle extends StatelessWidget {
   final bool value;
   final ValueChanged<bool>? onChanged;

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../theme/app_colors.dart';
 import '../buttons/acedex_button.dart';
 
 /// Apple-Style Clean Empty State View
@@ -118,8 +119,8 @@ class _AcedexSkeletonLoaderState extends State<AcedexSkeletonLoader>
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
 
-    final baseColor = isDark ? const Color(0xFF1B1B1F) : const Color(0xFFF4F4F6);
-    final highlightColor = isDark ? const Color(0xFF2B2B31) : const Color(0xFFE4E4E8);
+    final baseColor = isDark ? AppColors.darkSurface : AppColors.lightSurface;
+    final highlightColor = isDark ? AppColors.darkSkeletonBone : AppColors.lightLine;
 
     return AnimatedBuilder(
       animation: _controller,

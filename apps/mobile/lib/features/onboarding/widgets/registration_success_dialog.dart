@@ -80,13 +80,13 @@ class RegistrationSuccessDialog extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
               decoration: BoxDecoration(
                 color: isDark
-                    ? const Color(0xFF1B1B1F).withValues(alpha: 0.95)
-                    : const Color(0xFFFFFFFF).withValues(alpha: 0.95),
+                    ? AppColors.darkSurface.withValues(alpha: 0.95)
+                    : AppColors.lightRaised.withValues(alpha: 0.95),
                 borderRadius: BorderRadius.circular(28.0),
                 border: Border.all(
                   color: isDark
-                      ? const Color(0xFFB866CF).withValues(alpha: 0.3)
-                      : const Color(0xFF8A2BA3).withValues(alpha: 0.2),
+                      ? AppColors.darkAccentText.withValues(alpha: 0.3)
+                      : AppColors.lightPrimary.withValues(alpha: 0.2),
                   width: 1.5,
                 ),
                 boxShadow: [

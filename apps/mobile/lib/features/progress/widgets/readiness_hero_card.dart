@@ -88,12 +88,12 @@ class _ReadinessHeroCardState extends State<ReadinessHeroCard>
         ? const LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xFF1E1523), Color(0xFF26192D), Color(0xFF2D1D36)],
+            colors: AppColors.darkHeroGradient,
           )
         : const LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xFFFAF5FC), Color(0xFFF3E4F8), Color(0xFFECE0F3)],
+            colors: AppColors.lightHeroGradient,
           );
 
     return Container(
@@ -103,7 +103,7 @@ class _ReadinessHeroCardState extends State<ReadinessHeroCard>
         border: Border.all(color: lineColor),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF8A2BA3).withValues(alpha: isDark ? 0.28 : 0.12),
+            color: accentColor.withValues(alpha: isDark ? 0.28 : 0.12),
             blurRadius: 24,
             offset: const Offset(0, 8),
           ),
@@ -314,7 +314,7 @@ class _ReadinessHeroCardState extends State<ReadinessHeroCard>
                 borderRadius: BorderRadius.circular(999),
                 boxShadow: [
                   BoxShadow(
-                    color: const Color(0xFF8A2BA3).withValues(alpha: 0.38),
+                    color: accentColor.withValues(alpha: 0.38),
                     blurRadius: 14,
                     offset: const Offset(0, 4),
                   ),

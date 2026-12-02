@@ -10,6 +10,22 @@ import '../services/economy_service.dart';
 
 enum _LedgerFilter { all, earn, spend }
 
+class _DailyTxGroup {
+  final String dayKey;
+  final String label;
+  final List<CoinTransactionItem> items;
+  final int earnedTotal;
+  final int spentTotal;
+
+  const _DailyTxGroup({
+    required this.dayKey,
+    required this.label,
+    required this.items,
+    required this.earnedTotal,
+    required this.spentTotal,
+  });
+}
+
 /// Bank-statement style Ace Coins Wallet with Rewarded Ad top-ups and live transaction ledger.
 class AcedexWalletSheet extends StatefulWidget {
   final EconomyRepository? economyRepository;
@@ -51,6 +67,8 @@ class _AcedexWalletSheetState extends State<AcedexWalletSheet> {
   bool _loading = true;
   String? _error;
   _LedgerFilter _filter = _LedgerFilter.all;
+  final Set<String> _expandedDays = {};
+  final Set<String> _collapsedDays = {};
 
   @override
   void initState() {
@@ -126,14 +144,16 @@ class _AcedexWalletSheetState extends State<AcedexWalletSheet> {
     }
   }
 
-  String _formatTxTimestamp(String iso) {
+  String _formatTxTime(String iso) {
     final parsed = DateTime.tryParse(iso);
     if (parsed == null) return 'Posted';
     final local = parsed.toLocal();
-    final now = DateTime.now();
-    final isToday =
-        local.year == now.year && local.month == now.month && local.day == now.day;
+    final hh = local.hour.toString().padLeft(2, '0');
+    final mm = local.minute.toString().padLeft(2, '0');
+    return '$hh:$mm';
+  }
 
+  List<_DailyTxGroup> _groupTransactionsByDay(List<CoinTransactionItem> items) {
     const months = [
       'Jan',
       'Feb',
@@ -148,10 +168,365 @@ class _AcedexWalletSheetState extends State<AcedexWalletSheet> {
       'Nov',
       'Dec',
     ];
-    final hh = local.hour.toString().padLeft(2, '0');
-    final mm = local.minute.toString().padLeft(2, '0');
-    final datePart = isToday ? 'Today' : '${months[local.month - 1]} ${local.day}';
-    return '$datePart, $hh:$mm';
+    final now = DateTime.now();
+    final todayStart = DateTime(now.year, now.month, now.day);
+
+    final order = <String>[];
+    final labels = <String, String>{};
+    final grouped = <String, List<CoinTransactionItem>>{};
+    final earnedTotals = <String, int>{};
+    final spentTotals = <String, int>{};
+
+    for (final tx in items) {
+      final parsed = DateTime.tryParse(tx.createdAt)?.toLocal();
+      late final String dayKey;
+      late final String dayLabel;
+
+      if (parsed == null) {
+        dayKey = 'other';
+        dayLabel = 'Other Activity';
+      } else {
+        final yyyy = parsed.year.toString().padLeft(4, '0');
+        final mm = parsed.month.toString().padLeft(2, '0');
+        final dd = parsed.day.toString().padLeft(2, '0');
+        dayKey = '$yyyy-$mm-$dd';
+
+        final txDayStart = DateTime(parsed.year, parsed.month, parsed.day);
+        final diffDays = todayStart.difference(txDayStart).inDays;
+        if (diffDays == 0) {
+          dayLabel = 'Today';
+        } else if (diffDays == 1) {
+          dayLabel = 'Yesterday';
+        } else {
+          dayLabel = '${months[parsed.month - 1]} ${parsed.day}, ${parsed.year}';
+        }
+      }
+
+      if (!grouped.containsKey(dayKey)) {
+        order.add(dayKey);
+        labels[dayKey] = dayLabel;
+        grouped[dayKey] = [];
+        earnedTotals[dayKey] = 0;
+        spentTotals[dayKey] = 0;
+      }
+
+      grouped[dayKey]!.add(tx);
+      if (tx.isEarn) {
+        earnedTotals[dayKey] = earnedTotals[dayKey]! + tx.amount;
+      } else {
+        spentTotals[dayKey] = spentTotals[dayKey]! + tx.amount.abs();
+      }
+    }
+
+    return order
+        .map(
+          (key) => _DailyTxGroup(
+            dayKey: key,
+            label: labels[key]!,
+            items: grouped[key]!,
+            earnedTotal: earnedTotals[key]!,
+            spentTotal: spentTotals[key]!,
+          ),
+        )
+        .toList();
+  }
+
+  bool _isDayExpanded(String dayKey, int groupIndex) {
+    if (_collapsedDays.contains(dayKey)) return false;
+    if (_expandedDays.contains(dayKey)) return true;
+    return groupIndex == 0;
+  }
+
+  void _toggleDayExpanded(String dayKey, bool currentlyExpanded) {
+    setState(() {
+      if (currentlyExpanded) {
+        _expandedDays.remove(dayKey);
+        _collapsedDays.add(dayKey);
+      } else {
+        _collapsedDays.remove(dayKey);
+        _expandedDays.add(dayKey);
+      }
+    });
+  }
+
+  List<Widget> _buildDailyLogCards({
+    required ThemeData theme,
+    required Color surface,
+    required Color raised,
+    required Color line,
+    required Color subtext,
+    required Color accent,
+    required List<CoinTransactionItem> transactions,
+  }) {
+    final groups = _groupTransactionsByDay(transactions);
+    return List.generate(groups.length, (groupIndex) {
+      final group = groups[groupIndex];
+      final isExpanded = _isDayExpanded(group.dayKey, groupIndex);
+      final countLabel =
+          '${group.items.length} ${group.items.length == 1 ? 'log' : 'logs'}';
+
+      return Container(
+        margin: EdgeInsets.only(
+          bottom: groupIndex < groups.length - 1 ? 10 : 0,
+        ),
+        decoration: BoxDecoration(
+          color: surface,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: line),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            InkWell(
+              onTap: () => _toggleDayExpanded(group.dayKey, isExpanded),
+              borderRadius: isExpanded
+                  ? const BorderRadius.vertical(top: Radius.circular(18))
+                  : BorderRadius.circular(18),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 30,
+                      height: 30,
+                      decoration: BoxDecoration(
+                        color: raised,
+                        borderRadius: BorderRadius.circular(9),
+                        border: Border.all(color: line),
+                      ),
+                      alignment: Alignment.center,
+                      child: HugeIcon(
+                        icon: HugeIcons.strokeRoundedCalendar03,
+                        color: accent,
+                        size: 15,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            group.label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w800,
+                              color: theme.colorScheme.onSurface,
+                            ),
+                          ),
+                          Text(
+                            countLabel,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w600,
+                              color: subtext,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    if (group.earnedTotal > 0)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.success.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          '+${group.earnedTotal}',
+                          style: const TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w800,
+                            fontFeatures: [FontFeature.tabularFigures()],
+                            color: AppColors.success,
+                          ),
+                        ),
+                      ),
+                    if (group.earnedTotal > 0 && group.spentTotal > 0)
+                      const SizedBox(width: 5),
+                    if (group.spentTotal > 0)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.error.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          '-${group.spentTotal}',
+                          style: const TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w800,
+                            fontFeatures: [FontFeature.tabularFigures()],
+                            color: AppColors.error,
+                          ),
+                        ),
+                      ),
+                    const SizedBox(width: 8),
+                    AnimatedRotation(
+                      turns: isExpanded ? 0.5 : 0.0,
+                      duration: const Duration(milliseconds: 200),
+                      child: HugeIcon(
+                        icon: HugeIcons.strokeRoundedArrowDown01,
+                        color: subtext,
+                        size: 16,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            AnimatedCrossFade(
+              duration: const Duration(milliseconds: 200),
+              crossFadeState: isExpanded
+                  ? CrossFadeState.showFirst
+                  : CrossFadeState.showSecond,
+              firstChild: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Divider(
+                    height: 1,
+                    thickness: 0.8,
+                    color: line,
+                  ),
+                  ...List.generate(
+                    group.items.length,
+                    (idx) => _buildTransactionRow(
+                      theme: theme,
+                      line: line,
+                      subtext: subtext,
+                      tx: group.items[idx],
+                      showDivider: idx < group.items.length - 1,
+                    ),
+                  ),
+                ],
+              ),
+              secondChild: const SizedBox(width: double.infinity),
+            ),
+          ],
+        ),
+      );
+    });
+  }
+
+  Widget _buildTransactionRow({
+    required ThemeData theme,
+    required Color line,
+    required Color subtext,
+    required CoinTransactionItem tx,
+    required bool showDivider,
+  }) {
+    final isEarn = tx.isEarn;
+    final statusColor = isEarn ? AppColors.success : AppColors.error;
+    final txIcon = isEarn
+        ? HugeIcons.strokeRoundedArrowDownLeft01
+        : HugeIcons.strokeRoundedArrowUpRight01;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: 14,
+            vertical: 11,
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: statusColor.withValues(alpha: 0.13),
+                  shape: BoxShape.circle,
+                ),
+                alignment: Alignment.center,
+                child: HugeIcon(
+                  icon: txIcon,
+                  color: statusColor,
+                  size: 17,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      tx.reason,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                        color: theme.colorScheme.onSurface,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      '${_txCategoryLabel(tx)} • ${_formatTxTime(tx.createdAt)}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w600,
+                        color: subtext,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    isEarn ? '+${tx.amount} AC' : '-${tx.amount.abs()} AC',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                      color: statusColor,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Bal: ${tx.balanceAfter} AC',
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w600,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                      color: subtext,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        if (showDivider)
+          Divider(
+            height: 1,
+            thickness: 0.7,
+            indent: 62,
+            endIndent: 14,
+            color: line,
+          ),
+      ],
+    );
   }
 
   @override
@@ -384,7 +759,7 @@ class _AcedexWalletSheetState extends State<AcedexWalletSheet> {
                               const SizedBox(width: 6),
                               Expanded(
                                 child: Text(
-                                  'TRANSACTION LOGS',
+                                  'DAILY LOGS',
                                   style: TextStyle(
                                     fontSize: 10.5,
                                     fontWeight: FontWeight.w800,
@@ -476,141 +851,14 @@ class _AcedexWalletSheetState extends State<AcedexWalletSheet> {
                               ),
                             )
                           else
-                            Container(
-                              decoration: BoxDecoration(
-                                color: surface,
-                                borderRadius: BorderRadius.circular(18),
-                                border: Border.all(color: line),
-                              ),
-                              child: Column(
-                                children: List.generate(
-                                  filteredTransactions.length,
-                                  (index) {
-                                    final tx = filteredTransactions[index];
-                                    final isEarn = tx.isEarn;
-                                    final statusColor = isEarn
-                                        ? AppColors.success
-                                        : AppColors.error;
-                                    final txIcon = isEarn
-                                        ? HugeIcons.strokeRoundedArrowDownLeft01
-                                        : HugeIcons.strokeRoundedArrowUpRight01;
-
-                                    return Column(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Padding(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 14,
-                                            vertical: 12,
-                                          ),
-                                          child: Row(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.center,
-                                            children: [
-                                              Container(
-                                                width: 38,
-                                                height: 38,
-                                                decoration: BoxDecoration(
-                                                  color: statusColor.withValues(
-                                                    alpha: 0.13,
-                                                  ),
-                                                  shape: BoxShape.circle,
-                                                ),
-                                                alignment: Alignment.center,
-                                                child: HugeIcon(
-                                                  icon: txIcon,
-                                                  color: statusColor,
-                                                  size: 18,
-                                                ),
-                                              ),
-                                              const SizedBox(width: 12),
-                                              Expanded(
-                                                child: Column(
-                                                  crossAxisAlignment:
-                                                      CrossAxisAlignment.start,
-                                                  children: [
-                                                    Text(
-                                                      tx.reason,
-                                                      maxLines: 2,
-                                                      overflow:
-                                                          TextOverflow.ellipsis,
-                                                      style: TextStyle(
-                                                        fontSize: 12.5,
-                                                        fontWeight:
-                                                            FontWeight.w700,
-                                                        color: theme.colorScheme
-                                                            .onSurface,
-                                                      ),
-                                                    ),
-                                                    const SizedBox(height: 3),
-                                                    Text(
-                                                      '${_txCategoryLabel(tx)} • ${_formatTxTimestamp(tx.createdAt)}',
-                                                      maxLines: 1,
-                                                      overflow:
-                                                          TextOverflow.ellipsis,
-                                                      style: TextStyle(
-                                                        fontSize: 10.5,
-                                                        fontWeight:
-                                                            FontWeight.w600,
-                                                        color: subtext,
-                                                      ),
-                                                    ),
-                                                  ],
-                                                ),
-                                              ),
-                                              const SizedBox(width: 10),
-                                              Column(
-                                                crossAxisAlignment:
-                                                    CrossAxisAlignment.end,
-                                                children: [
-                                                  Text(
-                                                    isEarn
-                                                        ? '+${tx.amount} AC'
-                                                        : '-${tx.amount.abs()} AC',
-                                                    style: TextStyle(
-                                                      fontSize: 13,
-                                                      fontWeight:
-                                                          FontWeight.w800,
-                                                      fontFeatures: const [
-                                                        FontFeature
-                                                            .tabularFigures(),
-                                                      ],
-                                                      color: statusColor,
-                                                    ),
-                                                  ),
-                                                  const SizedBox(height: 2),
-                                                  Text(
-                                                    'Bal: ${tx.balanceAfter} AC',
-                                                    style: TextStyle(
-                                                      fontSize: 10.5,
-                                                      fontWeight:
-                                                          FontWeight.w600,
-                                                      fontFeatures: const [
-                                                        FontFeature
-                                                            .tabularFigures(),
-                                                      ],
-                                                      color: subtext,
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                        if (index <
-                                            filteredTransactions.length - 1)
-                                          Divider(
-                                            height: 1,
-                                            thickness: 0.7,
-                                            indent: 64,
-                                            endIndent: 14,
-                                            color: line,
-                                          ),
-                                      ],
-                                    );
-                                  },
-                                ),
-                              ),
+                            ..._buildDailyLogCards(
+                              theme: theme,
+                              surface: surface,
+                              raised: raised,
+                              line: line,
+                              subtext: subtext,
+                              accent: accent,
+                              transactions: filteredTransactions,
                             ),
                         ],
                       ),

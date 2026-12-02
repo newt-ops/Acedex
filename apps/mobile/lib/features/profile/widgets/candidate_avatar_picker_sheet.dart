@@ -200,7 +200,7 @@ class _CandidateAvatarPickerSheetState extends State<CandidateAvatarPickerSheet>
                               border: Border.all(color: accentColor, width: 2),
                               boxShadow: [
                                 BoxShadow(
-                                  color: const Color(0xFF8A2BA3).withValues(alpha: 0.2),
+                                  color: accentColor.withValues(alpha: 0.2),
                                   blurRadius: 16,
                                   offset: const Offset(0, 6),
                                 ),
@@ -368,7 +368,7 @@ class _CandidateAvatarPickerSheetState extends State<CandidateAvatarPickerSheet>
                           borderRadius: BorderRadius.circular(999),
                           boxShadow: [
                             BoxShadow(
-                              color: const Color(0xFF8A2BA3).withValues(alpha: 0.38),
+                              color: accentColor.withValues(alpha: 0.38),
                               blurRadius: 12,
                               offset: const Offset(0, 4),
                             ),

@@ -7,13 +7,10 @@ import '../progress/acedex_dots_loader.dart';
 class AcedexNavItem {
   final dynamic icon;
   final String label;
-  final Widget Function(BuildContext context, Color color, double size)? customIconBuilder;
+  final Widget Function(BuildContext context, Color color, double size)?
+  customIconBuilder;
 
-  const AcedexNavItem({
-    required this.label,
-    this.icon,
-    this.customIconBuilder,
-  });
+  const AcedexNavItem({required this.label, this.icon, this.customIconBuilder});
 }
 
 /// Acedex Canonical Apple iOS Floating Concave Notch Bottom Navigation Bar
@@ -21,7 +18,7 @@ class AcedexNavItem {
 /// Features:
 /// - 348px x 68px floating rounded pill with corner radius 22px
 /// - Traveling cubic-bezier concave valley (notch) cradling the elevated brand circle
-/// - 50px x 50px elevated Royal Purple active circle centered 4px above bar top
+/// - 50px x 50px elevated Deep Petrol Teal active circle centered 4px above bar top
 /// - 6px x 6px active indicator dot at y=51px directly beneath the notch
 /// - Real-time smoothstep icon elevation (-38px into the circle) and color interpolation
 /// - Interactive tap selection and smooth horizontal drag scrubbing
@@ -54,27 +51,24 @@ class AcedexBottomNavBar extends StatefulWidget {
   /// 3: Progress (Performance analytics & mastery)
   /// 4: Profile (Verified Student ID pass & settings)
   static List<AcedexNavItem> get defaultItems => [
-        const AcedexNavItem(
-          label: 'Home',
-          icon: HugeIcons.strokeRoundedHome01,
-        ),
-        const AcedexNavItem(
-          label: 'Study',
-          icon: HugeIcons.strokeRoundedBookOpen01,
-        ),
-        const AcedexNavItem(
-          label: 'AI Study',
-          icon: HugeIcons.strokeRoundedAiSparkles,
-        ),
-        const AcedexNavItem(
-          label: 'Progress',
-          icon: HugeIcons.strokeRoundedAnalytics01,
-        ),
-        const AcedexNavItem(
-          label: 'Profile',
-          icon: HugeIcons.strokeRoundedUserCircle,
-        ),
-      ];
+    const AcedexNavItem(label: 'Home', icon: HugeIcons.strokeRoundedHome01),
+    const AcedexNavItem(
+      label: 'Study',
+      icon: HugeIcons.strokeRoundedBookOpen01,
+    ),
+    const AcedexNavItem(
+      label: 'AI Study',
+      icon: HugeIcons.strokeRoundedAiSparkles,
+    ),
+    const AcedexNavItem(
+      label: 'Progress',
+      icon: HugeIcons.strokeRoundedAnalytics01,
+    ),
+    const AcedexNavItem(
+      label: 'Profile',
+      icon: HugeIcons.strokeRoundedUserCircle,
+    ),
+  ];
 
   @override
   State<AcedexBottomNavBar> createState() => AcedexBottomNavBarState();
@@ -107,7 +101,8 @@ class AcedexBottomNavBarState extends State<AcedexBottomNavBar>
   bool _hasDraggedFar = false;
   bool _isLoadingAction = false;
 
-  List<AcedexNavItem> get _items => widget.items ?? AcedexBottomNavBar.defaultItems;
+  List<AcedexNavItem> get _items =>
+      widget.items ?? AcedexBottomNavBar.defaultItems;
 
   @override
   void initState() {
@@ -119,13 +114,17 @@ class AcedexBottomNavBarState extends State<AcedexBottomNavBar>
       vsync: this,
       duration: const Duration(milliseconds: 360),
     );
-    _positionAnimation = Tween<double>(begin: _currentX, end: _currentX).animate(
-      CurvedAnimation(parent: _positionController, curve: Curves.easeOutCubic),
-    )..addListener(() {
-        setState(() {
-          _currentX = _positionAnimation.value;
+    _positionAnimation =
+        Tween<double>(begin: _currentX, end: _currentX).animate(
+          CurvedAnimation(
+            parent: _positionController,
+            curve: Curves.easeOutCubic,
+          ),
+        )..addListener(() {
+          setState(() {
+            _currentX = _positionAnimation.value;
+          });
         });
-      });
 
     // Expanding pulse ring for 3-dot action
     _pulseController = AnimationController(
@@ -133,11 +132,20 @@ class AcedexBottomNavBarState extends State<AcedexBottomNavBar>
       duration: const Duration(milliseconds: 1100),
     );
     _pulseScaleAnimation = Tween<double>(begin: 0.92, end: 1.56).animate(
-      CurvedAnimation(parent: _pulseController, curve: const Interval(0.0, 0.9, curve: Curves.easeOutQuad)),
+      CurvedAnimation(
+        parent: _pulseController,
+        curve: const Interval(0.0, 0.9, curve: Curves.easeOutQuad),
+      ),
     );
     _pulseOpacityAnimation = TweenSequence<double>([
-      TweenSequenceItem(tween: Tween<double>(begin: 0.72, end: 0.35), weight: 30),
-      TweenSequenceItem(tween: Tween<double>(begin: 0.35, end: 0.0), weight: 70),
+      TweenSequenceItem(
+        tween: Tween<double>(begin: 0.72, end: 0.35),
+        weight: 30,
+      ),
+      TweenSequenceItem(
+        tween: Tween<double>(begin: 0.35, end: 0.0),
+        weight: 70,
+      ),
     ]).animate(_pulseController);
 
     // Elastic action bounce on circle
@@ -145,12 +153,27 @@ class AcedexBottomNavBarState extends State<AcedexBottomNavBar>
       vsync: this,
       duration: const Duration(milliseconds: 480),
     );
-    _bounceScaleAnimation = TweenSequence<double>([
-      TweenSequenceItem(tween: Tween<double>(begin: 1.0, end: 0.88), weight: 20),
-      TweenSequenceItem(tween: Tween<double>(begin: 0.88, end: 1.10), weight: 35),
-      TweenSequenceItem(tween: Tween<double>(begin: 1.10, end: 0.97), weight: 25),
-      TweenSequenceItem(tween: Tween<double>(begin: 0.97, end: 1.0), weight: 20),
-    ]).animate(CurvedAnimation(parent: _bounceController, curve: Curves.easeInOut));
+    _bounceScaleAnimation =
+        TweenSequence<double>([
+          TweenSequenceItem(
+            tween: Tween<double>(begin: 1.0, end: 0.88),
+            weight: 20,
+          ),
+          TweenSequenceItem(
+            tween: Tween<double>(begin: 0.88, end: 1.10),
+            weight: 35,
+          ),
+          TweenSequenceItem(
+            tween: Tween<double>(begin: 1.10, end: 0.97),
+            weight: 25,
+          ),
+          TweenSequenceItem(
+            tween: Tween<double>(begin: 0.97, end: 1.0),
+            weight: 20,
+          ),
+        ]).animate(
+          CurvedAnimation(parent: _bounceController, curve: Curves.easeInOut),
+        );
   }
 
   @override
@@ -171,10 +194,7 @@ class AcedexBottomNavBarState extends State<AcedexBottomNavBar>
 
   void _animateToSlot(int index) {
     final targetX = slotCenters[index];
-    _positionAnimation = Tween<double>(
-      begin: _currentX,
-      end: targetX,
-    ).animate(
+    _positionAnimation = Tween<double>(begin: _currentX, end: targetX).animate(
       CurvedAnimation(parent: _positionController, curve: Curves.easeOutCubic),
     );
     _positionController.forward(from: 0.0);
@@ -219,7 +239,10 @@ class AcedexBottomNavBarState extends State<AcedexBottomNavBar>
     _isScrubbing = true;
     _hasDraggedFar = false;
     _scrubStartX = localX;
-    _bounceController.animateTo(0.2, duration: const Duration(milliseconds: 120));
+    _bounceController.animateTo(
+      0.2,
+      duration: const Duration(milliseconds: 120),
+    );
   }
 
   void _handleHorizontalDragUpdate(DragUpdateDetails details) {
@@ -282,23 +305,31 @@ class AcedexBottomNavBarState extends State<AcedexBottomNavBar>
     final isDark = theme.brightness == Brightness.dark;
 
     final primaryAccent = isDark ? AppColors.accentDark : AppColors.accentLight;
-    final primaryAccentSoft = isDark ? AppColors.accentSoftDark : AppColors.accentSoftLight;
-    final onAccentColor = isDark ? AppColors.onAccentDark : AppColors.onAccentLight;
-    final barSurfaceColor = isDark ? AppColors.darkSurface : AppColors.lightRaised;
-    final inactiveIconColor = isDark ? const Color(0xFF585862) : const Color(0xFFC2C2C8);
+    final primaryAccentSoft = isDark
+        ? AppColors.accentSoftDark
+        : AppColors.accentSoftLight;
+    final onAccentColor = isDark
+        ? AppColors.onAccentDark
+        : AppColors.onAccentLight;
+    final barSurfaceColor = isDark
+        ? AppColors.darkRaised
+        : AppColors.lightRaised;
+    final inactiveIconColor = isDark
+        ? AppColors.darkMutedIcon
+        : const Color(0xFFA8BAC0);
 
     final shadowColor1 = isDark
-        ? const Color(0x94000000)
-        : const Color(0x141C1C1E);
+        ? const Color(0xA6000000)
+        : const Color(0x1412272D);
     final shadowColor2 = isDark
-        ? const Color(0x5C000000)
-        : const Color(0x0A1C1C1E);
+        ? const Color(0x66000000)
+        : const Color(0x0A12272D);
 
     final fabShadows = isDark
         ? [
-            const BoxShadow(
-              color: Color(0x6BB866CF),
-              offset: Offset(0, 12),
+            BoxShadow(
+              color: primaryAccent.withValues(alpha: 0.42),
+              offset: const Offset(0, 12),
               blurRadius: 26,
               spreadRadius: -4,
             ),
@@ -310,15 +341,15 @@ class AcedexBottomNavBarState extends State<AcedexBottomNavBar>
             ),
           ]
         : [
-            const BoxShadow(
-              color: Color(0x6B8A2BA3),
-              offset: Offset(0, 10),
+            BoxShadow(
+              color: primaryAccent.withValues(alpha: 0.36),
+              offset: const Offset(0, 10),
               blurRadius: 22,
               spreadRadius: -4,
             ),
-            const BoxShadow(
-              color: Color(0x388A2BA3),
-              offset: Offset(0, 4),
+            BoxShadow(
+              color: primaryAccent.withValues(alpha: 0.20),
+              offset: const Offset(0, 4),
               blurRadius: 10,
               spreadRadius: -2,
             ),
@@ -331,7 +362,8 @@ class AcedexBottomNavBarState extends State<AcedexBottomNavBar>
         fit: BoxFit.scaleDown,
         child: SizedBox(
           width: barWidth,
-          height: barHeight + 35.0, // 103px total height: 35px above bar + 68px bar
+          height:
+              barHeight + 35.0, // 103px total height: 35px above bar + 68px bar
           child: Stack(
             clipBehavior: Clip.none,
             alignment: Alignment.bottomCenter,
@@ -358,7 +390,8 @@ class AcedexBottomNavBarState extends State<AcedexBottomNavBar>
                 AnimatedBuilder(
                   animation: _pulseController,
                   builder: (context, _) {
-                    final ringSize = circleDiameter * _pulseScaleAnimation.value;
+                    final ringSize =
+                        circleDiameter * _pulseScaleAnimation.value;
                     return Positioned(
                       top: 31.0 - (ringSize / 2),
                       left: _currentX - (ringSize / 2),
@@ -381,7 +414,7 @@ class AcedexBottomNavBarState extends State<AcedexBottomNavBar>
                   },
                 ),
 
-              // C. Elevated 50px x 50px Royal Purple Active Brand Circle
+              // C. Elevated 50px x 50px Deep Petrol Teal Active Brand Circle
               // Center is at y=31px (4px above bar top, delta from bar center = -38px)
               Positioned(
                 top: 6.0,
@@ -494,7 +527,9 @@ class AcedexBottomNavBarState extends State<AcedexBottomNavBar>
     final scale = 1.0 + 0.08 * p;
 
     // If 3-dots action is running on this active tab, smoothly hide the active icon
-    final activeIconOpacity = (_isLoadingAction && index == widget.currentIndex) ? 0.0 : p;
+    final activeIconOpacity = (_isLoadingAction && index == widget.currentIndex)
+        ? 0.0
+        : p;
     final inactiveIconOpacity = (1.0 - p).clamp(0.0, 1.0);
 
     return SizedBox(
@@ -518,12 +553,22 @@ class AcedexBottomNavBarState extends State<AcedexBottomNavBar>
                     // Inactive Icon Layer
                     Opacity(
                       opacity: inactiveIconOpacity,
-                      child: _renderItemIcon(context, item, inactiveColor, 22.0),
+                      child: _renderItemIcon(
+                        context,
+                        item,
+                        inactiveColor,
+                        22.0,
+                      ),
                     ),
                     // Active Icon Layer (inside circle)
                     Opacity(
                       opacity: activeIconOpacity,
-                      child: _renderItemIcon(context, item, onAccentColor, 22.0),
+                      child: _renderItemIcon(
+                        context,
+                        item,
+                        onAccentColor,
+                        22.0,
+                      ),
                     ),
                   ],
                 ),
@@ -535,7 +580,12 @@ class AcedexBottomNavBarState extends State<AcedexBottomNavBar>
     );
   }
 
-  Widget _renderItemIcon(BuildContext context, AcedexNavItem item, Color color, double size) {
+  Widget _renderItemIcon(
+    BuildContext context,
+    AcedexNavItem item,
+    Color color,
+    double size,
+  ) {
     if (item.customIconBuilder != null) {
       return item.customIconBuilder!(context, color, size);
     }
@@ -547,11 +597,7 @@ class AcedexBottomNavBarState extends State<AcedexBottomNavBar>
       );
     }
     if (item.icon is IconData) {
-      return Icon(
-        item.icon as IconData,
-        color: color,
-        size: size,
-      );
+      return Icon(item.icon as IconData, color: color, size: size);
     }
     return Icon(Icons.star, color: color, size: size);
   }
@@ -645,11 +691,7 @@ class AcedexAiScanIcon extends StatelessWidget {
   final Color color;
   final double size;
 
-  const AcedexAiScanIcon({
-    super.key,
-    required this.color,
-    this.size = 22.0,
-  });
+  const AcedexAiScanIcon({super.key, required this.color, this.size = 22.0});
 
   @override
   Widget build(BuildContext context) {

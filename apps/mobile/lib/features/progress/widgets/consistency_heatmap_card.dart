@@ -3,7 +3,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/ui/ui.dart';
 import '../models/progress_models.dart';
 
-/// Card 3: 28-Day Study Consistency Heatmap (4×7 Royal Purple Intensity Grid)
+/// Card 3: 28-Day Study Consistency Heatmap (4×7 Deep Petrol Teal Intensity Grid)
 class ConsistencyHeatmapCard extends StatefulWidget {
   final List<HeatmapDay> days;
   final int currentStreak;
@@ -41,30 +41,30 @@ class _ConsistencyHeatmapCardState extends State<ConsistencyHeatmapCard> {
     if (isDark) {
       switch (level) {
         case 1:
-          return const Color(0xFF3D2446);
+          return const Color(0xFF183138);
         case 2:
-          return const Color(0xFF643773);
+          return const Color(0xFF1F4B57);
         case 3:
-          return const Color(0xFF8F4DA4);
+          return const Color(0xFF286C79);
         case 4:
-          return const Color(0xFFB866CF);
+          return AppColors.darkAccentText;
         case 0:
         default:
-          return const Color(0xFF232329);
+          return AppColors.darkRaised;
       }
     } else {
       switch (level) {
         case 1:
-          return const Color(0xFFE5C8ED);
+          return const Color(0xFFD6E6EB);
         case 2:
-          return const Color(0xFFC988DB);
+          return const Color(0xFF9AC3CD);
         case 3:
-          return const Color(0xFFA64DBE);
+          return const Color(0xFF478290);
         case 4:
-          return const Color(0xFF8A2BA3);
+          return AppColors.petrol;
         case 0:
         default:
-          return const Color(0xFFECECF0);
+          return const Color(0xFFEAEEF0);
       }
     }
   }
@@ -234,7 +234,7 @@ class _ConsistencyHeatmapCardState extends State<ConsistencyHeatmapCard> {
                     boxShadow: isSelected
                         ? [
                             BoxShadow(
-                              color: const Color(0xFF8A2BA3).withValues(alpha: 0.35),
+                              color: accentColor.withValues(alpha: 0.35),
                               blurRadius: 8,
                               offset: const Offset(0, 2),
                             ),

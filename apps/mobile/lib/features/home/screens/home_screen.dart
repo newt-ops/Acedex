@@ -141,12 +141,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     return Scaffold(
       extendBody: true,
       backgroundColor: theme.scaffoldBackgroundColor,
-      appBar: AcedexHeaderBar(
-        user: widget.user,
-        onProfileTap: () {
-          ProfilePhotoModal.show(context, user: widget.user);
-        },
-      ),
+      appBar: _currentIndex == 0
+          ? AcedexHeaderBar(
+              user: widget.user,
+              onProfileTap: () {
+                ProfilePhotoModal.show(context, user: widget.user);
+              },
+            )
+          : null,
       body: IndexedStack(
         index: _currentIndex,
         children: [

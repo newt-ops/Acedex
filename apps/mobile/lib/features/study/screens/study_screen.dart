@@ -64,6 +64,10 @@ class _StudyScreenState extends State<StudyScreen> {
       _onExternalUnitCompletionsChanged,
     );
     unawaited(AuthStorage.instance.getCompletedUnits());
+    unawaited(EconomyService.instance.loadCachedUnlockedAssessments());
+    if (EconomyService.instance.walletNotifier.value == null) {
+      unawaited(EconomyService.instance.syncWalletSilent());
+    }
     if (widget.initialCurriculum != null && widget.initialCurriculum!.isNotEmpty) {
       _curriculumMap = Map.from(widget.initialCurriculum!);
       _activeSubjectId = _curriculumMap.keys.first;
@@ -134,7 +138,7 @@ class _StudyScreenState extends State<StudyScreen> {
               mastery: 0,
               lastTopicId: 'phy-u1',
               iconData: HugeIcons.strokeRoundedAtom01,
-              color: AppColors.royalPurple,
+              color: AppColors.petrol,
               units: [],
             ));
 
@@ -408,7 +412,7 @@ class _StudyScreenState extends State<StudyScreen> {
   Color _resolveSubjectColor(String code) {
     switch (code) {
       case 'PHY':
-        return AppColors.royalPurple;
+        return AppColors.petrol;
       case 'MAT':
         return const Color(0xFF2563EB);
       case 'CHE':
@@ -424,7 +428,7 @@ class _StudyScreenState extends State<StudyScreen> {
       case 'HIS':
         return const Color(0xFF9333EA);
       default:
-        return AppColors.royalPurple;
+        return AppColors.petrol;
     }
   }
 
@@ -536,6 +540,46 @@ class _StudyScreenState extends State<StudyScreen> {
         sourceReference: raw['sourceReference'] as String?,
       );
     }).toList();
+  }
+
+  Future<void> _handleUnlockUnitAssessment(StudyUnit unit) async {
+    final subj = _activeSubject;
+    final unitCode = unit.resolvedUnitCode(subj.subjectCode);
+
+    await EconomyService.instance.loadCachedUnlockedAssessments();
+    if (!EconomyService.instance.isAssessmentUnlocked(unitCode) &&
+        EconomyService.instance.walletNotifier.value == null) {
+      await EconomyService.instance.syncWalletSilent();
+    }
+    if (!mounted) return;
+
+    if (EconomyService.instance.isAssessmentUnlocked(unitCode)) {
+      AcedexToast.show(
+        context,
+        message: '${unit.code} Assessment is unlocked! Tap Take Assessment to begin.',
+        type: AcedexToastType.success,
+      );
+      return;
+    }
+
+    final unlocked = await AcedexUnlockChoiceSheet.show(
+      context,
+      title: 'Unlock ${unit.code} Assessment',
+      subtitle:
+          'Pay 15 Ace Coins (AC) once to permanently unlock ${unit.code} Assessment (or watch 1 rewarded ad). Earn +5 AC when completed!',
+      itemKey: 'unit_assessment',
+      coinCost: 15,
+      targetUnitId: unitCode,
+      adRewardType: AcedexRewardType.bonusCoins,
+    );
+    if (!mounted || !unlocked) return;
+
+    EconomyService.instance.markAssessmentUnlocked(unitCode);
+    AcedexToast.show(
+      context,
+      message: '${unit.code} Assessment unlocked! Tap Take Assessment to begin.',
+      type: AcedexToastType.success,
+    );
   }
 
   Future<void> _handleTakeUnitAssessment(StudyUnit unit) async {
@@ -1000,7 +1044,7 @@ class _StudyScreenState extends State<StudyScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               AcedexDotsLoader(
-                color: isDark ? AppColors.accentDark : AppColors.royalPurple,
+                color: isDark ? AppColors.accentDark : AppColors.petrol,
                 dotSize: 6.0,
                 gap: 4.5,
               ),
@@ -1066,7 +1110,7 @@ class _StudyScreenState extends State<StudyScreen> {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 9),
                   decoration: BoxDecoration(
-                    color: isDark ? AppColors.accentDark : AppColors.royalPurple,
+                    color: isDark ? AppColors.accentDark : AppColors.petrol,
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: const Text(
@@ -1092,10 +1136,10 @@ class _StudyScreenState extends State<StudyScreen> {
 
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.only(
+      padding: EdgeInsets.only(
         left: 16,
         right: 16,
-        top: 14,
+        top: MediaQuery.paddingOf(context).top + 14,
         bottom: 130, // Clears floating concave bottom navigation bar
       ),
       child: Column(
@@ -1174,6 +1218,7 @@ class _StudyScreenState extends State<StudyScreen> {
               }
             },
             onOpenUnitQuickNotes: _handleOpenUnitQuickNotes,
+            onUnlockUnitAssessment: _handleUnlockUnitAssessment,
             onTakeUnitAssessment: _handleTakeUnitAssessment,
             onResetFilters: () {
               _searchController.clear();

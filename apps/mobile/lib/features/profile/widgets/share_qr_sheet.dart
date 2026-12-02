@@ -177,11 +177,11 @@ class _ShareQrSheetState extends State<ShareQrSheet> {
                       size: 128,
                       eyeStyle: const QrEyeStyle(
                         eyeShape: QrEyeShape.square,
-                        color: Color(0xFF8A2BA3),
+                        color: AppColors.petrol,
                       ),
                       dataModuleStyle: const QrDataModuleStyle(
                         dataModuleShape: QrDataModuleShape.square,
-                        color: Color(0xFF1C1C1E),
+                        color: AppColors.lightText,
                       ),
                     ),
                   ),

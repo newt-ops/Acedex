@@ -10,7 +10,7 @@ import '../models/dashboard_data.dart';
 /// - Horizontal snap-scrolling carousel (264px width per card)
 /// - Authentic 3D 180° perspective flip animation on tap
 /// - Front Face: Subject badge, title, concept prompt, "Tap to reveal formula →"
-/// - Back Face: Royal purple gradient, mono formula box, EUEE Exam Tip
+/// - Back Face: Deep Petrol Teal gradient, mono formula box, EUEE Exam Tip
 class FormulaFlashcardsCarousel extends StatelessWidget {
   final List<FlashcardItem> flashcards;
 
@@ -131,8 +131,8 @@ class _FlippableFlashcardState extends State<_FlippableFlashcard>
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final primaryColor = theme.colorScheme.primary;
-    final surfaceColor = isDark ? const Color(0xFF1B1B1F) : const Color(0xFFF4F4F6);
-    final lineBorder = isDark ? const Color(0xFF2B2B31) : const Color(0xFFE4E4E8);
+    final surfaceColor = isDark ? AppColors.darkSurface : AppColors.lightSurface;
+    final lineBorder = isDark ? AppColors.darkLine : AppColors.lightLine;
     final subtextColor = isDark ? AppColors.darkSubtext : AppColors.lightSubtext;
 
     return GestureDetector(
@@ -275,13 +275,10 @@ class _FlippableFlashcardState extends State<_FlippableFlashcard>
           end: Alignment.bottomRight,
           colors: isDark
               ? const [
-                  Color(0xFF3A2243),
-                  Color(0xFF271A2C),
+                  AppColors.darkRaised,
+                  AppColors.darkSurface,
                 ]
-              : const [
-                  Color(0xFF8A2BA3),
-                  Color(0xFF6A1E80),
-                ],
+              : AppColors.petrolBannerGradient,
         ),
         border: Border.all(
           color: Colors.white.withValues(alpha: 0.16),

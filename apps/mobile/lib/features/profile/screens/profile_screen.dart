@@ -158,7 +158,12 @@ class _ProfileScreenState extends State<ProfileScreen>
         // Main Scrollable Viewport (130px bottom padding)
         SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.only(left: 16, right: 16, top: 22, bottom: 130),
+          padding: EdgeInsets.only(
+            left: 16,
+            right: 16,
+            top: MediaQuery.paddingOf(context).top + 18,
+            bottom: 130,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -268,7 +273,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                           borderRadius: BorderRadius.circular(999),
                           boxShadow: [
                             BoxShadow(
-                              color: const Color(0xFF8A2BA3).withValues(alpha: 0.38),
+                              color: accentColor.withValues(alpha: 0.38),
                               blurRadius: 14,
                               offset: const Offset(0, 4),
                             ),

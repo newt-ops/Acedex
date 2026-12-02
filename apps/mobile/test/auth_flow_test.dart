@@ -2,12 +2,31 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:acedex/core/models/user_profile.dart';
+import 'package:acedex/core/storage/auth_storage.dart';
 import 'package:acedex/core/theme/app_theme.dart';
 import 'package:acedex/features/auth/screens/auth_screen.dart';
 import 'package:acedex/features/auth/screens/login_pin_screen.dart';
 import 'package:acedex/features/auth/services/auth_service.dart';
+import 'package:acedex/features/auth/services/biometric_auth_service.dart';
 import 'package:acedex/features/onboarding/screens/onboarding_screen.dart';
 import 'package:acedex/features/onboarding/widgets/numeric_keypad.dart';
+
+class MockBiometricAuthService extends BiometricAuthService {
+  bool biometricAvailable = true;
+  bool authenticateResult = true;
+  bool authenticateCalled = false;
+
+  @override
+  Future<bool> isBiometricAvailable() async => biometricAvailable;
+
+  @override
+  Future<bool> authenticate({
+    String localizedReason = 'Verify with biometrics to autofill your Acedex PIN',
+  }) async {
+    authenticateCalled = true;
+    return authenticateResult;
+  }
+}
 
 class MockLoginAuthService extends AuthService {
   bool loginCalled = false;
@@ -250,6 +269,63 @@ void main() {
       expect(mockAuth.loginCalled, isTrue);
       expect(mockAuth.loginPhone, '+251912345678');
       expect(mockAuth.loginPin, '654321');
+      expect(homeReached, isTrue);
+      expect(
+        await AuthStorage.instance.getBiometricPin('+251912345678'),
+        '654321',
+      );
+    });
+
+    testWidgets('LoginPinScreen Touch ID prompts enrollment before first login and autofills PIN after login',
+        (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(800, 1200);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final mockAuth = MockLoginAuthService();
+      final mockBio = MockBiometricAuthService();
+      bool homeReached = false;
+
+      // 1. No saved PIN yet -> asks student to sign in once with PIN first
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          routes: {
+            '/home': (context) {
+              homeReached = true;
+              return const Scaffold(body: Text('Home Dashboard Mock'));
+            },
+          },
+          home: LoginPinScreen(
+            phone: '+251912345678',
+            authService: mockAuth,
+            biometricService: mockBio,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Touch ID'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Sign in once with your PIN to enable Touch ID'),
+        findsOneWidget,
+      );
+      expect(mockBio.authenticateCalled, isFalse);
+
+      // 2. Save PIN for this phone (as happens after first PIN login), then tap Touch ID -> autofills & logs in
+      await AuthStorage.instance.saveBiometricPin('+251912345678', '424242');
+      await tester.tap(find.text('Touch ID'));
+      await tester.pumpAndSettle();
+
+      expect(mockBio.authenticateCalled, isTrue);
+      expect(mockAuth.loginCalled, isTrue);
+      expect(mockAuth.loginPhone, '+251912345678');
+      expect(mockAuth.loginPin, '424242');
       expect(homeReached, isTrue);
     });
   });

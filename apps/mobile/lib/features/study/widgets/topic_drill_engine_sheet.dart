@@ -1,15 +1,21 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:hugeicons/hugeicons.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/ui/animations/bounceable.dart';
+import '../../../main.dart';
 import '../models/study_models.dart';
 
-/// Component 6: Topic Drill Engine (Cupertino Bottom Sheet)
+/// Full-Page Interactive EUEE Unit Assessment Screen
 ///
-/// Features dynamic segmented progress bar (3, 5, or 8 segments), step counter,
-/// EUEE multiple-choice (A-D) verification with step-by-step explanations, and
-/// a completion summary that boosts subject mastery live.
+/// Features:
+/// - Deep Petrol Teal header zone with theme switcher, live pts counter, and
+///   interactive tappable segmented question navigator
+/// - Rounded-top sheet surface with question context chips, concept clue toggle,
+///   bookmarking, option selection + distractor elimination (strikethrough),
+///   instant EUEE rationale drawer, sticky bottom navigation dock, exit pause
+///   sheet, and completion summary with review mode.
 class TopicDrillEngineSheet extends StatefulWidget {
   final List<DrillQuestionItem> questions;
   final String headerBadge;
@@ -39,18 +45,17 @@ class TopicDrillEngineSheet extends StatefulWidget {
     void Function(List<Map<String, dynamic>> answers, int durationSeconds)?
         onAssessmentCompletedWithAnswers,
   }) {
-    return showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      barrierColor: Colors.black.withValues(alpha: 0.55),
-      builder: (ctx) => TopicDrillEngineSheet(
-        questions: questions,
-        headerBadge: headerBadge,
-        headerTitle: headerTitle,
-        subject: subject,
-        onDrillCompleted: onDrillCompleted,
-        onAssessmentCompletedWithAnswers: onAssessmentCompletedWithAnswers,
+    return Navigator.of(context, rootNavigator: true).push<void>(
+      MaterialPageRoute<void>(
+        fullscreenDialog: true,
+        builder: (ctx) => TopicDrillEngineSheet(
+          questions: questions,
+          headerBadge: headerBadge,
+          headerTitle: headerTitle,
+          subject: subject,
+          onDrillCompleted: onDrillCompleted,
+          onAssessmentCompletedWithAnswers: onAssessmentCompletedWithAnswers,
+        ),
       ),
     );
   }
@@ -59,586 +64,1551 @@ class TopicDrillEngineSheet extends StatefulWidget {
   State<TopicDrillEngineSheet> createState() => _TopicDrillEngineSheetState();
 }
 
-class _TopicDrillEngineSheetState extends State<TopicDrillEngineSheet> {
+class _TopicDrillEngineSheetState extends State<TopicDrillEngineSheet>
+    with SingleTickerProviderStateMixin {
   static const List<String> _optionLetters = ['A', 'B', 'C', 'D'];
   final DateTime _startedAt = DateTime.now();
-  final Map<int, String> _selectedOptionByIndex = {};
+
+  final Map<int, int?> _selectedByQuestion = {};
+  final Set<int> _submittedQuestions = {};
+  final Map<int, Set<int>> _eliminatedByQuestion = {};
+  final Set<int> _bookmarkedQuestions = {};
+  final ScrollController _scrollController = ScrollController();
+
+  late final AnimationController _wrongShakeController;
+  late final Animation<double> _wrongShakeAnimation;
+
   int _currentIndex = 0;
-  int? _selectedOptionIndex;
-  int _score = 0;
+  bool _showHint = false;
   bool _isCompleted = false;
+  bool _callbacksDispatched = false;
   int _boost = 0;
 
-  void _handleSelectOption(int index) {
-    if (_selectedOptionIndex != null) return; // Locked once chosen
+  @override
+  void initState() {
+    super.initState();
+    _wrongShakeController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 380),
+    );
+    _wrongShakeAnimation = Tween<double>(begin: 0.0, end: 8.0)
+        .chain(CurveTween(curve: Curves.elasticIn))
+        .animate(_wrongShakeController);
+  }
 
-    final currentQ = widget.questions[_currentIndex];
-    final isRight = index == currentQ.correctIndex;
-    if (index >= 0 && index < _optionLetters.length) {
-      _selectedOptionByIndex[_currentIndex] = _optionLetters[index];
+  @override
+  void dispose() {
+    _wrongShakeController.dispose();
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  int get _score {
+    int correct = 0;
+    for (final qIdx in _submittedQuestions) {
+      if (qIdx >= 0 && qIdx < widget.questions.length) {
+        if (_selectedByQuestion[qIdx] == widget.questions[qIdx].correctIndex) {
+          correct += 1;
+        }
+      }
     }
+    return correct;
+  }
 
+  void _toggleThemeMode() {
+    HapticFeedback.selectionClick();
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    AcedexApp.setThemeMode(isDark ? ThemeMode.light : ThemeMode.dark);
+  }
+
+  void _goToQuestion(int newIndex) {
+    if (newIndex < 0 || newIndex >= widget.questions.length) return;
+    HapticFeedback.selectionClick();
     setState(() {
-      _selectedOptionIndex = index;
-      if (isRight) {
-        _score += 1;
+      _isCompleted = false;
+      _currentIndex = newIndex;
+      _showHint = false;
+    });
+    if (_scrollController.hasClients) {
+      _scrollController.jumpTo(0);
+    }
+  }
+
+  void _handleSelectOption(int index) {
+    if (_submittedQuestions.contains(_currentIndex)) return;
+    HapticFeedback.selectionClick();
+    setState(() {
+      _eliminatedByQuestion[_currentIndex]?.remove(index);
+      _selectedByQuestion[_currentIndex] = index;
+    });
+  }
+
+  void _handleToggleEliminate(int optionIndex) {
+    if (_submittedQuestions.contains(_currentIndex)) return;
+    HapticFeedback.selectionClick();
+    setState(() {
+      final eliminated =
+          _eliminatedByQuestion.putIfAbsent(_currentIndex, () => <int>{});
+      if (eliminated.contains(optionIndex)) {
+        eliminated.remove(optionIndex);
+      } else {
+        eliminated.add(optionIndex);
+        if (_selectedByQuestion[_currentIndex] == optionIndex) {
+          _selectedByQuestion[_currentIndex] = null;
+        }
       }
     });
   }
 
-  void _handleAdvance() {
+  void _handlePrimaryAction() {
     final total = widget.questions.length;
-    if (_currentIndex < total - 1) {
+    final isSubmitted = _submittedQuestions.contains(_currentIndex);
+    final selected = _selectedByQuestion[_currentIndex];
+
+    if (!isSubmitted) {
+      if (selected == null) return;
+      final isRight = selected == widget.questions[_currentIndex].correctIndex;
+      if (isRight) {
+        HapticFeedback.mediumImpact();
+      } else {
+        HapticFeedback.heavyImpact();
+        _wrongShakeController.forward(from: 0.0);
+      }
       setState(() {
-        _currentIndex += 1;
-        _selectedOptionIndex = null;
+        _submittedQuestions.add(_currentIndex);
       });
-    } else {
-      // Calculate mastery boost
-      final boost = math.max(1, ((_score / total) * 3).round());
-      final elapsedSec = DateTime.now().difference(_startedAt).inSeconds;
-      final answers = List.generate(total, (i) {
-        return <String, dynamic>{
-          'questionId': widget.questions[i].topicCode,
-          'selectedOptionId': _selectedOptionByIndex[i],
-        };
-      });
-      setState(() {
-        _boost = boost;
-        _isCompleted = true;
-      });
-      widget.onDrillCompleted(_score, total, boost);
-      widget.onAssessmentCompletedWithAnswers?.call(
-        answers,
-        elapsedSec < 1 ? 1 : elapsedSec,
-      );
+      return;
     }
+
+    if (_currentIndex < total - 1) {
+      _goToQuestion(_currentIndex + 1);
+      return;
+    }
+
+    _completeAssessment();
+  }
+
+  void _completeAssessment() {
+    final total = widget.questions.length;
+    final currentScore = _score;
+    final boost = math.max(1, ((currentScore / total) * 3).round());
+
+    setState(() {
+      _boost = boost;
+      _isCompleted = true;
+    });
+
+    if (_callbacksDispatched) return;
+    _callbacksDispatched = true;
+
+    final elapsedSec = DateTime.now().difference(_startedAt).inSeconds;
+    final answers = List.generate(total, (i) {
+      final chosen = _selectedByQuestion[i];
+      return <String, dynamic>{
+        'questionId': widget.questions[i].topicCode,
+        'selectedOptionId': (chosen != null && chosen < _optionLetters.length)
+            ? _optionLetters[chosen]
+            : null,
+      };
+    });
+
+    widget.onDrillCompleted(currentScore, total, boost);
+    widget.onAssessmentCompletedWithAnswers?.call(
+      answers,
+      elapsedSec < 1 ? 1 : elapsedSec,
+    );
+  }
+
+  void _handleCloseTap() {
+    if (_isCompleted || _submittedQuestions.isEmpty) {
+      Navigator.of(context).pop();
+      return;
+    }
+    _showExitConfirmationSheet();
+  }
+
+  void _showExitConfirmationSheet() {
+    HapticFeedback.selectionClick();
+    final total = widget.questions.length;
+    final answered = _submittedQuestions.length;
+
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (sheetCtx) {
+        final theme = Theme.of(sheetCtx);
+        final isDark = theme.brightness == Brightness.dark;
+        final sheetBg =
+            isDark ? AppColors.darkRaised : AppColors.lightBackground;
+        final surface = isDark ? AppColors.darkSurface : AppColors.lightSurface;
+        final line = isDark ? AppColors.darkLine : AppColors.lightLine;
+        final accentFill =
+            isDark ? AppColors.darkAccent : AppColors.lightAccent;
+        final accentText =
+            isDark ? AppColors.darkAccentText : AppColors.lightPrimary;
+        final subtext = isDark ? AppColors.darkSubtext : AppColors.lightSubtext;
+
+        return Container(
+          decoration: BoxDecoration(
+            color: sheetBg,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
+            border: Border(top: BorderSide(color: line)),
+          ),
+          child: SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 10, 20, 22),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 36,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: line,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    'ASSESSMENT IN PROGRESS',
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.8,
+                      color: accentText,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Exit Assessment?',
+                    style: TextStyle(
+                      fontSize: 19,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.3,
+                      color: theme.colorScheme.onSurface,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'You have checked $answered of $total questions in ${widget.headerTitle}. Leaving now will close this attempt.',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      height: 1.45,
+                      color: subtext,
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: AcedexBounceable(
+                          onTap: () => Navigator.of(sheetCtx).pop(),
+                          child: Container(
+                            height: 44,
+                            decoration: BoxDecoration(
+                              color: accentFill,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            alignment: Alignment.center,
+                            child: const Text(
+                              'Keep Practicing',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w800,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: AcedexBounceable(
+                          onTap: () {
+                            Navigator.of(sheetCtx).pop();
+                            Navigator.of(context).pop();
+                          },
+                          child: Container(
+                            height: 44,
+                            decoration: BoxDecoration(
+                              color: surface,
+                              borderRadius: BorderRadius.circular(999),
+                              border: Border.all(color: line),
+                            ),
+                            alignment: Alignment.center,
+                            child: Text(
+                              'Leave Quiz',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                color: theme.colorScheme.onSurface,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final surfaceColor = isDark
-        ? const Color(0xFF16161C)
-        : const Color(0xFFFFFFFF);
-    final cardBg = isDark ? const Color(0xFF1E1E26) : const Color(0xFFF7F7F9);
+    final sheetBg =
+        isDark ? AppColors.darkBackground : AppColors.lightBackground;
+    final cardBg = isDark ? AppColors.darkSurface : AppColors.lightSurface;
+    final raisedBg = isDark ? AppColors.darkRaised : AppColors.lightRaised;
     final lineColor = isDark ? AppColors.darkLine : AppColors.lightLine;
     final textColor = isDark ? AppColors.darkText : AppColors.lightText;
-    final subtextColor = isDark
-        ? AppColors.darkSecondaryText
-        : AppColors.lightSecondaryText;
-    final accent = isDark ? AppColors.accentDark : AppColors.royalPurple;
-    final accentSoft = isDark
-        ? accent.withValues(alpha: 0.18)
-        : AppColors.royalPurpleSoft;
+    final subtextColor = isDark ? AppColors.darkSubtext : AppColors.lightSubtext;
+    final accentFill = isDark ? AppColors.darkAccent : AppColors.lightAccent;
+    final accentText =
+        isDark ? AppColors.darkAccentText : AppColors.lightPrimary;
+    final accentSoft =
+        isDark ? AppColors.darkAccentSoft : AppColors.lightAccentSoft;
+    final lavenderBg =
+        isDark ? AppColors.lavenderDarkSoft : AppColors.lavenderSoft;
+    final peachBg = isDark ? AppColors.peachDarkSoft : AppColors.peachSoft;
+    final successColor = isDark ? AppColors.darkSuccess : AppColors.success;
+    final successBg =
+        isDark ? AppColors.darkSuccessSoft : AppColors.successContainer;
+    final errorColor = isDark ? AppColors.darkError : AppColors.error;
+    final errorBg = isDark ? AppColors.darkErrorSoft : AppColors.lightErrorSoft;
 
-    final mediaQuery = MediaQuery.of(context);
-    final maxHeight = mediaQuery.size.height * 0.90;
+    final headerGradient = isDark
+        ? const [Color(0xFF162B32), Color(0xFF0C161A)]
+        : const [Color(0xFF244B56), Color(0xFF163038)];
+
     final total = widget.questions.length;
+    final currentScore = _score;
 
-    return Container(
-      constraints: BoxConstraints(maxHeight: maxHeight),
-      decoration: BoxDecoration(
-        color: surfaceColor,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-        border: Border(top: BorderSide(color: lineColor)),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x55000000),
-            blurRadius: 36,
-            offset: Offset(0, -8),
-          ),
-        ],
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // Sheet Grabber Handle
-          Container(
-            width: 36,
-            height: 4.5,
-            margin: const EdgeInsets.only(top: 10, bottom: 8),
-            decoration: BoxDecoration(
-              color: lineColor,
-              borderRadius: BorderRadius.circular(999),
-            ),
-          ),
-
-          if (!_isCompleted) ...[
-            // Header: Badges, Counter, Title, Close, Segmented Bar
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 18),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: headerGradient.last,
+        body: Column(
+          children: [
+            // 1. Deep Petrol Header Zone
+            Container(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: headerGradient,
+                ),
+              ),
+              child: SafeArea(
+                bottom: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 8, 18, 18),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      // Badge and counter
+                      // Meta Pill Bar + Theme & Close Buttons
                       Row(
                         children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 9,
-                              vertical: 4,
+                          Expanded(
+                            child: Row(
+                              children: [
+                                Flexible(
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 11,
+                                      vertical: 5,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white.withValues(
+                                        alpha: isDark ? 0.08 : 0.11,
+                                      ),
+                                      borderRadius: BorderRadius.circular(999),
+                                      border: Border.all(
+                                        color: isDark
+                                            ? AppColors.darkAccentText
+                                                .withValues(alpha: 0.24)
+                                            : Colors.white.withValues(
+                                                alpha: 0.18,
+                                              ),
+                                      ),
+                                    ),
+                                    child: Text(
+                                      widget.headerBadge,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w800,
+                                        letterSpacing: -0.1,
+                                        color: AppColors.limeHighlight,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 9,
+                                    vertical: 5,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.withValues(
+                                      alpha: isDark ? 0.08 : 0.11,
+                                    ),
+                                    borderRadius: BorderRadius.circular(999),
+                                    border: Border.all(
+                                      color: isDark
+                                          ? AppColors.darkAccentText
+                                              .withValues(alpha: 0.24)
+                                          : Colors.white.withValues(
+                                              alpha: 0.18,
+                                            ),
+                                    ),
+                                  ),
+                                  child: Text(
+                                    '${_currentIndex + 1} of $total',
+                                    style: const TextStyle(
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w700,
+                                      fontFeatures: [
+                                        FontFeature.tabularFigures(),
+                                      ],
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
-                            decoration: BoxDecoration(
-                              color: accentSoft,
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                            child: Text(
-                              widget.headerBadge,
-                              style: TextStyle(
-                                fontSize: 9.5,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 0.4,
-                                color: accent,
+                          ),
+                          const SizedBox(width: 8),
+                          AcedexBounceable(
+                            onTap: _toggleThemeMode,
+                            child: Container(
+                              width: 32,
+                              height: 32,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: Colors.white.withValues(
+                                  alpha: isDark ? 0.08 : 0.11,
+                                ),
+                                border: Border.all(
+                                  color: isDark
+                                      ? AppColors.darkAccentText.withValues(
+                                          alpha: 0.24,
+                                        )
+                                      : Colors.white.withValues(alpha: 0.18),
+                                ),
+                              ),
+                              alignment: Alignment.center,
+                              child: HugeIcon(
+                                icon: isDark
+                                    ? HugeIcons.strokeRoundedSun02
+                                    : HugeIcons.strokeRoundedMoon02,
+                                color: Colors.white,
+                                size: 15,
                               ),
                             ),
                           ),
                           const SizedBox(width: 6),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 3.5,
-                            ),
-                            decoration: BoxDecoration(
-                              color: cardBg,
-                              borderRadius: BorderRadius.circular(999),
-                              border: Border.all(color: lineColor),
-                            ),
-                            child: Text(
-                              '${_currentIndex + 1} of $total',
-                              style: TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w700,
-                                color: subtextColor,
+                          AcedexBounceable(
+                            onTap: _handleCloseTap,
+                            child: Container(
+                              width: 32,
+                              height: 32,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: Colors.white.withValues(
+                                  alpha: isDark ? 0.08 : 0.11,
+                                ),
+                                border: Border.all(
+                                  color: isDark
+                                      ? AppColors.darkAccentText.withValues(
+                                          alpha: 0.24,
+                                        )
+                                      : Colors.white.withValues(alpha: 0.18),
+                                ),
+                              ),
+                              alignment: Alignment.center,
+                              child: const HugeIcon(
+                                icon: HugeIcons.strokeRoundedCancel01,
+                                color: Colors.white,
+                                size: 15,
                               ),
                             ),
                           ),
                         ],
                       ),
 
-                      // Close button
-                      AcedexBounceable(
-                        onTap: () => Navigator.pop(context),
-                        child: Container(
-                          width: 28,
-                          height: 28,
-                          decoration: BoxDecoration(
-                            color: isDark
-                                ? const Color(0xFF24242C)
-                                : Colors.white,
-                            borderRadius: BorderRadius.circular(999),
-                            border: Border.all(color: lineColor),
-                          ),
-                          child: Center(
-                            child: HugeIcon(
-                              icon: HugeIcons.strokeRoundedCancel01,
-                              color: subtextColor,
-                              size: 14,
+                      const SizedBox(height: 12),
+
+                      // Unit Title + Live Points Pill
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              widget.headerTitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 16.5,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -0.3,
+                                color: Colors.white,
+                              ),
                             ),
                           ),
-                        ),
+                          const SizedBox(width: 10),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 3.5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF4ADE80).withValues(
+                                alpha: 0.16,
+                              ),
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Container(
+                                  width: 6,
+                                  height: 6,
+                                  decoration: const BoxDecoration(
+                                    color: Color(0xFF4ADE80),
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                                const SizedBox(width: 5),
+                                Text(
+                                  '$currentScore/$total Correct',
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w800,
+                                    fontFeatures: [
+                                      FontFeature.tabularFigures(),
+                                    ],
+                                    color: Color(0xFF4ADE80),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+
+                      const SizedBox(height: 12),
+
+                      // Interactive Tappable N-Segment Progress Timeline
+                      Row(
+                        children: [
+                          for (int i = 0; i < total; i++) ...[
+                            Expanded(
+                              child: GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: () => _goToQuestion(i),
+                                child: SizedBox(
+                                  height: 16,
+                                  child: Center(
+                                    child: AnimatedContainer(
+                                      duration: const Duration(
+                                        milliseconds: 240,
+                                      ),
+                                      height: (!_isCompleted && i == _currentIndex)
+                                          ? 6.5
+                                          : 5.0,
+                                      decoration: BoxDecoration(
+                                        color: (!_isCompleted &&
+                                                i == _currentIndex)
+                                            ? AppColors.limeHighlight
+                                            : _submittedQuestions.contains(i)
+                                                ? (_selectedByQuestion[i] ==
+                                                        widget.questions[i]
+                                                            .correctIndex
+                                                    ? const Color(0xFF4ADE80)
+                                                    : const Color(0xFFF87171))
+                                                : Colors.white.withValues(
+                                                    alpha: 0.22,
+                                                  ),
+                                        borderRadius: BorderRadius.circular(
+                                          999,
+                                        ),
+                                        boxShadow: (!_isCompleted &&
+                                                i == _currentIndex)
+                                            ? [
+                                                BoxShadow(
+                                                  color: AppColors.limeHighlight
+                                                      .withValues(alpha: 0.7),
+                                                  blurRadius: 8,
+                                                ),
+                                              ]
+                                            : null,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            if (i < total - 1) const SizedBox(width: 4),
+                          ],
+                        ],
                       ),
                     ],
                   ),
+                ),
+              ),
+            ),
 
-                  const SizedBox(height: 8),
-
-                  // Title
-                  Text(
-                    widget.questions[_currentIndex].topicTitle ??
-                        widget.headerTitle,
-                    style: TextStyle(
-                      fontSize: 15.5,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.2,
-                      color: textColor,
+            // 2. Rounded-Top Main Content Sheet
+            Expanded(
+              child: Container(
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  color: sheetBg,
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(34),
+                  ),
+                  border: isDark
+                      ? Border(top: BorderSide(color: lineColor))
+                      : null,
+                  boxShadow: [
+                    BoxShadow(
+                      color: isDark
+                          ? const Color(0xB8000000)
+                          : const Color(0x3D12272D),
+                      blurRadius: 36,
+                      offset: const Offset(0, -14),
                     ),
-                  ),
-
-                  const SizedBox(height: 10),
-
-                  // Dynamic Segmented Progress Bar
-                  Row(
-                    children: [
-                      for (int i = 0; i < total; i++) ...[
-                        Expanded(
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 260),
-                            height: 4,
-                            decoration: BoxDecoration(
-                              color: i <= _currentIndex ? accent : lineColor,
-                              borderRadius: BorderRadius.circular(999),
+                  ],
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: SafeArea(
+                  top: false,
+                  child: _isCompleted
+                      ? _buildCompletionView(
+                          sheetBg: sheetBg,
+                          cardBg: cardBg,
+                          lineColor: lineColor,
+                          textColor: textColor,
+                          subtextColor: subtextColor,
+                          accentFill: accentFill,
+                          accentText: accentText,
+                          accentSoft: accentSoft,
+                          successColor: successColor,
+                          successBg: successBg,
+                        )
+                      : Column(
+                          children: [
+                            Expanded(
+                              child: SingleChildScrollView(
+                                controller: _scrollController,
+                                physics: const BouncingScrollPhysics(),
+                                padding: const EdgeInsets.fromLTRB(
+                                  20,
+                                  22,
+                                  20,
+                                  18,
+                                ),
+                                child: AnimatedSwitcher(
+                                  duration: const Duration(milliseconds: 240),
+                                  switchInCurve: Curves.easeOutCubic,
+                                  child: KeyedSubtree(
+                                    key: ValueKey('q_$_currentIndex'),
+                                    child: _buildQuestionView(
+                                      widget.questions[_currentIndex],
+                                      sheetBg: sheetBg,
+                                      cardBg: cardBg,
+                                      raisedBg: raisedBg,
+                                      lineColor: lineColor,
+                                      textColor: textColor,
+                                      subtextColor: subtextColor,
+                                      accentFill: accentFill,
+                                      accentText: accentText,
+                                      accentSoft: accentSoft,
+                                      lavenderBg: lavenderBg,
+                                      peachBg: peachBg,
+                                      successColor: successColor,
+                                      successBg: successBg,
+                                      errorColor: errorColor,
+                                      errorBg: errorBg,
+                                      isDark: isDark,
+                                    ),
+                                  ),
+                                ),
+                              ),
                             ),
-                          ),
+
+                            // Sticky Bottom Action Dock
+                            _buildBottomDock(
+                              sheetBg: sheetBg,
+                              cardBg: cardBg,
+                              lineColor: lineColor,
+                              textColor: textColor,
+                              accentFill: accentFill,
+                              total: total,
+                            ),
+                          ],
                         ),
-                        if (i < total - 1) const SizedBox(width: 4),
-                      ],
-                    ],
-                  ),
-                ],
-              ),
-            ),
-
-            const SizedBox(height: 12),
-
-            // Scrollable Question Area
-            Expanded(
-              child: SingleChildScrollView(
-                physics: const BouncingScrollPhysics(),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 18,
-                  vertical: 6,
                 ),
-                child: _buildQuestionView(
-                  widget.questions[_currentIndex],
-                  cardBg: cardBg,
-                  lineColor: lineColor,
-                  textColor: textColor,
-                  subtextColor: subtextColor,
-                  accent: accent,
-                  accentSoft: accentSoft,
-                  isDark: isDark,
-                ),
-              ),
-            ),
-          ] else ...[
-            // Completion View
-            Expanded(
-              child: _buildCompletionView(
-                cardBg: cardBg,
-                textColor: textColor,
-                subtextColor: subtextColor,
-                accent: accent,
-                isDark: isDark,
               ),
             ),
           ],
-        ],
+        ),
       ),
     );
   }
 
   Widget _buildQuestionView(
     DrillQuestionItem q, {
+    required Color sheetBg,
     required Color cardBg,
+    required Color raisedBg,
     required Color lineColor,
     required Color textColor,
     required Color subtextColor,
-    required Color accent,
+    required Color accentFill,
+    required Color accentText,
     required Color accentSoft,
+    required Color lavenderBg,
+    required Color peachBg,
+    required Color successColor,
+    required Color successBg,
+    required Color errorColor,
+    required Color errorBg,
     required bool isDark,
   }) {
-    final letters = ['A', 'B', 'C', 'D'];
-    final isAnswered = _selectedOptionIndex != null;
-    final isRight = _selectedOptionIndex == q.correctIndex;
-    final total = widget.questions.length;
+    final isSubmitted = _submittedQuestions.contains(_currentIndex);
+    final selected = _selectedByQuestion[_currentIndex];
+    final eliminated = _eliminatedByQuestion[_currentIndex] ?? const <int>{};
+    final isBookmarked = _bookmarkedQuestions.contains(_currentIndex);
+    final isRight = selected == q.correctIndex;
+    final hasClue =
+        (q.sourceReference != null && q.sourceReference!.trim().isNotEmpty) ||
+            q.explanation.trim().isNotEmpty;
 
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Question prompt text
-        Text(
-          q.q,
-          style: TextStyle(
-            fontSize: 13.5,
-            fontWeight: FontWeight.w700,
-            color: textColor,
-            height: 1.4,
-          ),
+        // 1. Context Sub-Row (Topic Chip, Difficulty Chip, Hint, Bookmark)
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Expanded(
+              child: Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: lavenderBg,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      q.topicTitle ?? q.topicCode,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w800,
+                        color: textColor,
+                      ),
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: cardBg,
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(color: lineColor),
+                    ),
+                    child: Text(
+                      q.difficulty,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        color: subtextColor,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            if (hasClue)
+              AcedexBounceable(
+                onTap: () => setState(() => _showHint = !_showHint),
+                child: Container(
+                  height: 28,
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  decoration: BoxDecoration(
+                    color: peachBg,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      HugeIcon(
+                        icon: HugeIcons.strokeRoundedBulb,
+                        color: textColor,
+                        size: 13,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        'Hint',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: textColor,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            const SizedBox(width: 6),
+            AcedexBounceable(
+              onTap: () {
+                HapticFeedback.selectionClick();
+                setState(() {
+                  if (isBookmarked) {
+                    _bookmarkedQuestions.remove(_currentIndex);
+                  } else {
+                    _bookmarkedQuestions.add(_currentIndex);
+                  }
+                });
+              },
+              child: Container(
+                width: 28,
+                height: 28,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: isBookmarked ? accentSoft : cardBg,
+                  border: Border.all(
+                    color: isBookmarked ? accentText : lineColor,
+                  ),
+                ),
+                alignment: Alignment.center,
+                child: HugeIcon(
+                  icon: HugeIcons.strokeRoundedBookmark02,
+                  color: isBookmarked ? accentText : subtextColor,
+                  size: 14,
+                ),
+              ),
+            ),
+          ],
         ),
+
+        // 2. Collapsible Concept Clue Banner
+        if (_showHint && hasClue) ...[
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: peachBg,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: accentText.withValues(alpha: 0.16)),
+            ),
+            child: RichText(
+              text: TextSpan(
+                style: TextStyle(
+                  fontSize: 12,
+                  height: 1.45,
+                  color: textColor,
+                ),
+                children: [
+                  const TextSpan(
+                    text: 'Concept Clue: ',
+                    style: TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                  TextSpan(
+                    text: (q.sourceReference != null &&
+                            q.sourceReference!.trim().isNotEmpty)
+                        ? '${q.sourceReference} — Focus on core principles matching ${q.topicCode}.'
+                        : 'Eliminate options contradicting conservation or fundamental units for ${q.topicCode}.',
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
 
         const SizedBox(height: 14),
 
-        // Option A-D Buttons
+        // 3. Question Stem
+        Text(
+          q.q,
+          style: TextStyle(
+            fontSize: 17,
+            fontWeight: FontWeight.w700,
+            color: textColor,
+            height: 1.42,
+            letterSpacing: -0.2,
+          ),
+        ),
+
+        const SizedBox(height: 7),
+
+        Text(
+          'Tap an option to select • Tap eye icon to cross out distractors',
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w500,
+            color: subtextColor,
+          ),
+        ),
+
+        const SizedBox(height: 16),
+
+        // 4. Interactive Option Cards (A-D)
         for (int i = 0; i < q.options.length; i++) ...[
-          _buildDrillOptionBtn(
+          _buildOptionCard(
             q.options[i],
-            letter: letters[i % letters.length],
+            letter: _optionLetters[i % _optionLetters.length],
             index: i,
             correctIndex: q.correctIndex,
+            isSelected: selected == i,
+            isSubmitted: isSubmitted,
+            isEliminated: eliminated.contains(i) && !isSubmitted,
+            sheetBg: sheetBg,
+            cardBg: cardBg,
             lineColor: lineColor,
             textColor: textColor,
-            accent: accent,
+            subtextColor: subtextColor,
+            accentFill: accentFill,
+            accentText: accentText,
             accentSoft: accentSoft,
-            isDark: isDark,
+            successColor: successColor,
+            successBg: successBg,
+            errorColor: errorColor,
+            errorBg: errorBg,
           ),
-          const SizedBox(height: 9),
+          const SizedBox(height: 10),
         ],
 
-        // Explanation Card (revealed once answered)
-        if (isAnswered) ...[
+        // 5. Instant EUEE Rationale Drawer
+        if (isSubmitted) ...[
           const SizedBox(height: 6),
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.all(13),
+            padding: const EdgeInsets.all(15),
             decoration: BoxDecoration(
-              color: cardBg,
-              borderRadius: BorderRadius.circular(15),
-              border: Border.all(color: lineColor),
+              color: isRight ? successBg : accentSoft,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: isRight
+                    ? successColor
+                    : accentText.withValues(alpha: 0.32),
+                width: 1.4,
+              ),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  isRight
-                      ? 'Correct Answer!'
-                      : 'Correct Option: ${letters[q.correctIndex]}',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w800,
-                    color: isRight
-                        ? (isDark ? AppColors.darkSuccess : AppColors.success)
-                        : accent,
-                  ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        isRight
+                            ? 'CORRECT • EUEE RATIONALE'
+                            : 'ANSWER: ${_optionLetters[q.correctIndex]} • EUEE RATIONALE',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.4,
+                          color: isRight ? successColor : accentText,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: raisedBg,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        q.topicCode,
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w800,
+                          color: accentText,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 7),
                 Text(
                   q.explanation,
                   style: TextStyle(
-                    fontSize: 11.5,
-                    height: 1.4,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w500,
+                    height: 1.48,
                     color: textColor,
                   ),
                 ),
               ],
             ),
           ),
-
-          const SizedBox(height: 14),
-
-          // Advance Action Button
-          Align(
-            alignment: Alignment.centerRight,
-            child: AcedexBounceable(
-              onTap: _handleAdvance,
-              child: Container(
-                height: 38,
-                padding: const EdgeInsets.symmetric(horizontal: 18),
-                decoration: BoxDecoration(
-                  color: accent,
-                  borderRadius: BorderRadius.circular(999),
-                  boxShadow: [
-                    BoxShadow(
-                      color: accent.withValues(alpha: 0.32),
-                      blurRadius: 10,
-                      offset: const Offset(0, 3),
-                    ),
-                  ],
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      _currentIndex < total - 1
-                          ? 'Next Question'
-                          : 'Complete Assessment',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white,
-                      ),
-                    ),
-                    const SizedBox(width: 5),
-                    const HugeIcon(
-                      icon: HugeIcons.strokeRoundedArrowRight01,
-                      color: Colors.white,
-                      size: 13,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 10),
         ],
       ],
     );
   }
 
-  Widget _buildDrillOptionBtn(
+  Widget _buildOptionCard(
     String optionText, {
     required String letter,
     required int index,
     required int correctIndex,
+    required bool isSelected,
+    required bool isSubmitted,
+    required bool isEliminated,
+    required Color sheetBg,
+    required Color cardBg,
     required Color lineColor,
     required Color textColor,
-    required Color accent,
+    required Color subtextColor,
+    required Color accentFill,
+    required Color accentText,
     required Color accentSoft,
-    required bool isDark,
+    required Color successColor,
+    required Color successBg,
+    required Color errorColor,
+    required Color errorBg,
   }) {
-    final isSelected = _selectedOptionIndex == index;
-    final isAnswered = _selectedOptionIndex != null;
-    final isCorrect = index == correctIndex;
+    final isCorrectOption = index == correctIndex;
+    final isWrongSelected = isSubmitted && isSelected && !isCorrectOption;
+    final isRightShown = isSubmitted && isCorrectOption;
 
+    Color bg = cardBg;
     Color border = lineColor;
-    Color bg = isDark ? const Color(0xFF24242C) : Colors.white;
+    double borderWidth = 1.4;
+    Color badgeBg = accentSoft;
+    Color badgeFg = accentText;
 
-    if (isAnswered) {
-      if (isSelected) {
-        if (isCorrect) {
-          border = isDark ? AppColors.darkSuccess : AppColors.success;
-          bg = isDark
-              ? AppColors.darkSuccess.withValues(alpha: 0.18)
-              : AppColors.successContainer;
-        } else {
-          border = isDark ? AppColors.darkError : AppColors.error;
-          bg = isDark ? AppColors.darkErrorSoft : AppColors.lightErrorSoft;
-        }
-      } else if (isCorrect) {
-        border = isDark ? AppColors.darkSuccess : AppColors.success;
+    if (isSubmitted) {
+      if (isRightShown) {
+        bg = successBg;
+        border = successColor;
+        borderWidth = 1.7;
+        badgeBg = successColor;
+        badgeFg = Colors.white;
+      } else if (isWrongSelected) {
+        bg = errorBg;
+        border = errorColor;
+        borderWidth = 1.7;
+        badgeBg = errorColor;
+        badgeFg = Colors.white;
       }
+    } else if (isSelected) {
+      bg = accentSoft;
+      border = accentText;
+      borderWidth = 1.7;
+      badgeBg = accentFill;
+      badgeFg = Colors.white;
+    } else if (isEliminated) {
+      bg = sheetBg;
+    }
+
+    Widget cardBody = AnimatedOpacity(
+      duration: const Duration(milliseconds: 200),
+      opacity: isEliminated ? 0.44 : 1.0,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: border, width: borderWidth),
+          boxShadow: isSelected && !isSubmitted
+              ? [
+                  BoxShadow(
+                    color: accentFill.withValues(alpha: 0.16),
+                    blurRadius: 14,
+                    offset: const Offset(0, 6),
+                  ),
+                ]
+              : isRightShown
+                  ? [
+                      BoxShadow(
+                        color: successColor.withValues(alpha: 0.22),
+                        blurRadius: 14,
+                        offset: const Offset(0, 6),
+                      ),
+                    ]
+                  : null,
+        ),
+        child: Row(
+          children: [
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: badgeBg,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              alignment: Alignment.center,
+              child: isRightShown
+                  ? HugeIcon(
+                      icon: HugeIcons.strokeRoundedTick02,
+                      color: badgeFg,
+                      size: 18,
+                    )
+                  : isWrongSelected
+                      ? HugeIcon(
+                          icon: HugeIcons.strokeRoundedCancel01,
+                          color: badgeFg,
+                          size: 16,
+                        )
+                      : Text(
+                          letter,
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w800,
+                            color: badgeFg,
+                          ),
+                        ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                '$letter. $optionText',
+                style: TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w600,
+                  height: 1.35,
+                  color: textColor,
+                  decoration: isEliminated
+                      ? TextDecoration.lineThrough
+                      : TextDecoration.none,
+                  decorationColor: subtextColor,
+                  decorationThickness: 1.6,
+                ),
+              ),
+            ),
+            if (!isSubmitted) ...[
+              const SizedBox(width: 6),
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => _handleToggleEliminate(index),
+                child: Container(
+                  width: 28,
+                  height: 28,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: isEliminated ? accentSoft : Colors.transparent,
+                  ),
+                  alignment: Alignment.center,
+                  child: HugeIcon(
+                    icon: HugeIcons.strokeRoundedViewOffSlash,
+                    color: isEliminated ? accentText : subtextColor,
+                    size: 14,
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+
+    if (isWrongSelected) {
+      cardBody = AnimatedBuilder(
+        animation: _wrongShakeAnimation,
+        builder: (context, child) => Transform.translate(
+          offset: Offset(_wrongShakeAnimation.value, 0),
+          child: child,
+        ),
+        child: cardBody,
+      );
     }
 
     return AcedexBounceable(
-      onTap: isAnswered ? null : () => _handleSelectOption(index),
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        decoration: BoxDecoration(
-          color: bg,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: border, width: isSelected ? 1.6 : 1.0),
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: 24,
-              height: 24,
-              decoration: BoxDecoration(
-                color: accentSoft,
-                shape: BoxShape.circle,
+      onTap: isSubmitted ? null : () => _handleSelectOption(index),
+      child: cardBody,
+    );
+  }
+
+  Widget _buildBottomDock({
+    required Color sheetBg,
+    required Color cardBg,
+    required Color lineColor,
+    required Color textColor,
+    required Color accentFill,
+    required int total,
+  }) {
+    final isSubmitted = _submittedQuestions.contains(_currentIndex);
+    final hasSelection = _selectedByQuestion[_currentIndex] != null;
+    final isEnabled = isSubmitted || hasSelection;
+
+    final String primaryText;
+    if (!isSubmitted) {
+      primaryText = hasSelection ? 'Check Answer' : 'Select an Answer';
+    } else if (_currentIndex < total - 1) {
+      primaryText = 'Next Question';
+    } else {
+      primaryText = 'Complete Assessment';
+    }
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
+      decoration: BoxDecoration(
+        color: sheetBg,
+        border: Border(top: BorderSide(color: lineColor)),
+      ),
+      child: Row(
+        children: [
+          Opacity(
+            opacity: _currentIndex > 0 ? 1.0 : 0.4,
+            child: AcedexBounceable(
+              onTap: _currentIndex > 0
+                  ? () => _goToQuestion(_currentIndex - 1)
+                  : null,
+              child: Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: cardBg,
+                  border: Border.all(color: lineColor),
+                ),
+                alignment: Alignment.center,
+                child: HugeIcon(
+                  icon: HugeIcons.strokeRoundedArrowLeft01,
+                  color: textColor,
+                  size: 19,
+                ),
               ),
-              child: Center(
-                child: Text(
-                  letter,
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w800,
-                    color: accent,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Opacity(
+              opacity: isEnabled ? 1.0 : 0.42,
+              child: AcedexBounceable(
+                onTap: isEnabled ? _handlePrimaryAction : null,
+                child: Container(
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: accentFill,
+                    borderRadius: BorderRadius.circular(999),
+                    boxShadow: isEnabled
+                        ? [
+                            BoxShadow(
+                              color: accentFill.withValues(alpha: 0.28),
+                              blurRadius: 14,
+                              offset: const Offset(0, 5),
+                            ),
+                          ]
+                        : null,
+                  ),
+                  alignment: Alignment.center,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          primaryText,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.1,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                      if (isSubmitted) ...[
+                        const SizedBox(width: 6),
+                        const HugeIcon(
+                          icon: HugeIcons.strokeRoundedArrowRight01,
+                          color: Colors.white,
+                          size: 16,
+                        ),
+                      ],
+                    ],
                   ),
                 ),
               ),
             ),
-            const SizedBox(width: 9),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.only(top: 2),
-                child: Text(
-                  optionText,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: textColor,
-                    height: 1.35,
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 
   Widget _buildCompletionView({
+    required Color sheetBg,
     required Color cardBg,
+    required Color lineColor,
     required Color textColor,
     required Color subtextColor,
-    required Color accent,
-    required bool isDark,
+    required Color accentFill,
+    required Color accentText,
+    required Color accentSoft,
+    required Color successColor,
+    required Color successBg,
   }) {
     final total = widget.questions.length;
-    final successColor = isDark ? AppColors.darkSuccess : AppColors.success;
-    final successBg = isDark
-        ? AppColors.darkSuccess.withValues(alpha: 0.16)
-        : AppColors.successContainer;
+    final currentScore = _score;
+    final pct = total > 0 ? ((currentScore / total) * 100).round() : 0;
 
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            // Checkmark badge
-            Container(
-              width: 56,
-              height: 56,
-              decoration: BoxDecoration(
-                color: successBg,
-                borderRadius: BorderRadius.circular(18),
-              ),
-              child: Center(
-                child: HugeIcon(
-                  icon: HugeIcons.strokeRoundedCheckmarkCircle02,
-                  color: successColor,
-                  size: 28,
-                ),
-              ),
-            ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return SingleChildScrollView(
+          physics: const BouncingScrollPhysics(),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const SizedBox(height: 8),
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 64,
+                        height: 64,
+                        decoration: BoxDecoration(
+                          color: successBg,
+                          borderRadius: BorderRadius.circular(22),
+                        ),
+                        alignment: Alignment.center,
+                        child: HugeIcon(
+                          icon: HugeIcons.strokeRoundedAward01,
+                          color: successColor,
+                          size: 32,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: accentSoft,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          'ASSESSMENT COMPLETE',
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.6,
+                            color: accentText,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        '$currentScore / $total Correct!',
+                        style: TextStyle(
+                          fontSize: 23,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.4,
+                          color: textColor,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        '${widget.subject.name} mastery updated to ${widget.subject.mastery}% (+$_boost%)',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w500,
+                          color: subtextColor,
+                        ),
+                      ),
+                      const SizedBox(height: 22),
 
-            const SizedBox(height: 16),
-
-            // Score headline
-            Text(
-              '$_score / $total Correct!',
-              style: TextStyle(
-                fontSize: 19,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -0.3,
-                color: textColor,
-              ),
-            ),
-
-            const SizedBox(height: 5),
-
-            // Mastery update detail
-            Text(
-              '${widget.subject.name} mastery updated to ${widget.subject.mastery}% (+$_boost%)',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
-                color: subtextColor,
-              ),
-            ),
-
-            const SizedBox(height: 24),
-
-            // Back to Study Syllabus CTA
-            AcedexBounceable(
-              onTap: () => Navigator.pop(context),
-              child: Container(
-                height: 42,
-                width: double.infinity,
-                decoration: BoxDecoration(
-                  color: accent,
-                  borderRadius: BorderRadius.circular(999),
-                  boxShadow: [
-                    BoxShadow(
-                      color: accent.withValues(alpha: 0.35),
-                      blurRadius: 14,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-                ),
-                child: const Center(
-                  child: Text(
-                    'Back to Study Syllabus',
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white,
-                    ),
+                      // Score, Accuracy & Mastery Boost Bento Strip
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _SummaryStatBox(
+                              value: '$currentScore / $total',
+                              label: 'Correct',
+                              valueColor: successColor,
+                              cardBg: cardBg,
+                              lineColor: lineColor,
+                              subtextColor: subtextColor,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: _SummaryStatBox(
+                              value: '$pct%',
+                              label: 'Accuracy',
+                              valueColor: accentText,
+                              cardBg: cardBg,
+                              lineColor: lineColor,
+                              subtextColor: subtextColor,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: _SummaryStatBox(
+                              value: '+$_boost%',
+                              label: 'Mastery',
+                              valueColor: textColor,
+                              cardBg: cardBg,
+                              lineColor: lineColor,
+                              subtextColor: subtextColor,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
-                ),
+                  const SizedBox(height: 24),
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      AcedexBounceable(
+                        onTap: () => _goToQuestion(0),
+                        child: Container(
+                          height: 46,
+                          width: double.infinity,
+                          decoration: BoxDecoration(
+                            color: accentSoft,
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(
+                              color: accentText.withValues(alpha: 0.25),
+                            ),
+                          ),
+                          alignment: Alignment.center,
+                          child: Text(
+                            'Review All $total Questions',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w800,
+                              color: accentText,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      AcedexBounceable(
+                        onTap: () => Navigator.of(context).pop(),
+                        child: Container(
+                          height: 48,
+                          width: double.infinity,
+                          decoration: BoxDecoration(
+                            color: accentFill,
+                            borderRadius: BorderRadius.circular(999),
+                            boxShadow: [
+                              BoxShadow(
+                                color: accentFill.withValues(alpha: 0.30),
+                                blurRadius: 14,
+                                offset: const Offset(0, 4),
+                              ),
+                            ],
+                          ),
+                          alignment: Alignment.center,
+                          child: const Text(
+                            'Back to Study Syllabus',
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w800,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
-          ],
-        ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _SummaryStatBox extends StatelessWidget {
+  final String value;
+  final String label;
+  final Color valueColor;
+  final Color cardBg;
+  final Color lineColor;
+  final Color subtextColor;
+
+  const _SummaryStatBox({
+    required this.value,
+    required this.label,
+    required this.valueColor,
+    required this.cardBg,
+    required this.lineColor,
+    required this.subtextColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+      decoration: BoxDecoration(
+        color: cardBg,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: lineColor),
+      ),
+      child: Column(
+        children: [
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w800,
+              fontFeatures: const [FontFeature.tabularFigures()],
+              color: valueColor,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 10.5,
+              fontWeight: FontWeight.w700,
+              color: subtextColor,
+            ),
+          ),
+        ],
       ),
     );
   }

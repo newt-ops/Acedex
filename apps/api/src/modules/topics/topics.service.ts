@@ -187,7 +187,18 @@ export class TopicsService {
       topicProgressMap.set(tm.moduleId, tm);
     }
 
-    const savedProgram = (progress?.aiStudyProgram as AiStudyProgram | undefined) || null;
+    const completedModuleIds = (progress?.topicModules || [])
+      .filter((tm) => tm.isCompleted)
+      .map((tm) => tm.moduleId);
+
+    const rawProgram = (progress?.aiStudyProgram as AiStudyProgram | undefined) || null;
+    const savedProgram = rawProgram
+      ? GeminiPlannerService.hydrateCountdownMetadata({
+          program: rawProgram,
+          modules: allModules as unknown as ITopicModuleDocument[],
+          completedModuleIds,
+        })
+      : null;
     const weakCodes = savedProgram?.calibration?.weakSubjectCodes || [];
 
     const { todayKey, nextResetAt } = this.getEatDayInfo();

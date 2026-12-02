@@ -16,11 +16,11 @@ import '../../../main.dart';
 ///
 /// Features:
 /// - Exact 68px Apple iOS header bar with frosted glass blur and thin border
-/// - Left: 44x44px Circular Profile Avatar with royal purple gradient ring,
+/// - Left: 44x44px Circular Profile Avatar with Deep Petrol Teal gradient ring,
 ///   live green status dot, and camera edit micro-badge. Tapping opens ProfilePhotoModal.
 /// - Left: Apple Greeting Stack ("Good morning/afternoon/evening" + "Hi, {Student First Name}")
 /// - Right: Tactile Streak Pill ("12") with flame icon, spring bounce & floating "+1" pill badge
-/// - Right: 38x38px Circular Notification Bell with unread royal purple dot & pendulum ring animation
+/// - Right: 38x38px Circular Theme Toggle button
 class AcedexHeaderBar extends StatefulWidget implements PreferredSizeWidget {
   final UserProfile? user;
   final int initialStreak;
@@ -91,10 +91,10 @@ class _AcedexHeaderBarState extends State<AcedexHeaderBar> {
       pageBuilder: (dialogContext, animation, secondaryAnimation) {
         final theme = Theme.of(context);
         final isDark = theme.brightness == Brightness.dark;
-        final popoverBg = isDark ? const Color(0xFF1B1B20) : Colors.white;
-        final border = isDark ? const Color(0xFF2E2E38) : const Color(0xFFE5E5EB);
+        final popoverBg = isDark ? AppColors.darkSurface : Colors.white;
+        final border = isDark ? AppColors.darkLine : const Color(0xFFE5E5EB);
         final subtextColor = isDark ? AppColors.darkSubtext : AppColors.lightSubtext;
-        final primaryColor = theme.colorScheme.primary;
+        final primaryColor = isDark ? AppColors.darkAccentText : theme.colorScheme.primary;
 
         final modes = [
           (
@@ -217,7 +217,7 @@ class _AcedexHeaderBarState extends State<AcedexHeaderBar> {
                                       decoration: BoxDecoration(
                                         color: isSelected
                                             ? iconColor.withValues(alpha: 0.16)
-                                            : (isDark ? const Color(0xFF24242C) : const Color(0xFFF1F1F5)),
+                                            : (isDark ? AppColors.darkRaised : const Color(0xFFF1F1F5)),
                                         borderRadius: BorderRadius.circular(9),
                                       ),
                                       alignment: Alignment.center,
@@ -307,10 +307,10 @@ class _AcedexHeaderBarState extends State<AcedexHeaderBar> {
     final topPadding = MediaQuery.paddingOf(context).top;
 
     final bgGlass = isDark
-        ? const Color(0xFF0E0E11).withValues(alpha: 0.88)
+        ? AppColors.darkBackground.withValues(alpha: 0.88)
         : Colors.white.withValues(alpha: 0.88);
-    final lineColor = isDark ? const Color(0xFF2B2B31) : const Color(0xFFE4E4E8);
-    final surfaceColor = isDark ? const Color(0xFF1B1B1F) : const Color(0xFFF4F4F6);
+    final lineColor = isDark ? AppColors.darkLine : AppColors.lightLine;
+    final surfaceColor = isDark ? AppColors.darkSurface : AppColors.lightSurface;
     final subtextColor = isDark ? AppColors.darkSubtext : AppColors.lightSubtext;
 
     return ClipRect(
@@ -344,23 +344,31 @@ class _AcedexHeaderBarState extends State<AcedexHeaderBar> {
                       child: Stack(
                         clipBehavior: Clip.none,
                         children: [
-                          // Royal Purple Gradient Ring
+                          // Petrol Teal Gradient Ring
                           Container(
                             width: 44,
                             height: 44,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              gradient: const LinearGradient(
+                              gradient: LinearGradient(
                                 begin: Alignment.topLeft,
                                 end: Alignment.bottomRight,
-                                colors: [
-                                  Color(0xFF8A2BA3),
-                                  Color(0xFFC064D8),
-                                ],
+                                colors: isDark
+                                    ? const [
+                                        AppColors.darkPrimary,
+                                        AppColors.darkAccentText,
+                                      ]
+                                    : const [
+                                        AppColors.petrol,
+                                        AppColors.accentDark,
+                                      ],
                               ),
                               boxShadow: [
                                 BoxShadow(
-                                  color: AppColors.royalPurple.withValues(alpha: 0.34),
+                                  color: (isDark
+                                          ? AppColors.darkPrimary
+                                          : AppColors.petrol)
+                                      .withValues(alpha: 0.30),
                                   blurRadius: 12,
                                   offset: const Offset(0, 4),
                                 ),
@@ -371,7 +379,7 @@ class _AcedexHeaderBarState extends State<AcedexHeaderBar> {
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
                                 border: Border.all(
-                                  color: isDark ? const Color(0xFF0E0E11) : Colors.white,
+                                  color: isDark ? AppColors.darkBackground : Colors.white,
                                   width: 1.5,
                                 ),
                               ),
@@ -397,9 +405,11 @@ class _AcedexHeaderBarState extends State<AcedexHeaderBar> {
                               height: 17,
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                color: AppColors.royalPurple,
+                                color: isDark
+                                    ? AppColors.darkPrimary
+                                    : AppColors.petrol,
                                 border: Border.all(
-                                  color: isDark ? const Color(0xFF0E0E11) : Colors.white,
+                                  color: isDark ? AppColors.darkBackground : Colors.white,
                                   width: 1.5,
                                 ),
                                 boxShadow: [

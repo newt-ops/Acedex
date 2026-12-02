@@ -1339,10 +1339,16 @@ class _AiCalibrationFlowState extends State<AiCalibrationFlow>
   ) {
     if (_isSynthesizing) {
       final weakNames = _weakSubjectCodes.join(', ');
+      final now = DateTime.now();
+      var june8 = DateTime(now.year, 6, 8, 9, 0);
+      if (!now.isBefore(june8)) {
+        june8 = DateTime(now.year + 1, 6, 8, 9, 0);
+      }
+      final remDays = (june8.difference(now).inHours / 24).ceil().clamp(1, 366);
       final diagSteps = [
-        'Weighting Grade ${widget.user?.grade ?? 12} ${AiStudyPresets.streamDisplayLabel(_lockedStream)} topic bank...',
-        'Allocating priority hours to $weakNames...',
-        'Scheduling $_peakWindow focus modules with exact page citations...',
+        'Syncing $remDays-day EUEE countdown for Grade ${widget.user?.grade ?? 12} ${AiStudyPresets.streamDisplayLabel(_lockedStream)}...',
+        'Allocating weekly hours & target pace to $weakNames...',
+        'Building $_peakWindow daily blocks with categorized modules & topics...',
       ];
 
       return Container(
@@ -1352,16 +1358,8 @@ class _AiCalibrationFlowState extends State<AiCalibrationFlow>
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: Theme.of(context).brightness == Brightness.dark
-                ? [
-                    const Color(0xFF1B1820),
-                    const Color(0xFF24192A),
-                    const Color(0xFF2F1D39),
-                  ]
-                : [
-                    Colors.white,
-                    const Color(0xFFFAF2FC),
-                    const Color(0xFFF0DDF6),
-                  ],
+                ? AppColors.darkHeroGradient
+                : AppColors.lightHeroGradient,
           ),
           borderRadius: BorderRadius.circular(28),
           border: Border.all(color: line),
@@ -1589,9 +1587,11 @@ class _AiCalibrationFlowState extends State<AiCalibrationFlow>
                           const SizedBox(width: 4),
                           Flexible(
                             child: Text(
-                              program.generatedBy == 'gemini'
-                                  ? 'ACEDEX AI BLUEPRINT'
-                                  : 'SMART TOPIC BLUEPRINT',
+                              program.generatedBy == 'adaptive'
+                                  ? 'ADAPTIVE STUDY BLUEPRINT'
+                                  : (program.generatedBy == 'gemini'
+                                      ? 'ACEDEX AI BLUEPRINT'
+                                      : 'SMART TOPIC BLUEPRINT'),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
@@ -1702,7 +1702,7 @@ class _AiCalibrationFlowState extends State<AiCalibrationFlow>
 
         const SizedBox(height: 12),
 
-        // 2. Stacked Royal Purple Weekly Allocation Bar
+        // 2. Stacked Deep Petrol Teal Weekly Allocation Bar
         Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(

@@ -66,7 +66,7 @@ class _CredentialExportSheetState extends State<CredentialExportSheet> {
         ? const LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xFF1B1820), Color(0xFF24192A), Color(0xFF2D1D36)],
+            colors: AppColors.darkHeroGradient,
           )
         : const LinearGradient(
             begin: Alignment.topLeft,
@@ -304,7 +304,7 @@ class _CredentialExportSheetState extends State<CredentialExportSheet> {
                           borderRadius: BorderRadius.circular(999),
                           boxShadow: [
                             BoxShadow(
-                              color: const Color(0xFF8A2BA3).withValues(alpha: 0.38),
+                              color: accentColor.withValues(alpha: 0.38),
                               blurRadius: 14,
                               offset: const Offset(0, 4),
                             ),

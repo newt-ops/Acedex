@@ -57,11 +57,11 @@ class _GradeTrackSheetState extends State<GradeTrackSheet> {
     final isDark = theme.brightness == Brightness.dark;
     final primaryColor = theme.colorScheme.primary;
     final surfaceColor = isDark
-        ? const Color(0xFF1B1B1F)
-        : const Color(0xFFF4F4F6);
+        ? AppColors.darkSurface
+        : AppColors.lightSurface;
     final lineBorder = isDark
-        ? const Color(0xFF33333E)
-        : const Color(0xFFE4E4E8);
+        ? AppColors.darkLine
+        : AppColors.lightLine;
     final subtextColor = isDark
         ? AppColors.darkSubtext
         : AppColors.lightSubtext;

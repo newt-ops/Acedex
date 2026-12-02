@@ -39,7 +39,12 @@ class AiWelcomeView extends StatelessWidget {
 
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.only(left: 16, right: 16, top: 16, bottom: 132),
+      padding: EdgeInsets.only(
+        left: 16,
+        right: 16,
+        top: MediaQuery.paddingOf(context).top + 14,
+        bottom: 132,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -51,16 +56,8 @@ class AiWelcomeView extends StatelessWidget {
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
                 colors: isDark
-                    ? [
-                        const Color(0xFF1B1820),
-                        const Color(0xFF24192A),
-                        const Color(0xFF2F1D39),
-                      ]
-                    : [
-                        Colors.white,
-                        const Color(0xFFFAF2FC),
-                        const Color(0xFFF0DDF6),
-                      ],
+                    ? AppColors.darkHeroGradient
+                    : AppColors.lightHeroGradient,
               ),
               borderRadius: BorderRadius.circular(26),
               border: Border.all(color: line),
@@ -160,7 +157,7 @@ class AiWelcomeView extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Instead of studying Grade 9, 10, 11, and 12 units separately, ACEDEX AI threads related concepts across all four grades into sequential topic modules — complete with exact textbook page numbers.',
+                  'Instead of studying Grade 9, 10, 11, and 12 units separately, ACEDEX aligns connected cross-grade modules and topics to your remaining EUEE countdown days, weak subjects, and daily study budget.',
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w500,

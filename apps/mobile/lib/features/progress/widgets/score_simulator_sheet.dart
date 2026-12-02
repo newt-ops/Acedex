@@ -94,10 +94,10 @@ class _ScoreSimulatorSheetState extends State<ScoreSimulatorSheet> {
 
     final heroGradient = isDark
         ? const LinearGradient(
-            colors: [Color(0xFF1E1523), Color(0xFF26192D), Color(0xFF2D1D36)],
+            colors: AppColors.darkHeroGradient,
           )
         : const LinearGradient(
-            colors: [Color(0xFFFAF5FC), Color(0xFFF3E4F8), Color(0xFFECE0F3)],
+            colors: AppColors.lightHeroGradient,
           );
 
     return Container(
@@ -391,7 +391,7 @@ class _ScoreSimulatorSheetState extends State<ScoreSimulatorSheet> {
                                 borderRadius: BorderRadius.circular(999),
                                 boxShadow: [
                                   BoxShadow(
-                                    color: const Color(0xFF8A2BA3).withValues(alpha: 0.38),
+                                    color: accentColor.withValues(alpha: 0.38),
                                     blurRadius: 12,
                                     offset: const Offset(0, 4),
                                   ),

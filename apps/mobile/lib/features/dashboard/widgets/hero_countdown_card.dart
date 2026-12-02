@@ -81,8 +81,9 @@ class _HeroCountdownCardState extends State<HeroCountdownCard> {
     final isDark = theme.brightness == Brightness.dark;
 
     final primaryColor = theme.colorScheme.primary;
-    final raisedBg = isDark ? const Color(0xFF2B2B31) : Colors.white;
-    final lineBorder = isDark ? const Color(0xFF383842) : const Color(0xFFE4E4E8);
+    final accentTextColor = isDark ? AppColors.darkAccentText : AppColors.lightPrimary;
+    final raisedBg = isDark ? AppColors.darkRaised : Colors.white;
+    final lineBorder = isDark ? AppColors.darkLine : AppColors.lightLine;
     final subtextColor = isDark ? AppColors.darkSubtext : AppColors.lightSubtext;
 
     final days = _countdownMinutes ~/ (24 * 60);
@@ -96,16 +97,8 @@ class _HeroCountdownCardState extends State<HeroCountdownCard> {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: isDark
-              ? const [
-                  Color(0xFF1E1523),
-                  Color(0xFF26192C),
-                  Color(0xFF2C1C34),
-                ]
-              : const [
-                  Color(0xFFFAF5FC),
-                  Color(0xFFF3E5F7),
-                  Color(0xFFEFE1F2),
-                ],
+              ? AppColors.darkHeroGradient
+              : AppColors.lightHeroGradient,
         ),
         border: Border.all(color: lineBorder),
         boxShadow: [
@@ -145,7 +138,7 @@ class _HeroCountdownCardState extends State<HeroCountdownCard> {
                     fontSize: 10.5,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 0.7,
-                    color: primaryColor,
+                    color: accentTextColor,
                   ),
                 ),
               ),

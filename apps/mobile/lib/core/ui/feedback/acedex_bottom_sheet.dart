@@ -1,5 +1,6 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import '../../theme/app_colors.dart';
 
 /// Apple iOS-Style Frosted Glass Bottom Modal Sheet
 ///
@@ -28,8 +29,8 @@ Future<T?> showAcedexBottomSheet<T>(
         child: Container(
           decoration: BoxDecoration(
             color: isDark
-                ? const Color(0xFF1B1B1F).withValues(alpha: 0.96)
-                : const Color(0xFFFFFFFF).withValues(alpha: 0.96),
+                ? AppColors.darkSurface.withValues(alpha: 0.96)
+                : AppColors.lightRaised.withValues(alpha: 0.96),
             borderRadius: const BorderRadius.vertical(top: Radius.circular(24.0)),
             border: Border.all(
               color: theme.colorScheme.outline,

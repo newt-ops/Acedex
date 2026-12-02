@@ -91,7 +91,7 @@ class AcedexButton extends StatelessWidget {
         break;
       case AcedexButtonVariant.soft:
         backgroundColor = theme.colorScheme.primaryContainer;
-        foregroundColor = theme.colorScheme.primary;
+        foregroundColor = theme.colorScheme.onPrimaryContainer;
         break;
       case AcedexButtonVariant.surface:
         backgroundColor = theme.colorScheme.surface;
@@ -104,12 +104,12 @@ class AcedexButton extends StatelessWidget {
         break;
       case AcedexButtonVariant.outline:
         backgroundColor = Colors.transparent;
-        foregroundColor = theme.colorScheme.primary;
+        foregroundColor = theme.colorScheme.onPrimaryContainer;
         borderSide = BorderSide(color: theme.colorScheme.primary, width: 1.5);
         break;
       case AcedexButtonVariant.ghost:
         backgroundColor = Colors.transparent;
-        foregroundColor = theme.colorScheme.primary;
+        foregroundColor = theme.colorScheme.onPrimaryContainer;
         break;
     }
 

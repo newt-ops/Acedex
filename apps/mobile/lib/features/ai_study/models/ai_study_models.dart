@@ -316,6 +316,10 @@ class AiSubjectAllocation {
   final int? priorityRank;
   final int weeklyMinutes;
   final int sharePercentage;
+  final int dailyMinutes;
+  final int totalModules;
+  final int remainingModules;
+  final double targetModulesPerWeek;
 
   const AiSubjectAllocation({
     required this.subjectCode,
@@ -323,15 +327,26 @@ class AiSubjectAllocation {
     this.priorityRank,
     required this.weeklyMinutes,
     required this.sharePercentage,
+    this.dailyMinutes = 0,
+    this.totalModules = 0,
+    this.remainingModules = 0,
+    this.targetModulesPerWeek = 0,
   });
 
   factory AiSubjectAllocation.fromJson(Map<String, dynamic> json) {
+    final weekly = (json['weeklyMinutes'] as num?)?.toInt() ?? 60;
     return AiSubjectAllocation(
       subjectCode: json['subjectCode'] as String? ?? '',
       subjectName: json['subjectName'] as String? ?? '',
       priorityRank: (json['priorityRank'] as num?)?.toInt(),
-      weeklyMinutes: (json['weeklyMinutes'] as num?)?.toInt() ?? 60,
+      weeklyMinutes: weekly,
       sharePercentage: (json['sharePercentage'] as num?)?.toInt() ?? 20,
+      dailyMinutes: (json['dailyMinutes'] as num?)?.toInt() ??
+          (weekly / 7).round().clamp(10, 300),
+      totalModules: (json['totalModules'] as num?)?.toInt() ?? 0,
+      remainingModules: (json['remainingModules'] as num?)?.toInt() ?? 0,
+      targetModulesPerWeek:
+          (json['targetModulesPerWeek'] as num?)?.toDouble() ?? 0.0,
     );
   }
 
@@ -341,6 +356,10 @@ class AiSubjectAllocation {
         'priorityRank': priorityRank,
         'weeklyMinutes': weeklyMinutes,
         'sharePercentage': sharePercentage,
+        'dailyMinutes': dailyMinutes,
+        'totalModules': totalModules,
+        'remainingModules': remainingModules,
+        'targetModulesPerWeek': targetModulesPerWeek,
       };
 
   String get formattedWeeklyHours {
@@ -349,6 +368,51 @@ class AiSubjectAllocation {
     }
     return '${weeklyMinutes}m';
   }
+}
+
+@immutable
+class StudyProgramPhasePlan {
+  final int phaseNumber;
+  final String title;
+  final int startDay;
+  final int endDay;
+  final List<String> focusSubjects;
+  final double weeklyModuleGoal;
+  final String summary;
+
+  const StudyProgramPhasePlan({
+    required this.phaseNumber,
+    required this.title,
+    required this.startDay,
+    required this.endDay,
+    required this.focusSubjects,
+    required this.weeklyModuleGoal,
+    required this.summary,
+  });
+
+  factory StudyProgramPhasePlan.fromJson(Map<String, dynamic> json) {
+    return StudyProgramPhasePlan(
+      phaseNumber: (json['phaseNumber'] as num?)?.toInt() ?? 1,
+      title: json['title'] as String? ?? 'Phase',
+      startDay: (json['startDay'] as num?)?.toInt() ?? 1,
+      endDay: (json['endDay'] as num?)?.toInt() ?? 30,
+      focusSubjects: (json['focusSubjects'] as List<dynamic>? ?? [])
+          .map((e) => e.toString())
+          .toList(),
+      weeklyModuleGoal: (json['weeklyModuleGoal'] as num?)?.toDouble() ?? 1.0,
+      summary: json['summary'] as String? ?? '',
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'phaseNumber': phaseNumber,
+        'title': title,
+        'startDay': startDay,
+        'endDay': endDay,
+        'focusSubjects': focusSubjects,
+        'weeklyModuleGoal': weeklyModuleGoal,
+        'summary': summary,
+      };
 }
 
 @immutable
@@ -454,7 +518,14 @@ class AiStudyProgram {
   final List<AiSubjectAllocation> subjectAllocations;
   final List<AiDailyTaskItem> dailyFocusTasks;
   final Map<String, List<String>> modulePriorityBySubject;
-  final String generatedBy; // 'gemini' | 'deterministic'
+  final String? examTargetDate;
+  final int? remainingDays;
+  final double? remainingWeeks;
+  final String? intensityLabel;
+  final int? revisionBufferDays;
+  final double? recommendedModulesPerWeek;
+  final List<StudyProgramPhasePlan> phaseTimeline;
+  final String generatedBy; // 'adaptive' | 'gemini' | 'deterministic'
   final String? generatedDate;
   final String generatedAt;
 
@@ -466,10 +537,43 @@ class AiStudyProgram {
     required this.subjectAllocations,
     required this.dailyFocusTasks,
     required this.modulePriorityBySubject,
+    this.examTargetDate,
+    this.remainingDays,
+    this.remainingWeeks,
+    this.intensityLabel,
+    this.revisionBufferDays,
+    this.recommendedModulesPerWeek,
+    this.phaseTimeline = const [],
     required this.generatedBy,
     this.generatedDate,
     required this.generatedAt,
   });
+
+  /// Computes remaining EUEE countdown days dynamically if not explicitly provided.
+  int get effectiveRemainingDays {
+    final target = examTargetDate != null ? DateTime.tryParse(examTargetDate!) : null;
+    if (target != null) {
+      final diff = target.difference(DateTime.now().toUtc()).inHours;
+      return (diff / 24).ceil().clamp(1, 366);
+    }
+    if (remainingDays != null && remainingDays! > 0) return remainingDays!;
+    final now = DateTime.now();
+    var june8 = DateTime(now.year, 6, 8, 9, 0);
+    if (!now.isBefore(june8)) {
+      june8 = DateTime(now.year + 1, 6, 8, 9, 0);
+    }
+    return (june8.difference(now).inHours / 24).ceil().clamp(1, 366);
+  }
+
+  String get effectiveIntensityLabel {
+    if (intensityLabel != null && intensityLabel!.isNotEmpty) {
+      return intensityLabel!;
+    }
+    final days = effectiveRemainingDays;
+    if (days <= 45) return 'High-Yield Sprint';
+    if (days <= 120) return 'Accelerated Bridge';
+    return 'Steady Builder';
+  }
 
   factory AiStudyProgram.fromJson(Map<String, dynamic> json) {
     final rawPriority = json['modulePriorityBySubject'] as Map<String, dynamic>? ?? {};
@@ -496,7 +600,18 @@ class AiStudyProgram {
           .map(AiDailyTaskItem.fromJson)
           .toList(),
       modulePriorityBySubject: parsedPriority,
-      generatedBy: json['generatedBy'] as String? ?? 'gemini',
+      examTargetDate: json['examTargetDate'] as String?,
+      remainingDays: (json['remainingDays'] as num?)?.toInt(),
+      remainingWeeks: (json['remainingWeeks'] as num?)?.toDouble(),
+      intensityLabel: json['intensityLabel'] as String?,
+      revisionBufferDays: (json['revisionBufferDays'] as num?)?.toInt(),
+      recommendedModulesPerWeek:
+          (json['recommendedModulesPerWeek'] as num?)?.toDouble(),
+      phaseTimeline: (json['phaseTimeline'] as List<dynamic>? ?? [])
+          .whereType<Map<String, dynamic>>()
+          .map(StudyProgramPhasePlan.fromJson)
+          .toList(),
+      generatedBy: json['generatedBy'] as String? ?? 'adaptive',
       generatedDate: json['generatedDate'] as String?,
       generatedAt: json['generatedAt'] as String? ?? '',
     );
@@ -510,6 +625,15 @@ class AiStudyProgram {
         'subjectAllocations': subjectAllocations.map((a) => a.toJson()).toList(),
         'dailyFocusTasks': dailyFocusTasks.map((t) => t.toJson()).toList(),
         'modulePriorityBySubject': modulePriorityBySubject,
+        if (examTargetDate != null) 'examTargetDate': examTargetDate,
+        if (remainingDays != null) 'remainingDays': remainingDays,
+        if (remainingWeeks != null) 'remainingWeeks': remainingWeeks,
+        if (intensityLabel != null) 'intensityLabel': intensityLabel,
+        if (revisionBufferDays != null) 'revisionBufferDays': revisionBufferDays,
+        if (recommendedModulesPerWeek != null)
+          'recommendedModulesPerWeek': recommendedModulesPerWeek,
+        if (phaseTimeline.isNotEmpty)
+          'phaseTimeline': phaseTimeline.map((p) => p.toJson()).toList(),
         'generatedBy': generatedBy,
         if (generatedDate != null) 'generatedDate': generatedDate,
         'generatedAt': generatedAt,

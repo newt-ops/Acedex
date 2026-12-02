@@ -187,11 +187,11 @@ class _ProfilePhotoModalState extends State<ProfilePhotoModal> {
         : 'Newton';
 
     final surfaceColor = isDark
-        ? const Color(0xFF1B1B1F).withValues(alpha: 0.94)
+        ? AppColors.darkSurface.withValues(alpha: 0.94)
         : Colors.white.withValues(alpha: 0.95);
     final lineColor = isDark
-        ? const Color(0xFF2B2B31)
-        : const Color(0xFFE4E4E8);
+        ? AppColors.darkLine
+        : AppColors.lightLine;
     final subtextColor = isDark
         ? AppColors.darkSubtext
         : AppColors.lightSubtext;
@@ -212,7 +212,8 @@ class _ProfilePhotoModalState extends State<ProfilePhotoModal> {
               offset: const Offset(0, 18),
             ),
             BoxShadow(
-              color: AppColors.royalPurple.withValues(alpha: 0.12),
+              color: (isDark ? AppColors.darkPrimary : AppColors.petrol)
+                  .withValues(alpha: 0.14),
               blurRadius: 20,
               offset: const Offset(0, 6),
             ),
@@ -261,8 +262,8 @@ class _ProfilePhotoModalState extends State<ProfilePhotoModal> {
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       color: isDark
-                          ? const Color(0xFF2B2B31)
-                          : const Color(0xFFF4F4F6),
+                          ? AppColors.darkRaised
+                          : AppColors.lightSurface,
                       border: Border.all(color: lineColor),
                     ),
                     alignment: Alignment.center,
@@ -287,26 +288,33 @@ class _ProfilePhotoModalState extends State<ProfilePhotoModal> {
                     child: Stack(
                       clipBehavior: Clip.none,
                       children: [
-                        // Royal Purple Gradient Ring
+                        // Deep Petrol Teal Gradient Ring
                         Container(
                           width: 88,
                           height: 88,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            gradient: const LinearGradient(
+                            gradient: LinearGradient(
                               begin: Alignment.topLeft,
                               end: Alignment.bottomRight,
-                              colors: [
-                                Color(0xFF8A2BA3),
-                                Color(0xFFD077E8),
-                                Color(0xFF8A2BA3),
-                              ],
+                              colors: isDark
+                                  ? const [
+                                      AppColors.darkPrimary,
+                                      AppColors.darkAccentText,
+                                      AppColors.darkPrimary,
+                                    ]
+                                  : const [
+                                      AppColors.petrol,
+                                      AppColors.darkPrimary,
+                                      AppColors.petrol,
+                                    ],
                             ),
                             boxShadow: [
                               BoxShadow(
-                                color: AppColors.royalPurple.withValues(
-                                  alpha: 0.35,
-                                ),
+                                color: (isDark
+                                        ? AppColors.darkPrimary
+                                        : AppColors.petrol)
+                                    .withValues(alpha: 0.34),
                                 blurRadius: 18,
                                 offset: const Offset(0, 6),
                               ),
@@ -318,7 +326,7 @@ class _ProfilePhotoModalState extends State<ProfilePhotoModal> {
                               shape: BoxShape.circle,
                               border: Border.all(
                                 color: isDark
-                                    ? const Color(0xFF1B1B1F)
+                                    ? AppColors.darkSurface
                                     : Colors.white,
                                 width: 2.5,
                               ),
@@ -340,10 +348,12 @@ class _ProfilePhotoModalState extends State<ProfilePhotoModal> {
                             height: 28,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              color: AppColors.royalPurple,
+                              color: isDark
+                                  ? AppColors.darkPrimary
+                                  : AppColors.petrol,
                               border: Border.all(
                                 color: isDark
-                                    ? const Color(0xFF1B1B1F)
+                                    ? AppColors.darkSurface
                                     : Colors.white,
                                 width: 2.5,
                               ),
@@ -380,8 +390,8 @@ class _ProfilePhotoModalState extends State<ProfilePhotoModal> {
                         color: _isUploading
                             ? const Color(0xFF16A34A).withValues(alpha: 0.14)
                             : (isDark
-                                  ? const Color(0xFF271A2C)
-                                  : const Color(0xFFEFE1F2)),
+                                  ? AppColors.darkAccentSoft
+                                  : AppColors.lightAccentSoft),
                         borderRadius: BorderRadius.circular(999),
                         border: Border.all(
                           color: _isUploading
@@ -401,8 +411,8 @@ class _ProfilePhotoModalState extends State<ProfilePhotoModal> {
                             HugeIcon(
                               icon: HugeIcons.strokeRoundedUpload01,
                               color: isDark
-                                  ? const Color(0xFFB866CF)
-                                  : AppColors.royalPurple,
+                                  ? AppColors.darkAccentText
+                                  : AppColors.petrol,
                               size: 14,
                             ),
                             const SizedBox(width: 6),
@@ -412,8 +422,8 @@ class _ProfilePhotoModalState extends State<ProfilePhotoModal> {
                                 fontSize: 12,
                                 fontWeight: FontWeight.w700,
                                 color: isDark
-                                    ? const Color(0xFFB866CF)
-                                    : AppColors.royalPurple,
+                                    ? AppColors.darkAccentText
+                                    : AppColors.petrol,
                               ),
                             ),
                           ],
@@ -456,8 +466,8 @@ class _ProfilePhotoModalState extends State<ProfilePhotoModal> {
                       fontSize: 10.5,
                       fontWeight: FontWeight.w600,
                       color: isDark
-                          ? const Color(0xFFB866CF)
-                          : AppColors.royalPurple,
+                          ? AppColors.darkAccentText
+                          : AppColors.petrol,
                     ),
                   ),
                 ),
@@ -490,15 +500,20 @@ class _ProfilePhotoModalState extends State<ProfilePhotoModal> {
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       border: Border.all(
-                        color: isSelected ? AppColors.royalPurple : lineColor,
+                        color: isSelected
+                            ? (isDark
+                                ? AppColors.darkAccentText
+                                : AppColors.petrol)
+                            : lineColor,
                         width: isSelected ? 2.2 : 1.5,
                       ),
                       boxShadow: isSelected
                           ? [
                               BoxShadow(
-                                color: AppColors.royalPurple.withValues(
-                                  alpha: 0.28,
-                                ),
+                                color: (isDark
+                                        ? AppColors.darkPrimary
+                                        : AppColors.petrol)
+                                    .withValues(alpha: 0.28),
                                 blurRadius: 8,
                                 offset: const Offset(0, 2),
                               ),
@@ -533,8 +548,8 @@ class _ProfilePhotoModalState extends State<ProfilePhotoModal> {
                     padding: const EdgeInsets.symmetric(horizontal: 18),
                     decoration: BoxDecoration(
                       color: isDark
-                          ? const Color(0xFF271A2C)
-                          : const Color(0xFFF4F4F6),
+                          ? AppColors.darkAccentSoft
+                          : AppColors.lightSurface,
                       borderRadius: BorderRadius.circular(999),
                       border: Border.all(color: lineColor),
                     ),
@@ -562,16 +577,20 @@ class _ProfilePhotoModalState extends State<ProfilePhotoModal> {
                       height: 40,
                       decoration: BoxDecoration(
                         color: _isSaved
-                            ? const Color(0xFF16A34A)
-                            : AppColors.royalPurple,
+                            ? AppColors.success
+                            : (isDark
+                                ? AppColors.darkPrimary
+                                : AppColors.petrol),
                         borderRadius: BorderRadius.circular(999),
                         boxShadow: [
                           BoxShadow(
                             color:
                                 (_isSaved
-                                        ? const Color(0xFF16A34A)
-                                        : AppColors.royalPurple)
-                                    .withValues(alpha: 0.38),
+                                        ? AppColors.success
+                                        : (isDark
+                                            ? AppColors.darkPrimary
+                                            : AppColors.petrol))
+                                    .withValues(alpha: 0.34),
                             blurRadius: 14,
                             offset: const Offset(0, 4),
                           ),

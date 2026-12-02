@@ -137,12 +137,12 @@ class _CandidatePassCardState extends State<CandidatePassCard>
         ? const LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xFF1B1820), Color(0xFF24192A), Color(0xFF2D1D36)],
+            colors: AppColors.darkHeroGradient,
           )
         : const LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xFFFFFFFF), Color(0xFFFAF3FC), Color(0xFFF1E1F7)],
+            colors: AppColors.lightHeroGradient,
           );
 
     return Container(
@@ -153,7 +153,7 @@ class _CandidatePassCardState extends State<CandidatePassCard>
         border: Border.all(color: lineColor),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF8A2BA3).withValues(alpha: isDark ? 0.26 : 0.14),
+            color: accentColor.withValues(alpha: isDark ? 0.26 : 0.14),
             blurRadius: 28,
             offset: const Offset(0, 10),
           ),
@@ -172,7 +172,7 @@ class _CandidatePassCardState extends State<CandidatePassCard>
               children: [
                 Row(
                   children: [
-                    // Acedex Geometric Purple Logo Emblem
+                    // Acedex Geometric Petrol Teal Logo Emblem
                     Container(
                       width: 32,
                       height: 32,
@@ -583,12 +583,12 @@ class _CandidatePassCardState extends State<CandidatePassCard>
         ? const LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xFF1A1620), Color(0xFF231829), Color(0xFF2C1C34)],
+            colors: AppColors.darkHeroGradient,
           )
         : const LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xFFFBF7FD), Color(0xFFF2E3F7), Color(0xFFEAD6F2)],
+            colors: AppColors.lightHeroGradient,
           );
 
     final subjects = ProfileData.subjectsByStream[widget.record.stream] ??
@@ -605,7 +605,7 @@ class _CandidatePassCardState extends State<CandidatePassCard>
           border: Border.all(color: lineColor),
           boxShadow: [
             BoxShadow(
-              color: const Color(0xFF8A2BA3).withValues(alpha: isDark ? 0.26 : 0.14),
+              color: accentColor.withValues(alpha: isDark ? 0.26 : 0.14),
               blurRadius: 28,
               offset: const Offset(0, 10),
             ),
@@ -696,11 +696,11 @@ class _CandidatePassCardState extends State<CandidatePassCard>
                     size: 80,
                     eyeStyle: const QrEyeStyle(
                       eyeShape: QrEyeShape.square,
-                      color: Color(0xFF8A2BA3),
+                      color: AppColors.petrol,
                     ),
                     dataModuleStyle: const QrDataModuleStyle(
                       dataModuleShape: QrDataModuleShape.square,
-                      color: Color(0xFF1C1C1E),
+                      color: AppColors.lightText,
                     ),
                   ),
                 ),

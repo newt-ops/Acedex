@@ -33,6 +33,7 @@ class AuthStorage {
   static const String _keyCompletedUnits = 'acedex_completed_units';
   static const String _keyUnlockedAssessmentUnits =
       'acedex_unlocked_assessment_units';
+  static const String _keyBiometricPinPrefix = 'acedex_bio_pin_v1_';
 
   final ValueNotifier<bool> sessionExpiredNotifier = ValueNotifier<bool>(false);
 
@@ -301,6 +302,51 @@ class AuthStorage {
       await prefs.setStringList(_keyUnlockedAssessmentUnits, existing.toList());
     }
     return existing;
+  }
+
+  String _obfuscatePin(String normalizedPhone, String pin) {
+    final key = utf8.encode('acedex_pin_seal_$normalizedPhone');
+    final bytes = utf8.encode(pin);
+    final mixed = List<int>.generate(
+      bytes.length,
+      (i) => bytes[i] ^ key[i % key.length],
+    );
+    return base64UrlEncode(mixed);
+  }
+
+  String? _deobfuscatePin(String normalizedPhone, String encoded) {
+    try {
+      final key = utf8.encode('acedex_pin_seal_$normalizedPhone');
+      final mixed = base64Url.decode(encoded);
+      final bytes = List<int>.generate(
+        mixed.length,
+        (i) => mixed[i] ^ key[i % key.length],
+      );
+      final pin = utf8.decode(bytes);
+      if (RegExp(r'^\d{6}$').hasMatch(pin)) return pin;
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> saveBiometricPin(String phone, String pin) async {
+    final cleanPhone = phone.trim();
+    if (cleanPhone.isEmpty || !RegExp(r'^\d{6}$').hasMatch(pin)) return;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      '$_keyBiometricPinPrefix$cleanPhone',
+      _obfuscatePin(cleanPhone, pin),
+    );
+  }
+
+  Future<String?> getBiometricPin(String phone) async {
+    final cleanPhone = phone.trim();
+    if (cleanPhone.isEmpty) return null;
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString('$_keyBiometricPinPrefix$cleanPhone');
+    if (raw == null || raw.isEmpty) return null;
+    return _deobfuscatePin(cleanPhone, raw);
   }
 
   Future<void> clear() async {

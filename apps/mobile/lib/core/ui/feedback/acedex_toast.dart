@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:hugeicons/hugeicons.dart';
+import '../../theme/app_colors.dart';
 
 enum AcedexToastType {
   success,
@@ -194,7 +195,7 @@ class _AcedexToastWidgetState extends State<_AcedexToastWidget>
                           vertical: 12.0,
                         ),
                         decoration: BoxDecoration(
-                          color: isDark ? const Color(0xFF1B1B1F) : const Color(0xFFFFFFFF),
+                          color: isDark ? AppColors.darkSurface : AppColors.lightRaised,
                           borderRadius: BorderRadius.circular(22.0),
                           border: Border.all(
                             color: theme.colorScheme.outline,

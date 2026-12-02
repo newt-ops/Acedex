@@ -1,5 +1,6 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import '../../theme/app_colors.dart';
 import '../buttons/acedex_button.dart';
 
 /// Apple iOS-Style Frosted Glass Alert Dialog
@@ -39,8 +40,8 @@ Future<T?> showAcedexDialog<T>(
                 padding: const EdgeInsets.all(24.0),
                 decoration: BoxDecoration(
                   color: isDark
-                      ? const Color(0xFF1B1B1F).withValues(alpha: 0.94)
-                      : const Color(0xFFFFFFFF).withValues(alpha: 0.94),
+                      ? AppColors.darkSurface.withValues(alpha: 0.94)
+                      : AppColors.lightRaised.withValues(alpha: 0.94),
                   borderRadius: BorderRadius.circular(24.0),
                   border: Border.all(
                     color: theme.colorScheme.outline,
@@ -177,11 +178,11 @@ Future<bool?> showAcedexConfirmDialog(
                 padding: const EdgeInsets.fromLTRB(22.0, 24.0, 22.0, 20.0),
                 decoration: BoxDecoration(
                   color: isDark
-                      ? const Color(0xFF1B1B1F).withValues(alpha: 0.94)
-                      : const Color(0xFFFFFFFF).withValues(alpha: 0.94),
+                      ? AppColors.darkSurface.withValues(alpha: 0.94)
+                      : AppColors.lightRaised.withValues(alpha: 0.94),
                   borderRadius: BorderRadius.circular(24.0),
                   border: Border.all(
-                    color: isDark ? const Color(0xFF2E2E36) : const Color(0xFFE4E4EB),
+                    color: isDark ? AppColors.darkLine : AppColors.lightLine,
                     width: 1.0,
                   ),
                   boxShadow: [
