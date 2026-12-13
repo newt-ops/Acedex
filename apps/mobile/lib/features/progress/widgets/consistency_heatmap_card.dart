@@ -3,7 +3,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/ui/ui.dart';
 import '../models/progress_models.dart';
 
-/// Card 3: 28-Day Study Consistency Heatmap (4×7 Deep Petrol Teal Intensity Grid)
+/// Card 3: 28-Day Study Consistency Heatmap (4×7 Forest Emerald Intensity Grid)
 class ConsistencyHeatmapCard extends StatefulWidget {
   final List<HeatmapDay> days;
   final int currentStreak;
@@ -41,11 +41,11 @@ class _ConsistencyHeatmapCardState extends State<ConsistencyHeatmapCard> {
     if (isDark) {
       switch (level) {
         case 1:
-          return const Color(0xFF183138);
+          return const Color(0xFF102419);
         case 2:
-          return const Color(0xFF1F4B57);
+          return const Color(0xFF123F27);
         case 3:
-          return const Color(0xFF286C79);
+          return const Color(0xFF0A663B);
         case 4:
           return AppColors.darkAccentText;
         case 0:
@@ -55,16 +55,16 @@ class _ConsistencyHeatmapCardState extends State<ConsistencyHeatmapCard> {
     } else {
       switch (level) {
         case 1:
-          return const Color(0xFFD6E6EB);
+          return const Color(0xFFD9EBDD);
         case 2:
-          return const Color(0xFF9AC3CD);
+          return const Color(0xFF8CCAA1);
         case 3:
-          return const Color(0xFF478290);
+          return const Color(0xFF2C965E);
         case 4:
-          return AppColors.petrol;
+          return AppColors.emerald;
         case 0:
         default:
-          return const Color(0xFFEAEEF0);
+          return AppColors.lightSurface;
       }
     }
   }

@@ -10,7 +10,7 @@ import '../models/study_models.dart';
 /// Full-Page Interactive EUEE Unit Assessment Screen
 ///
 /// Features:
-/// - Deep Petrol Teal header zone with theme switcher, live pts counter, and
+/// - Forest Emerald header zone with theme switcher, live score counter, and
 ///   interactive tappable segmented question navigator
 /// - Rounded-top sheet surface with question context chips, concept clue toggle,
 ///   bookmarking, option selection + distractor elimination (strikethrough),
@@ -388,8 +388,8 @@ class _TopicDrillEngineSheetState extends State<TopicDrillEngineSheet>
     final errorBg = isDark ? AppColors.darkErrorSoft : AppColors.lightErrorSoft;
 
     final headerGradient = isDark
-        ? const [Color(0xFF162B32), Color(0xFF0C161A)]
-        : const [Color(0xFF244B56), Color(0xFF163038)];
+        ? const [Color(0xFF0D2619), Color(0xFF07130D)]
+        : const [Color(0xFF047844), Color(0xFF024E2B)];
 
     final total = widget.questions.length;
     final currentScore = _score;
@@ -400,7 +400,7 @@ class _TopicDrillEngineSheetState extends State<TopicDrillEngineSheet>
         backgroundColor: headerGradient.last,
         body: Column(
           children: [
-            // 1. Deep Petrol Header Zone
+            // 1. Forest Emerald Header Zone
             Container(
               decoration: BoxDecoration(
                 gradient: LinearGradient(

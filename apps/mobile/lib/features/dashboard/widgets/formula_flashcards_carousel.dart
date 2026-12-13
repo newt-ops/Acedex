@@ -10,7 +10,7 @@ import '../models/dashboard_data.dart';
 /// - Horizontal snap-scrolling carousel (264px width per card)
 /// - Authentic 3D 180° perspective flip animation on tap
 /// - Front Face: Subject badge, title, concept prompt, "Tap to reveal formula →"
-/// - Back Face: Deep Petrol Teal gradient, mono formula box, EUEE Exam Tip
+/// - Back Face: Forest Emerald gradient, mono formula box, EUEE Exam Tip
 class FormulaFlashcardsCarousel extends StatelessWidget {
   final List<FlashcardItem> flashcards;
 
@@ -278,7 +278,7 @@ class _FlippableFlashcardState extends State<_FlippableFlashcard>
                   AppColors.darkRaised,
                   AppColors.darkSurface,
                 ]
-              : AppColors.petrolBannerGradient,
+              : AppColors.emeraldBannerGradient,
         ),
         border: Border.all(
           color: Colors.white.withValues(alpha: 0.16),

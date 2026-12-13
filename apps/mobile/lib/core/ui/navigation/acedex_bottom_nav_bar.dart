@@ -18,7 +18,7 @@ class AcedexNavItem {
 /// Features:
 /// - 348px x 68px floating rounded pill with corner radius 22px
 /// - Traveling cubic-bezier concave valley (notch) cradling the elevated brand circle
-/// - 50px x 50px elevated Deep Petrol Teal active circle centered 4px above bar top
+/// - 50px x 50px elevated Forest Emerald active circle centered 4px above bar top
 /// - 6px x 6px active indicator dot at y=51px directly beneath the notch
 /// - Real-time smoothstep icon elevation (-38px into the circle) and color interpolation
 /// - Interactive tap selection and smooth horizontal drag scrubbing
@@ -414,7 +414,7 @@ class AcedexBottomNavBarState extends State<AcedexBottomNavBar>
                   },
                 ),
 
-              // C. Elevated 50px x 50px Deep Petrol Teal Active Brand Circle
+              // C. Elevated 50px x 50px Forest Emerald Active Brand Circle
               // Center is at y=31px (4px above bar top, delta from bar center = -38px)
               Positioned(
                 top: 6.0,

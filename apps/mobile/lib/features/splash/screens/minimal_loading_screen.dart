@@ -2,8 +2,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../core/storage/auth_storage.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/ui/branding/acedex_logo.dart';
 import '../../../core/ui/progress/acedex_dots_loader.dart';
-import '../painters/acedex_logo_painter.dart';
 
 /// Minimal Returning Loading Screen
 ///
@@ -93,6 +93,8 @@ class _MinimalLoadingScreenState extends State<MinimalLoadingScreen>
     final isDark = theme.brightness == Brightness.dark;
 
     final accent = isDark ? AppColors.darkAccent : AppColors.lightAccent;
+    final accentText =
+        isDark ? AppColors.darkAccentText : AppColors.lightPrimary;
     final accentSoft = isDark
         ? AppColors.darkAccentSoft
         : AppColors.lightAccentSoft;
@@ -131,18 +133,9 @@ class _MinimalLoadingScreenState extends State<MinimalLoadingScreen>
                     ],
                   ),
                   alignment: Alignment.center,
-                  child: SizedBox(
-                    width: 52,
-                    height: 52,
-                    child: CustomPaint(
-                      painter: AcedexLogoPainter(
-                        archSpring: 1.0,
-                        waveSpring: 1.0,
-                        orbSpring: 1.0,
-                        showOrb: true,
-                        color: accent,
-                      ),
-                    ),
+                  child: AcedexLogo(
+                    size: 52,
+                    color: accentText,
                   ),
                 ),
               ),

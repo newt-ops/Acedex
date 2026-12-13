@@ -86,8 +86,8 @@ class StudentAvatarWidget extends StatelessWidget {
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: [
-                AppColors.petrol,
-                AppColors.petrolDeep,
+                AppColors.emerald,
+                AppColors.emeraldDeep,
               ],
             ),
           ),
@@ -114,14 +114,14 @@ class StudentAvatarWidget extends StatelessWidget {
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: isDark
-                  ? const [Color(0xFF142B32), Color(0xFF1E444F)]
-                  : const [AppColors.accentSoftLight, Color(0xFFCBE0E6)],
+                  ? const [Color(0xFF0E261A), Color(0xFF163D2A)]
+                  : const [AppColors.accentSoftLight, Color(0xFFCDE3D2)],
             ),
           ),
           alignment: Alignment.center,
           child: HugeIcon(
             icon: HugeIcons.strokeRoundedMortarboard01,
-            color: isDark ? AppColors.darkAccentText : AppColors.petrol,
+            color: isDark ? AppColors.darkAccentText : AppColors.emerald,
             size: size * 0.52,
           ),
         );
@@ -134,13 +134,13 @@ class StudentAvatarWidget extends StatelessWidget {
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [Color(0xFF12262C), Color(0xFF1D3D46)],
+              colors: [Color(0xFF0B2217), Color(0xFF036D3D)],
             ),
           ),
           alignment: Alignment.center,
           child: HugeIcon(
             icon: HugeIcons.strokeRoundedAtom01,
-            color: AppColors.limeHighlight,
+            color: AppColors.leafHighlight,
             size: size * 0.54,
           ),
         );
@@ -173,7 +173,7 @@ class StudentAvatarWidget extends StatelessWidget {
           alignment: Alignment.center,
           child: HugeIcon(
             icon: HugeIcons.strokeRoundedUser,
-            color: isDark ? AppColors.darkAccentText : AppColors.petrol,
+            color: isDark ? AppColors.darkAccentText : AppColors.emerald,
             size: size * 0.52,
           ),
         );
@@ -188,7 +188,7 @@ class StudentAvatarWidget extends StatelessWidget {
       alignment: Alignment.center,
       child: HugeIcon(
         icon: HugeIcons.strokeRoundedUser,
-        color: isDark ? AppColors.darkAccentText : AppColors.petrol,
+        color: isDark ? AppColors.darkAccentText : AppColors.emerald,
         size: size * 0.5,
       ),
     );

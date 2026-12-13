@@ -138,7 +138,7 @@ class _StudyScreenState extends State<StudyScreen> {
               mastery: 0,
               lastTopicId: 'phy-u1',
               iconData: HugeIcons.strokeRoundedAtom01,
-              color: AppColors.petrol,
+              color: AppColors.emerald,
               units: [],
             ));
 
@@ -412,7 +412,7 @@ class _StudyScreenState extends State<StudyScreen> {
   Color _resolveSubjectColor(String code) {
     switch (code) {
       case 'PHY':
-        return AppColors.petrol;
+        return AppColors.emerald;
       case 'MAT':
         return const Color(0xFF2563EB);
       case 'CHE':
@@ -428,7 +428,7 @@ class _StudyScreenState extends State<StudyScreen> {
       case 'HIS':
         return const Color(0xFF9333EA);
       default:
-        return AppColors.petrol;
+        return AppColors.emerald;
     }
   }
 
@@ -1044,7 +1044,7 @@ class _StudyScreenState extends State<StudyScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               AcedexDotsLoader(
-                color: isDark ? AppColors.accentDark : AppColors.petrol,
+                color: isDark ? AppColors.accentDark : AppColors.emerald,
                 dotSize: 6.0,
                 gap: 4.5,
               ),
@@ -1110,7 +1110,7 @@ class _StudyScreenState extends State<StudyScreen> {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 9),
                   decoration: BoxDecoration(
-                    color: isDark ? AppColors.accentDark : AppColors.petrol,
+                    color: isDark ? AppColors.accentDark : AppColors.emerald,
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: const Text(

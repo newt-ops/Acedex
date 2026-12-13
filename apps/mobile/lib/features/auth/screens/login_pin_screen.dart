@@ -15,7 +15,7 @@ import '../services/biometric_auth_service.dart';
 
 /// Full-Screen Apple-Style PIN Lock Authentication Screen
 ///
-/// Features Deep Petrol Teal curved sheet architecture, 3-way header theme
+/// Features Forest Emerald curved sheet architecture, 3-way header theme
 /// glider, interactive account switcher, 6-slot morphing peek-to-dot PIN track
 /// with gliding focus ring & verification energy wave, tactile numeric keypad
 /// with complete software keyboard suppression, and spring error shake.
@@ -499,8 +499,8 @@ class _LoginPinScreenState extends State<LoginPinScreen>
         : AppColors.lightErrorSoft;
 
     final headerGradient = isDark
-        ? const [Color(0xFF162B32), Color(0xFF0C161A)]
-        : const [Color(0xFF244B56), Color(0xFF163038)];
+        ? const [Color(0xFF0D2619), Color(0xFF07130D)]
+        : const [Color(0xFF047844), Color(0xFF024E2B)];
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
@@ -508,7 +508,7 @@ class _LoginPinScreenState extends State<LoginPinScreen>
         backgroundColor: headerGradient.last,
         body: Column(
           children: [
-            // 1. Deep Petrol Top Header Zone
+            // 1. Forest Emerald Top Header Zone
             Container(
               decoration: BoxDecoration(
                 gradient: LinearGradient(

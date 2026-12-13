@@ -5,8 +5,8 @@ import 'package:hugeicons/hugeicons.dart';
 import '../../../core/storage/auth_storage.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/ui/animations/bounceable.dart';
+import '../../../core/ui/branding/acedex_logo.dart';
 import '../models/splash_visual_state.dart';
-import '../painters/acedex_logo_painter.dart';
 import '../painters/liquid_dome_painter.dart';
 
 /// Acedex Canonical Mobile App First-Time Splash Screen
@@ -15,7 +15,7 @@ import '../painters/liquid_dome_painter.dart';
 /// - Stage 1 (0.0s – 2.2s): Splash lockup with staggered Apple springs for the
 ///   3-part vector Acedex mark (arch, wave, orb) and geometric "Acedex" wordmark.
 /// - Stage 2 (2.2s – 5.6s): Liquid morph from center orb into a full-bleed convex
-///   Deep Petrol Teal dome with multi-harmonic wave ripples, revealing upper
+///   Forest Emerald dome with multi-harmonic wave ripples, revealing upper
 ///   "STUDY FLOW" / "Focus deeply" editorial copy and floating dome emblem with
 ///   concentric breathing rings.
 /// - Stage 3 (5.6s – 7.0s+): Dome gracefully settles to lower ~33% of the viewport,
@@ -186,16 +186,17 @@ class _LoadingScreenState extends State<LoadingScreen>
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      // Exact 3-Part Vector Mark (60x60)
-                      SizedBox(
-                        width: 60,
-                        height: 60,
-                        child: CustomPaint(
-                          painter: AcedexLogoPainter(
-                            archSpring: visualState.archSpring,
-                            waveSpring: visualState.waveSpring,
-                            orbSpring: visualState.orbSpring,
-                            showOrb: visualState.svgOrbOpacity > 0.5,
+                      // New Leaf-'A' Vector/Asset Brand Mark (60x60)
+                      Opacity(
+                        opacity: (visualState.archSpring * 1.35).clamp(0.0, 1.0),
+                        child: Transform.scale(
+                          scale: SplashChoreographyEvaluator.lerp(
+                            0.78,
+                            1.0,
+                            visualState.archSpring,
+                          ),
+                          child: AcedexLogo(
+                            size: 60,
                             color: accentText,
                           ),
                         ),
@@ -359,18 +360,9 @@ class _LoadingScreenState extends State<LoadingScreen>
                               color: onAccent.withValues(alpha: 0.11),
                             ),
                           ),
-                          SizedBox(
-                            width: 66,
-                            height: 66,
-                            child: CustomPaint(
-                              painter: AcedexLogoPainter(
-                                archSpring: 1.0,
-                                waveSpring: 1.0,
-                                orbSpring: 1.0,
-                                showOrb: true,
-                                color: onAccent,
-                              ),
-                            ),
+                          AcedexLogo(
+                            size: 66,
+                            color: onAccent,
                           ),
                         ],
                       ),

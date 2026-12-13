@@ -6,6 +6,7 @@ library;
 export 'animations/bounceable.dart';
 export 'animations/scroll_behavior.dart';
 export 'avatars/student_avatar_widget.dart';
+export 'branding/acedex_logo.dart';
 export 'buttons/acedex_button.dart';
 export 'cards/acedex_card.dart';
 export 'feedback/acedex_toast.dart';

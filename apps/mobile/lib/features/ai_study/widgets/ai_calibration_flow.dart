@@ -6,7 +6,6 @@ import '../../../core/models/user_profile.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/ui/ui.dart';
-import '../../splash/painters/acedex_logo_painter.dart';
 import '../models/ai_study_models.dart';
 import '../services/ai_study_service.dart';
 
@@ -1385,14 +1384,11 @@ class _AiCalibrationFlowState extends State<AiCalibrationFlow>
                       borderRadius: BorderRadius.circular(22),
                       border: Border.all(color: line),
                     ),
-                    child: CustomPaint(
-                      painter: AcedexLogoPainter(
-                        archSpring: 1.0,
-                        waveSpring: 1.0,
-                        orbSpring: 1.0,
-                        showOrb: true,
-                        color: accent,
-                      ),
+                    child: AcedexLogo(
+                      size: 40,
+                      color: Theme.of(context).brightness == Brightness.dark
+                          ? AppColors.darkAccentText
+                          : accent,
                     ),
                   ),
                   Positioned(
@@ -1702,7 +1698,7 @@ class _AiCalibrationFlowState extends State<AiCalibrationFlow>
 
         const SizedBox(height: 12),
 
-        // 2. Stacked Deep Petrol Teal Weekly Allocation Bar
+        // 2. Stacked Forest Emerald Weekly Allocation Bar
         Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(

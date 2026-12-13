@@ -3,7 +3,6 @@ import 'package:hugeicons/hugeicons.dart';
 import '../../../core/models/user_profile.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/ui/ui.dart';
-import '../../splash/painters/acedex_logo_painter.dart';
 import '../models/ai_study_models.dart';
 
 /// Phase 0: Welcome Overview explaining ACEDEX's AI Cross-Grade Topic Study Program
@@ -86,14 +85,9 @@ class AiWelcomeView extends StatelessWidget {
                             border: Border.all(color: line),
                           ),
                           padding: const EdgeInsets.all(8),
-                          child: CustomPaint(
-                            painter: AcedexLogoPainter(
-                              archSpring: 1.0,
-                              waveSpring: 1.0,
-                              orbSpring: 1.0,
-                              showOrb: true,
-                              color: accent,
-                            ),
+                          child: AcedexLogo(
+                            size: 32,
+                            color: isDark ? AppColors.darkAccentText : accent,
                           ),
                         ),
                         Positioned(

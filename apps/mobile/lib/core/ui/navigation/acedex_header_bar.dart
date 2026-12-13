@@ -16,7 +16,7 @@ import '../../../main.dart';
 ///
 /// Features:
 /// - Exact 68px Apple iOS header bar with frosted glass blur and thin border
-/// - Left: 44x44px Circular Profile Avatar with Deep Petrol Teal gradient ring,
+/// - Left: 44x44px Circular Profile Avatar with Forest Emerald gradient ring,
 ///   live green status dot, and camera edit micro-badge. Tapping opens ProfilePhotoModal.
 /// - Left: Apple Greeting Stack ("Good morning/afternoon/evening" + "Hi, {Student First Name}")
 /// - Right: Tactile Streak Pill ("12") with flame icon, spring bounce & floating "+1" pill badge
@@ -344,7 +344,7 @@ class _AcedexHeaderBarState extends State<AcedexHeaderBar> {
                       child: Stack(
                         clipBehavior: Clip.none,
                         children: [
-                          // Petrol Teal Gradient Ring
+                          // Forest Emerald Gradient Ring
                           Container(
                             width: 44,
                             height: 44,
@@ -359,7 +359,7 @@ class _AcedexHeaderBarState extends State<AcedexHeaderBar> {
                                         AppColors.darkAccentText,
                                       ]
                                     : const [
-                                        AppColors.petrol,
+                                        AppColors.emerald,
                                         AppColors.accentDark,
                                       ],
                               ),
@@ -367,7 +367,7 @@ class _AcedexHeaderBarState extends State<AcedexHeaderBar> {
                                 BoxShadow(
                                   color: (isDark
                                           ? AppColors.darkPrimary
-                                          : AppColors.petrol)
+                                          : AppColors.emerald)
                                       .withValues(alpha: 0.30),
                                   blurRadius: 12,
                                   offset: const Offset(0, 4),
@@ -407,7 +407,7 @@ class _AcedexHeaderBarState extends State<AcedexHeaderBar> {
                                 shape: BoxShape.circle,
                                 color: isDark
                                     ? AppColors.darkPrimary
-                                    : AppColors.petrol,
+                                    : AppColors.emerald,
                                 border: Border.all(
                                   color: isDark ? AppColors.darkBackground : Colors.white,
                                   width: 1.5,

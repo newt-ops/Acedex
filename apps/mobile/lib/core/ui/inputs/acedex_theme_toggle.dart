@@ -80,7 +80,7 @@ class AcedexThemeToggle extends StatelessWidget {
                         ? const LinearGradient(
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
-                            colors: [Color(0xFF278692), Color(0xFF1D6872)],
+                            colors: [Color(0xFF0D9657), Color(0xFF036D3D)],
                           )
                         : null,
                     color: onDarkHeader

@@ -272,7 +272,7 @@ void main() {
         mastery: 50,
         lastTopicId: 'phy-u1',
         iconData: HugeIcons.strokeRoundedAtom01,
-        color: Color(0xFF1D3D46),
+        color: Color(0xFF036D3D),
         units: [],
       );
 

@@ -122,12 +122,12 @@ class _SmartNotesReaderSheetState extends State<SmartNotesReaderSheet> {
     final surfaceColor =
         isDark ? AppColors.darkSurface : AppColors.lightBackground;
     final cardBg = isDark ? AppColors.darkRaised : AppColors.lightSurface;
-    final raisedBg = isDark ? AppColors.darkAccentSoft : const Color(0xFFE7EFF2);
+    final raisedBg = isDark ? AppColors.darkAccentSoft : const Color(0xFFE5ECE7);
     final lineColor = isDark ? AppColors.darkLine : AppColors.lightLine;
     final textColor = isDark ? AppColors.darkText : AppColors.lightText;
     final subtextColor =
         isDark ? AppColors.darkSecondaryText : AppColors.lightSecondaryText;
-    final accent = isDark ? AppColors.accentDark : AppColors.petrol;
+    final accent = isDark ? AppColors.accentDark : AppColors.emerald;
     final accentSoft =
         isDark ? AppColors.accentSoftDark : AppColors.accentSoftLight;
 

@@ -172,7 +172,7 @@ class _CandidatePassCardState extends State<CandidatePassCard>
               children: [
                 Row(
                   children: [
-                    // Acedex Geometric Petrol Teal Logo Emblem
+                    // Acedex Leaf-'A' Forest Emerald Logo Emblem
                     Container(
                       width: 32,
                       height: 32,
@@ -181,15 +181,11 @@ class _CandidatePassCardState extends State<CandidatePassCard>
                         borderRadius: BorderRadius.circular(10),
                         border: Border.all(color: lineColor),
                       ),
+                      padding: const EdgeInsets.all(6),
                       alignment: Alignment.center,
-                      child: Text(
-                        'A',
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w900,
-                          color: accentColor,
-                          fontFamily: 'serif',
-                        ),
+                      child: AcedexLogo(
+                        size: 20,
+                        color: isDark ? AppColors.darkAccentText : accentColor,
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -696,7 +692,7 @@ class _CandidatePassCardState extends State<CandidatePassCard>
                     size: 80,
                     eyeStyle: const QrEyeStyle(
                       eyeShape: QrEyeShape.square,
-                      color: AppColors.petrol,
+                      color: AppColors.emerald,
                     ),
                     dataModuleStyle: const QrDataModuleStyle(
                       dataModuleShape: QrDataModuleShape.square,

@@ -80,7 +80,7 @@ class AcedexSkeletonBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final defaultBg = isDark ? AppColors.darkSkeletonBone : const Color(0xFFE3ECEF);
+    final defaultBg = isDark ? AppColors.darkSkeletonBone : const Color(0xFFE4EAE5);
 
     return Container(
       width: width,
