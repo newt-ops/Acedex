@@ -114,8 +114,8 @@ class StudentAvatarWidget extends StatelessWidget {
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: isDark
-                  ? const [Color(0xFF0E261A), Color(0xFF163D2A)]
-                  : const [AppColors.accentSoftLight, Color(0xFFCDE3D2)],
+                  ? const [Color(0xFF2E2B28), Color(0xFF252321)]
+                  : const [AppColors.lightMutedSurface, AppColors.lightLine],
             ),
           ),
           alignment: Alignment.center,

@@ -107,21 +107,21 @@ export function ReviewDrawer({
       role="dialog"
       aria-modal="true"
     >
-      <div className="w-full max-w-[840px] max-h-[90vh] flex flex-col bg-white rounded-[24px] border border-slate-200/80 shadow-[0_32px_70px_-16px_rgba(15,23,42,0.28)] overflow-hidden animate-in zoom-in-95 duration-200">
+      <div className="w-full max-w-[840px] max-h-[90vh] flex flex-col bg-card rounded-[24px] border border-border shadow-[0_32px_70px_-16px_rgba(15,23,42,0.28)] overflow-hidden animate-in zoom-in-95 duration-200">
         {/* Modal Header */}
-        <div className="px-6 sm:px-7 py-5 border-b border-slate-100 flex items-start justify-between gap-4 shrink-0 bg-white">
+        <div className="px-6 sm:px-7 py-5 border-b border-border flex items-start justify-between gap-4 shrink-0 bg-card">
           <div>
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-[#E5F0E7] border border-[#036D3D]/20 flex items-center justify-center text-[#036D3D] dark:text-[#4ADE80]">
+              <div className="w-8 h-8 rounded-xl bg-secondary border border-border flex items-center justify-center text-[#036D3D] dark:text-[#34D399]">
                 <HugeiconsIcon icon={FileCodeIcon} size={18} strokeWidth={2} />
               </div>
-              <h2 className="font-display text-[18px] sm:text-[20px] font-extrabold tracking-[-0.02em] text-slate-900">
+              <h2 className="font-display text-[18px] sm:text-[20px] font-extrabold tracking-[-0.02em] text-foreground">
                 Inspect Submission: {submission.unitCode}
               </h2>
             </div>
-            <p className="mt-1 text-[13px] text-slate-500">
+            <p className="mt-1 text-[13px] text-muted-foreground">
               Grade {submission.grade} • Unit {submission.unitNumber}: {submission.unitTitle} • Contributor:{' '}
-              <strong className="font-mono font-semibold text-slate-700">{submission.contributorId}</strong>
+              <strong className="font-mono font-semibold text-foreground">{submission.contributorId}</strong>
             </p>
           </div>
 
@@ -129,22 +129,22 @@ export function ReviewDrawer({
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="p-2 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer shrink-0"
+            className="p-2 rounded-full text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors cursor-pointer shrink-0"
           >
             <HugeiconsIcon icon={Cancel01Icon} size={18} strokeWidth={2} />
           </button>
         </div>
 
         {/* Meta Sub-Bar */}
-        <div className="px-6 sm:px-7 py-2.5 bg-[#FCFBF8] dark:bg-[#0F1A14] border-b border-slate-100 flex items-center justify-between text-[12.5px] text-slate-500 shrink-0">
-          <span className="font-semibold text-slate-700">
+        <div className="px-6 sm:px-7 py-2.5 bg-secondary border-b border-border flex items-center justify-between text-[12.5px] text-muted-foreground shrink-0">
+          <span className="font-semibold text-foreground">
             Verified Questions ({detail?.questions?.length || submission.questionCount} Items)
           </span>
           <span className="tabular-nums">Submitted: {formatDate(submission.submittedAt)}</span>
         </div>
 
         {/* Scrollable Question Cards List */}
-        <div className="px-6 sm:px-7 py-5 overflow-y-auto space-y-4 flex-1 bg-[#FCFBF8] dark:bg-[#080F0B]/60">
+        <div className="px-6 sm:px-7 py-5 overflow-y-auto space-y-4 flex-1 bg-background">
           {/* Error Banner */}
           {error && (
             <div className="p-3.5 bg-rose-50 border border-rose-200 rounded-[14px] text-xs font-medium text-rose-600 flex items-center gap-2">
@@ -188,8 +188,8 @@ export function ReviewDrawer({
 
           {/* Loading Indicator */}
           {loading && (
-            <div className="py-16 flex flex-col items-center justify-center text-slate-400 gap-2">
-              <HugeiconsIcon icon={Loading01Icon} size={28} className="animate-spin text-[#036D3D] dark:text-[#4ADE80]" strokeWidth={2} />
+            <div className="py-16 flex flex-col items-center justify-center text-muted-foreground gap-2">
+              <HugeiconsIcon icon={Loading01Icon} size={28} className="animate-spin text-[#036D3D] dark:text-[#34D399]" strokeWidth={2} />
               <span className="text-xs font-medium">Loading questions and verified keys...</span>
             </div>
           )}
@@ -198,20 +198,20 @@ export function ReviewDrawer({
           {detail && detail.questions && detail.questions.map((q, idx) => (
             <div
               key={q.id || idx}
-              className="rounded-[18px] bg-white border border-slate-200/80 p-5 shadow-[0_4px_16px_-6px_rgba(15,23,42,0.04)] space-y-3.5"
+              className="rounded-[18px] bg-card border border-border p-5 space-y-3.5"
             >
               {/* Question Header */}
               <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-[12px] font-bold text-[#036D3D] dark:text-[#4ADE80]">
+                <span className="font-mono text-[12px] font-bold text-[#036D3D] dark:text-[#34D399]">
                   Question #{idx + 1} ({q.id})
                 </span>
-                <span className="px-2.5 py-0.5 rounded-lg bg-slate-100 border border-slate-200/75 text-[11px] font-semibold text-slate-600 capitalize">
+                <span className="px-2.5 py-0.5 rounded-lg bg-secondary border border-border text-[11px] font-semibold text-muted-foreground capitalize">
                   {q.difficulty || 'medium'}
                 </span>
               </div>
 
               {/* Prompt */}
-              <p className="text-[14.5px] font-bold text-slate-900 leading-snug">
+              <p className="text-[14.5px] font-bold text-foreground leading-snug">
                 {q.question}
               </p>
 
@@ -224,16 +224,16 @@ export function ReviewDrawer({
                       key={opt.id}
                       className={`flex items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-[12px] border text-[13px] ${
                         isCorrect
-                          ? 'bg-emerald-50/75 border-emerald-300/90 text-emerald-700 font-semibold'
-                          : 'bg-[#FCFBF8] dark:bg-[#0F1A14] border-slate-200/80 text-slate-600'
+                          ? 'bg-emerald-500/10 border-[#036D3D]/30 dark:border-[#34D399]/35 text-[#036D3D] dark:text-[#34D399] font-semibold'
+                          : 'bg-secondary border-border text-muted-foreground'
                       }`}
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
                         <span
                           className={`w-5 h-5 rounded-full text-[11px] font-bold flex items-center justify-center shrink-0 ${
                             isCorrect
-                              ? 'bg-emerald-500 text-white'
-                              : 'bg-slate-200/80 text-slate-600'
+                              ? 'bg-[#036D3D] dark:bg-[#0A874E] text-white'
+                              : 'bg-border text-muted-foreground'
                           }`}
                         >
                           {opt.id}
@@ -241,7 +241,7 @@ export function ReviewDrawer({
                         <span className="truncate">{opt.text}</span>
                       </div>
                       {isCorrect && (
-                        <HugeiconsIcon icon={Tick02Icon} size={15} className="text-emerald-500 shrink-0" strokeWidth={2.4} />
+                        <HugeiconsIcon icon={Tick02Icon} size={15} className="text-[#036D3D] dark:text-[#34D399] shrink-0" strokeWidth={2.4} />
                       )}
                     </div>
                   );
@@ -250,8 +250,8 @@ export function ReviewDrawer({
 
               {/* Explanation Callout */}
               {q.explanation && (
-                <div className="rounded-[12px] bg-[#FCFBF8] dark:bg-[#080F0B] border border-slate-200/75 px-3.5 py-2.5 text-[12px] leading-relaxed text-slate-600">
-                  <strong className="font-semibold text-slate-800">Explanation:</strong> {q.explanation}
+                <div className="rounded-[12px] bg-secondary border border-border px-3.5 py-2.5 text-[12px] leading-relaxed text-muted-foreground">
+                  <strong className="font-semibold text-foreground">Explanation:</strong> {q.explanation}
                 </div>
               )}
             </div>

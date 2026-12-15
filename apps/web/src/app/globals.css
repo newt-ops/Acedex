@@ -3,41 +3,41 @@
 @tailwind utilities;
 
 :root, .light {
-  --background: #FCFBF8;
-  --foreground: #111C16;
-  --card: #EEF1EC;
-  --card-foreground: #111C16;
+  --background: #F5F5F7;
+  --foreground: #181818;
+  --card: #FFFFFF;
+  --card-foreground: #181818;
   --card-raised: #FFFFFF;
   --popover: #FFFFFF;
-  --popover-foreground: #111C16;
+  --popover-foreground: #181818;
   --primary: #036D3D;
   --primary-hover: #02532E;
-  --primary-foreground: #F4FDF7;
-  --secondary: #EEF1EC;
-  --secondary-foreground: #036D3D;
-  --muted: #EEF1EC;
-  --muted-foreground: #5D665D;
+  --primary-foreground: #FFFFFF;
+  --secondary: #F2F2F7;
+  --secondary-foreground: #181818;
+  --muted: #F2F2F7;
+  --muted-foreground: #868686;
   --accent: #036D3D;
   --accent-soft: #E5F0E7;
   --accent-hover: #02532E;
-  --accent-foreground: #F4FDF7;
+  --accent-foreground: #FFFFFF;
   --destructive: #CC2827;
   --destructive-foreground: #FFFFFF;
   --success: #22864A;
-  --success-foreground: #F4FDF7;
+  --success-foreground: #FFFFFF;
   --warning: #DF911A;
   --warning-foreground: #FFFFFF;
   --info: #237FA4;
   --info-foreground: #FFFFFF;
-  --border: #DFE5DF;
-  --input: #DFE5DF;
+  --border: #E5E5EA;
+  --input: #E5E5EA;
   --ring: #036D3D;
 
   /* Acedex design system aliases */
   --acedex-bg: var(--background);
   --acedex-card: var(--card);
   --acedex-card-raised: var(--card-raised);
-  --acedex-card-hover: #E5EAE2;
+  --acedex-card-hover: #ECECF2;
   --acedex-border: var(--border);
   --acedex-primary: var(--primary);
   --acedex-primary-hover: var(--primary-hover);
@@ -53,41 +53,41 @@
 }
 
 .dark {
-  --background: #080F0B;
-  --foreground: #F2F6F3;
-  --card: #0F1A14;
-  --card-foreground: #F2F6F3;
-  --card-raised: #16261E;
-  --popover: #0F1A14;
-  --popover-foreground: #F2F6F3;
+  --background: #161412;
+  --foreground: #F5F3EC;
+  --card: #252321;
+  --card-foreground: #F5F3EC;
+  --card-raised: #2E2B28;
+  --popover: #252321;
+  --popover-foreground: #F5F3EC;
   --primary: #0A874E;
   --primary-hover: #0C9C5B;
-  --primary-foreground: #F4FDF7;
-  --secondary: #123121;
-  --secondary-foreground: #4ADE80;
-  --muted: #0F1A14;
-  --muted-foreground: #93A89B;
+  --primary-foreground: #FFFFFF;
+  --secondary: #2E2B28;
+  --secondary-foreground: #F5F3EC;
+  --muted: #2E2B28;
+  --muted-foreground: #8C8A89;
   --accent: #0A874E;
-  --accent-soft: #123121;
+  --accent-soft: #162920;
   --accent-hover: #0C9C5B;
-  --accent-foreground: #F4FDF7;
+  --accent-foreground: #FFFFFF;
   --destructive: #F87171;
-  --destructive-foreground: #080F0B;
-  --success: #4ADE80;
-  --success-foreground: #080F0B;
+  --destructive-foreground: #161412;
+  --success: #34D399;
+  --success-foreground: #161412;
   --warning: #FBBF24;
-  --warning-foreground: #080F0B;
+  --warning-foreground: #161412;
   --info: #38BDF8;
-  --info-foreground: #080F0B;
-  --border: #1F3428;
-  --input: #1F3428;
-  --ring: #4ADE80;
+  --info-foreground: #161412;
+  --border: #33302C;
+  --input: #33302C;
+  --ring: #34D399;
 
   /* Acedex design system aliases */
   --acedex-bg: var(--background);
   --acedex-card: var(--card);
   --acedex-card-raised: var(--card-raised);
-  --acedex-card-hover: #14231B;
+  --acedex-card-hover: #2E2B28;
   --acedex-border: var(--border);
   --acedex-primary: var(--primary);
   --acedex-primary-hover: var(--primary-hover);
@@ -486,18 +486,18 @@ body {
   animation: rowFadeIn 0.36s var(--spring-ease) forwards;
 }
 
-/* Dark Mode Overrides for Elevated Surfaces (Forest Obsidian) */
+/* Dark Mode Overrides for Elevated Surfaces (Warm Obsidian) */
 .dark .admin-surface {
-  background: #0F1A14;
-  border-color: #1F3428;
+  background: #252321;
+  border-color: #33302C;
   box-shadow:
     0 14px 34px -14px rgba(0, 0, 0, 0.45),
     0 3px 10px -2px rgba(0, 0, 0, 0.25);
 }
 
 .dark .apple-card {
-  background: #0F1A14;
-  border-color: #1F3428;
+  background: #252321;
+  border-color: #33302C;
   box-shadow:
     0 16px 36px -14px rgba(0, 0, 0, 0.45),
     0 4px 12px -2px rgba(0, 0, 0, 0.25);

@@ -233,19 +233,19 @@ Exact JSON Schema:
       maxWidth="4xl"
       title={
         <div className="flex items-center gap-2.5">
-          <div className="w-7 h-7 rounded-lg bg-[#E5F0E7] dark:bg-[#123121] border border-[#036D3D]/20 dark:border-[#1F3428] flex items-center justify-center text-[#036D3D] dark:text-[#4ADE80] dark:text-[#4ADE80] shrink-0">
+          <div className="w-7 h-7 rounded-lg bg-secondary border border-border flex items-center justify-center text-[#036D3D] dark:text-[#34D399] shrink-0">
             <HugeiconsIcon icon={isResubmission ? Refresh01Icon : Upload01Icon} size={16} strokeWidth={2} />
           </div>
-          <span className="font-display text-[18px] sm:text-[19px] font-extrabold tracking-[-0.02em] text-slate-900 dark:text-white truncate">
+          <span className="font-display text-[18px] sm:text-[19px] font-extrabold tracking-[-0.02em] text-foreground truncate">
             {isResubmission ? `Resubmit Grade ${grade} Notes` : `Submit Grade ${grade} Notes`}
           </span>
         </div>
       }
       description={
-        <span className="text-[12.5px] sm:text-[13px] text-slate-500 dark:text-slate-400">
+        <span className="text-[12.5px] sm:text-[13px] text-muted-foreground">
           Target:{' '}
-          <span className="font-mono font-bold text-[#036D3D] dark:text-[#4ADE80] dark:text-[#4ADE80]">Grade {grade} {subjectName}</span>
-          <span className="text-slate-600 dark:text-slate-400"> — Full Textbook Notes ({units.length} Units)</span>
+          <span className="font-mono font-bold text-[#036D3D] dark:text-[#34D399]">Grade {grade} {subjectName}</span>
+          <span className="text-muted-foreground"> — Full Textbook Notes ({units.length} Units)</span>
         </span>
       }
       footer={
@@ -264,9 +264,9 @@ Exact JSON Schema:
               type="button"
               onClick={handleTestAutoFix}
               disabled={!rawText.trim() || sanitizing || submitting || submitSuccess}
-              className="inline-flex items-center justify-center gap-1.5 sm:gap-2 min-h-[44px] sm:min-h-0 px-3.5 sm:px-4 py-2.5 rounded-[13px] bg-white dark:bg-slate-900 hover:bg-[#E5F0E7]/70 dark:hover:bg-slate-800 border border-slate-200/90 dark:border-slate-800 hover:border-[#036D3D]/45 text-[12.5px] sm:text-[13px] font-semibold text-slate-700 dark:text-slate-300 hover:text-[#036D3D] dark:text-[#4ADE80] dark:hover:text-[#4ADE80] shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-all duration-200 active:scale-95 disabled:opacity-50 cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 sm:gap-2 min-h-[44px] sm:min-h-0 px-3.5 sm:px-4 py-2.5 rounded-[13px] bg-card hover:bg-secondary border border-border hover:border-[#036D3D]/45 text-[12.5px] sm:text-[13px] font-semibold text-foreground hover:text-[#036D3D] dark:hover:text-[#34D399] transition-all duration-200 active:scale-95 disabled:opacity-50 cursor-pointer"
             >
-              <HugeiconsIcon icon={SparklesIcon} size={15} className="text-[#036D3D] dark:text-[#4ADE80] shrink-0" strokeWidth={1.5} />
+              <HugeiconsIcon icon={SparklesIcon} size={15} className="text-[#036D3D] dark:text-[#34D399] shrink-0" strokeWidth={1.5} />
               <span>{sanitizing ? 'Verifying...' : 'Verify & Preview'}</span>
             </button>
 
@@ -314,16 +314,16 @@ Exact JSON Schema:
         )}
 
         {/* Textbook Assistant Prompt Banner Card */}
-        <div className="rounded-[18px] bg-[#F8FAFC] border border-slate-200/80 p-4 sm:px-5 sm:py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 transition-colors hover:border-[#036D3D]/20">
+        <div className="rounded-[18px] bg-secondary border border-border p-4 sm:px-5 sm:py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 transition-colors hover:border-[#036D3D]/25">
           <div className="flex items-start sm:items-center gap-3">
-            <div className="text-[#036D3D] dark:text-[#4ADE80] shrink-0 mt-0.5 sm:mt-0">
+            <div className="text-[#036D3D] dark:text-[#34D399] shrink-0 mt-0.5 sm:mt-0">
               <HugeiconsIcon icon={SparklesIcon} size={20} strokeWidth={1.8} />
             </div>
             <div>
-              <h4 className="text-[13.5px] sm:text-[14px] font-bold tracking-[-0.01em] text-slate-900 leading-snug">
+              <h4 className="text-[13.5px] sm:text-[14px] font-bold tracking-[-0.01em] text-foreground leading-snug">
                 Grade {grade} Textbook Assistant Prompt
               </h4>
-              <p className="text-[12px] sm:text-[12.5px] text-slate-500 mt-0.5">
+              <p className="text-[12px] sm:text-[12.5px] text-muted-foreground mt-0.5">
                 Copy the prompt to generate notes for all {units.length} units at once.
               </p>
             </div>
@@ -332,10 +332,10 @@ Exact JSON Schema:
           <button
             type="button"
             onClick={handleCopyPrompt}
-            className={`w-full sm:w-auto justify-center shrink-0 inline-flex items-center gap-2 min-h-[40px] sm:min-h-0 px-4 py-2 rounded-full border text-[12.5px] font-semibold shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-all duration-200 active:scale-95 cursor-pointer ${
+            className={`w-full sm:w-auto justify-center shrink-0 inline-flex items-center gap-2 min-h-[40px] sm:min-h-0 px-4 py-2 rounded-full border text-[12.5px] font-semibold transition-all duration-200 active:scale-95 cursor-pointer ${
               promptCopied
-                ? 'bg-emerald-50 border-emerald-300 text-emerald-700'
-                : 'bg-white hover:bg-[#E5F0E7]/80 dark:bg-[#123121] border-slate-200/90 hover:border-[#036D3D]/45 text-[#036D3D] dark:text-[#4ADE80]'
+                ? 'bg-emerald-500/10 border-[#036D3D]/30 dark:border-[#34D399]/35 text-[#036D3D] dark:text-[#34D399]'
+                : 'bg-card hover:bg-secondary border-border hover:border-[#036D3D]/45 text-[#036D3D] dark:text-[#34D399]'
             }`}
           >
             <HugeiconsIcon
@@ -349,17 +349,17 @@ Exact JSON Schema:
         </div>
 
         {/* Direct Copy-Paste Callout Box */}
-        <div className="rounded-[16px] bg-[#FCFBF8] dark:bg-[#0F1A14] border border-slate-200/80 p-3.5 sm:p-4 flex items-start gap-3">
+        <div className="rounded-[16px] bg-secondary border border-border p-3.5 sm:p-4 flex items-start gap-3">
           <div className="mt-0.5 text-amber-500 shrink-0">
             <HugeiconsIcon icon={Idea01Icon} size={18} strokeWidth={1.8} />
           </div>
-          <p className="text-[12px] sm:text-[12.5px] leading-relaxed text-slate-600">
-            <strong className="font-semibold text-slate-900">Direct Copy-Paste:</strong> Paste the exact JSON output generated by NotebookLM. The auto-fixer will automatically strip markdown fences (<code className="font-mono text-[11px] sm:text-[11.5px] px-1 py-0.5 rounded bg-slate-100 text-slate-700">```json</code>), convert smart quotes, and remove trailing commas.
+          <p className="text-[12px] sm:text-[12.5px] leading-relaxed text-muted-foreground">
+            <strong className="font-semibold text-foreground">Direct Copy-Paste:</strong> Paste the exact JSON output generated by NotebookLM. The auto-fixer will automatically strip markdown fences (<code className="font-mono text-[11px] sm:text-[11.5px] px-1 py-0.5 rounded bg-card text-foreground">```json</code>), convert smart quotes, and remove trailing commas.
           </p>
         </div>
 
         {/* View Switcher Tabs (Input vs Unit Preview) */}
-        <div className="flex items-center justify-between border-b border-slate-200/70 pb-2">
+        <div className="flex items-center justify-between border-b border-border pb-2">
           <div className="flex items-center gap-2">
             <button
               type="button"
@@ -401,14 +401,14 @@ Exact JSON Schema:
         {/* Tab 1: Raw Text Input */}
         {activeTab === 'input' && (
           <div className="space-y-3">
-            <div className="relative rounded-[16px] border border-slate-200/90 focus-within:border-[#036D3D] dark:focus-within:border-[#4ADE80] focus-within:ring-4 focus-within:ring-[#036D3D]/10 bg-white transition-all duration-200 overflow-hidden">
+            <div className="relative rounded-[16px] border border-border focus-within:border-[#036D3D] dark:focus-within:border-[#34D399] focus-within:ring-4 focus-within:ring-[#036D3D]/10 bg-card transition-all duration-200 overflow-hidden">
               <textarea
                 value={rawText}
                 onChange={(e) => setRawText(e.target.value)}
                 placeholder={`Paste the NotebookLM JSON output for Grade ${grade} here (array of all units [...])...`}
                 rows={12}
                 spellCheck="false"
-                className="w-full h-[220px] sm:h-[260px] p-3.5 sm:p-4 bg-transparent font-mono text-[12px] sm:text-[12.5px] leading-[1.6] text-slate-800 placeholder:text-slate-400 focus:outline-none resize-y"
+                className="w-full h-[220px] sm:h-[260px] p-3.5 sm:p-4 bg-transparent font-mono text-[12px] sm:text-[12.5px] leading-[1.6] text-foreground placeholder:text-muted-foreground focus:outline-none resize-y"
               />
             </div>
 
@@ -428,8 +428,8 @@ Exact JSON Schema:
                   onClick={() => setSelectedPreviewUnitIdx(idx)}
                   className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
                     selectedPreviewUnitIdx === idx
-                      ? 'bg-[#036D3D] dark:bg-[#0A874E] text-white shadow-sm'
-                      : 'bg-slate-100 hover:bg-slate-200/80 text-slate-700'
+                      ? 'bg-[#036D3D] dark:bg-[#0A874E] text-white'
+                      : 'bg-secondary hover:bg-border/60 text-foreground'
                   }`}
                 >
                   Unit {note.unitNumber || idx + 1}: {note.unitCode || `U0${idx + 1}`}
@@ -439,7 +439,7 @@ Exact JSON Schema:
 
             {/* Note Detail Preview Card */}
             {currentPreviewNote && (
-              <div className="p-4 sm:p-5 rounded-2xl bg-[#FCFBF8] dark:bg-[#0F1A14] border border-slate-200/80 max-h-[380px] overflow-y-auto">
+              <div className="p-4 sm:p-5 rounded-2xl bg-secondary border border-border max-h-[380px] overflow-y-auto">
                 <NotePreviewContent note={currentPreviewNote} />
               </div>
             )}

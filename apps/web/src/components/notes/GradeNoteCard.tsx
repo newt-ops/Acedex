@@ -47,7 +47,7 @@ export function GradeNoteCard({
       <div>
         {/* Top Badges Row */}
         <div className="flex items-center justify-between gap-2 mb-5">
-          <span className="px-3 py-1 rounded-full bg-[#E5F0E7] dark:bg-[#123121] dark:bg-[#123121] border border-[#036D3D]/20 dark:border-[#1F3428] font-mono text-[11.5px] font-bold text-[#036D3D] dark:text-[#4ADE80] dark:text-[#4ADE80]">
+          <span className="px-3 py-1 rounded-full bg-secondary border border-border font-mono text-[11.5px] font-bold text-foreground">
             Grade {grade}
           </span>
 
@@ -74,7 +74,7 @@ export function GradeNoteCard({
         </div>
 
         {/* Title & Subtitle */}
-        <h3 className="font-display text-[17.5px] font-extrabold tracking-[-0.02em] text-slate-900 dark:text-white group-hover:text-[#036D3D] dark:text-[#4ADE80] dark:group-hover:text-[#4ADE80] transition-colors">
+        <h3 className="font-display text-[17.5px] font-extrabold tracking-[-0.02em] text-foreground group-hover:text-[#036D3D] dark:group-hover:text-[#34D399] transition-colors">
           Grade {grade} {subjectName}
         </h3>
         <p className="mt-1 text-[12.5px] text-slate-500 dark:text-slate-400">
@@ -118,7 +118,7 @@ export function GradeNoteCard({
                   ? 'bg-emerald-500'
                   : hasInReview && approvedUnits === 0
                   ? 'bg-gradient-to-r from-[#036D3D] to-amber-500'
-                  : 'bg-gradient-to-r from-[#036D3D] to-[#4ADE80]'
+                  : 'bg-gradient-to-r from-[#036D3D] to-[#34D399]'
               }`}
             />
           </div>
@@ -126,11 +126,11 @@ export function GradeNoteCard({
 
         {/* 3 Stat Mini-Boxes */}
         <div className="grid grid-cols-3 gap-2.5 mb-5">
-          <div className="rounded-[14px] bg-[#FCFBF8] dark:bg-[#0F1A14] dark:bg-slate-900/60 border border-slate-200/70 dark:border-slate-800 py-3 px-2 text-center transition-colors">
-            <div className="text-[15px] font-extrabold tabular-nums text-slate-900 dark:text-white">
+          <div className="rounded-[14px] bg-secondary border border-border py-3 px-2 text-center transition-colors">
+            <div className="text-[15px] font-extrabold tabular-nums text-foreground">
               {totalUnits}
             </div>
-            <div className="mt-0.5 text-[9.5px] font-bold tracking-[0.06em] uppercase text-slate-400">
+            <div className="mt-0.5 text-[9.5px] font-bold tracking-[0.06em] uppercase text-muted-foreground">
               UNITS
             </div>
           </div>
@@ -138,14 +138,14 @@ export function GradeNoteCard({
           <div
             className={`rounded-[14px] py-3 px-2 text-center border transition-all ${
               approvedUnits > 0
-                ? 'bg-emerald-50/70 dark:bg-emerald-950/25 border-emerald-300 dark:border-emerald-800/60'
-                : 'bg-[#FCFBF8] dark:bg-[#0F1A14] dark:bg-slate-900/60 border-slate-200/70 dark:border-slate-800'
+                ? 'bg-emerald-500/10 border-[#036D3D]/25 dark:border-[#34D399]/30'
+                : 'bg-secondary border-border'
             }`}
           >
             <div className="text-[15px] font-extrabold tabular-nums text-emerald-500">
               {approvedUnits}
             </div>
-            <div className="mt-0.5 text-[9.5px] font-bold tracking-[0.06em] uppercase text-slate-400">
+            <div className="mt-0.5 text-[9.5px] font-bold tracking-[0.06em] uppercase text-muted-foreground">
               APPROVED
             </div>
           </div>
@@ -153,8 +153,8 @@ export function GradeNoteCard({
           <div
             className={`rounded-[14px] py-3 px-2 text-center border transition-all ${
               inReviewUnits > 0
-                ? 'bg-amber-50/80 dark:bg-amber-950/30 border-amber-300 dark:border-amber-700/60'
-                : 'bg-[#FCFBF8] dark:bg-[#0F1A14] dark:bg-slate-900/60 border-slate-200/70 dark:border-slate-800'
+                ? 'bg-amber-500/10 border-amber-500/30'
+                : 'bg-secondary border-border'
             }`}
           >
             <div className="text-[15px] font-extrabold tabular-nums text-amber-500">

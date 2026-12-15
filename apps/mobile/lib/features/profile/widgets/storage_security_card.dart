@@ -64,8 +64,8 @@ class _StorageSecurityCardState extends State<StorageSecurityCard> {
     final accentSoftColor = isDark ? AppColors.accentSoftDark : AppColors.accentSoftLight;
     final subtextColor = isDark ? AppColors.darkSubtext : AppColors.lightSubtext;
     final lineColor = isDark ? AppColors.darkLine : AppColors.lightLine;
-    final surfaceColor = isDark ? AppColors.darkSurface : AppColors.lightSurface;
-    final cardBg = isDark ? AppColors.darkRaised : AppColors.lightRaised;
+    final surfaceColor = AppColors.cardBackground(context);
+    final cardBg = AppColors.mutedSurface(context);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

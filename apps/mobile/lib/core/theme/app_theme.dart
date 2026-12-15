@@ -33,6 +33,10 @@ abstract class AppTheme {
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.light,
+      splashFactory: NoSplash.splashFactory,
+      splashColor: Colors.transparent,
+      highlightColor: Colors.transparent,
+      hoverColor: Colors.transparent,
       colorScheme: colorScheme,
       scaffoldBackgroundColor: AppColors.lightBackground,
       appBarTheme: const AppBarTheme(
@@ -77,23 +81,23 @@ abstract class AppTheme {
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.lightPrimary,
+          foregroundColor: AppColors.lightText,
           minimumSize: const Size.fromHeight(48),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-          side: const BorderSide(color: AppColors.lightPrimary, width: 1.5),
+          side: const BorderSide(color: AppColors.lightLine, width: 1.2),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
-          textStyle: const TextStyle(
-            fontSize: 15,
-            fontWeight: FontWeight.w600,
-          ),
+          textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: AppColors.lightBackground,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 18,
+          vertical: 15,
+        ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(20),
           borderSide: const BorderSide(color: AppColors.lightLine, width: 1.2),
@@ -104,14 +108,23 @@ abstract class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(20),
-          borderSide: const BorderSide(color: AppColors.lightPrimary, width: 1.8),
+          borderSide: const BorderSide(
+            color: AppColors.lightPrimary,
+            width: 1.8,
+          ),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(20),
           borderSide: const BorderSide(color: AppColors.error, width: 1.5),
         ),
-        labelStyle: const TextStyle(color: AppColors.lightSecondaryText, fontSize: 14),
-        hintStyle: TextStyle(color: AppColors.lightSecondaryText.withValues(alpha: 0.7), fontSize: 14),
+        labelStyle: const TextStyle(
+          color: AppColors.lightSecondaryText,
+          fontSize: 14,
+        ),
+        hintStyle: TextStyle(
+          color: AppColors.lightSecondaryText.withValues(alpha: 0.7),
+          fontSize: 14,
+        ),
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: AppColors.lightBackground,
@@ -135,7 +148,10 @@ abstract class AppTheme {
           if (states.contains(WidgetState.selected)) {
             return const IconThemeData(color: AppColors.lightPrimary, size: 24);
           }
-          return const IconThemeData(color: AppColors.lightSecondaryText, size: 24);
+          return const IconThemeData(
+            color: AppColors.lightSecondaryText,
+            size: 24,
+          );
         }),
       ),
       dividerTheme: const DividerThemeData(
@@ -176,6 +192,10 @@ abstract class AppTheme {
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
+      splashFactory: NoSplash.splashFactory,
+      splashColor: Colors.transparent,
+      highlightColor: Colors.transparent,
+      hoverColor: Colors.transparent,
       colorScheme: colorScheme,
       scaffoldBackgroundColor: AppColors.darkBackground,
       appBarTheme: const AppBarTheme(
@@ -236,23 +256,23 @@ abstract class AppTheme {
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.darkAccentText,
+          foregroundColor: AppColors.darkText,
           minimumSize: const Size.fromHeight(48),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-          side: const BorderSide(color: AppColors.darkPrimary, width: 1.5),
+          side: const BorderSide(color: AppColors.darkLine, width: 1.2),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
-          textStyle: const TextStyle(
-            fontSize: 15,
-            fontWeight: FontWeight.w600,
-          ),
+          textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: AppColors.darkSurface,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 18,
+          vertical: 15,
+        ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(20),
           borderSide: const BorderSide(color: AppColors.darkLine, width: 1.2),
@@ -263,14 +283,23 @@ abstract class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(20),
-          borderSide: const BorderSide(color: AppColors.darkAccentText, width: 1.8),
+          borderSide: const BorderSide(
+            color: AppColors.darkAccentText,
+            width: 1.8,
+          ),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(20),
           borderSide: const BorderSide(color: AppColors.darkError, width: 1.5),
         ),
-        labelStyle: const TextStyle(color: AppColors.darkSecondaryText, fontSize: 14),
-        hintStyle: TextStyle(color: AppColors.darkSecondaryText.withValues(alpha: 0.72), fontSize: 14),
+        labelStyle: const TextStyle(
+          color: AppColors.darkSecondaryText,
+          fontSize: 14,
+        ),
+        hintStyle: TextStyle(
+          color: AppColors.darkSecondaryText.withValues(alpha: 0.72),
+          fontSize: 14,
+        ),
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: AppColors.darkBackground,
@@ -292,7 +321,10 @@ abstract class AppTheme {
         }),
         iconTheme: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
-            return const IconThemeData(color: AppColors.darkAccentText, size: 24);
+            return const IconThemeData(
+              color: AppColors.darkAccentText,
+              size: 24,
+            );
           }
           return const IconThemeData(color: AppColors.darkMutedIcon, size: 24);
         }),

@@ -511,7 +511,6 @@ class _AcedexWalletSheetState extends State<AcedexWalletSheet> {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final accent = isDark ? AppColors.accentDark : AppColors.accentLight;
-    final accentSoft = isDark ? AppColors.accentSoftDark : AppColors.accentSoftLight;
     final onAccent = isDark ? AppColors.onAccentDark : AppColors.onAccentLight;
     final surface = isDark ? AppColors.darkSurface : AppColors.lightSurface;
     final raised = isDark ? AppColors.darkRaised : AppColors.lightRaised;
@@ -622,11 +621,9 @@ class _AcedexWalletSheetState extends State<AcedexWalletSheet> {
                           Container(
                             padding: const EdgeInsets.all(16),
                             decoration: BoxDecoration(
-                              color: accentSoft,
+                              color: surface,
                               borderRadius: BorderRadius.circular(22),
-                              border: Border.all(
-                                color: accent.withValues(alpha: 0.28),
-                              ),
+                              border: Border.all(color: line),
                             ),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,

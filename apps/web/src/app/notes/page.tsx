@@ -89,7 +89,7 @@ export default function NotesContributorPage() {
   if (authLoading || !profile) {
     return (
       <div className="flex-1 flex items-center justify-center p-4 min-h-[60vh]">
-        <HugeiconsIcon icon={Loading01Icon} size={32} className="animate-spin text-[#036D3D] dark:text-[#4ADE80]" strokeWidth={2} />
+        <HugeiconsIcon icon={Loading01Icon} size={32} className="animate-spin text-[#036D3D] dark:text-[#34D399]" strokeWidth={2} />
       </div>
     );
   }
@@ -103,29 +103,29 @@ export default function NotesContributorPage() {
         <section className="apple-card apple-card-hover p-5 sm:p-7 mb-6 sm:mb-7 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 sm:gap-5">
           {/* Left: Subject Identity */}
           <div>
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E5F0E7] dark:bg-[#123121] border border-[#036D3D]/20 text-[#036D3D] dark:text-[#4ADE80] text-[11px] sm:text-[11.5px] font-semibold mb-2.5 sm:mb-3">
-              <HugeiconsIcon icon={BookOpen01Icon} size={14} strokeWidth={2} className="shrink-0" />
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary border border-border text-muted-foreground text-[11px] sm:text-[11.5px] font-semibold mb-2.5 sm:mb-3">
+              <HugeiconsIcon icon={BookOpen01Icon} size={14} strokeWidth={2} className="shrink-0 text-[#036D3D] dark:text-[#34D399]" />
               <span>Subject Workspace</span>
             </div>
 
-            <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-[-0.025em] text-slate-900 leading-tight">
+            <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-[-0.025em] text-foreground leading-tight">
               {subjectName} ({subjectCode})
             </h1>
 
-            <p className="mt-1 sm:mt-1.5 text-[13px] sm:text-[13.5px] text-slate-500">
+            <p className="mt-1 sm:mt-1.5 text-[13px] sm:text-[13.5px] text-muted-foreground">
               Assigned Contributor:{' '}
-              <strong className="font-semibold text-slate-800">{profile.name}</strong>{' '}
-              <span className="font-mono text-slate-500">({profile.contributorId})</span>
+              <strong className="font-semibold text-foreground">{profile.name}</strong>{' '}
+              <span className="font-mono text-muted-foreground">({profile.contributorId})</span>
             </p>
           </div>
 
           {/* Right: Approved & Review Coverage Sub-Card */}
-          <div className="w-full lg:w-[350px] rounded-[16px] sm:rounded-[18px] bg-[#FCFBF8] dark:bg-[#0F1A14] dark:bg-slate-900/60 border border-slate-200/75 dark:border-slate-800 px-4 sm:px-5 py-3.5 sm:py-4 shadow-[inset_0_1px_2px_rgba(15,23,42,0.02)]">
+          <div className="w-full lg:w-[350px] rounded-[16px] sm:rounded-[18px] bg-secondary border border-border px-4 sm:px-5 py-3.5 sm:py-4">
             <div className="flex items-center justify-between gap-3 mb-2.5">
-              <span className="text-[12px] sm:text-[12.5px] font-medium text-slate-500 dark:text-slate-400">
+              <span className="text-[12px] sm:text-[12.5px] font-medium text-muted-foreground">
                 Curriculum Review
               </span>
-              <div className="text-[12.5px] sm:text-[13px] font-bold tabular-nums text-slate-900 dark:text-white">
+              <div className="text-[12.5px] sm:text-[13px] font-bold tabular-nums text-foreground">
                 {approvedUnits} Approved
                 {submittedUnits > 0 && (
                   <span className="ml-1.5 text-amber-600 dark:text-amber-400 font-semibold">
@@ -136,14 +136,14 @@ export default function NotesContributorPage() {
             </div>
 
             {/* Animated Progress Track */}
-            <div className="w-full h-2.5 rounded-full bg-slate-200/75 dark:bg-slate-800 overflow-hidden p-[1px]">
+            <div className="w-full h-2.5 rounded-full bg-border overflow-hidden p-[1px]">
               <div
                 style={{ width: `${Math.max(coveragePct, totalSubmittedPct)}%` }}
-                className="h-full rounded-full bg-gradient-to-r from-[#036D3D] via-[#0A874E] to-[#4ADE80] transition-all duration-700 ease-spring"
+                className="h-full rounded-full bg-gradient-to-r from-[#036D3D] via-[#0A874E] to-[#34D399] transition-all duration-700 ease-spring"
               />
             </div>
 
-            <div className="mt-2 flex items-center justify-between text-[11px] text-slate-400 dark:text-slate-500 font-mono">
+            <div className="mt-2 flex items-center justify-between text-[11px] text-muted-foreground font-mono">
               <span>{totalUnits} Units Total</span>
               <span>
                 {coveragePct}% Approved
@@ -156,10 +156,10 @@ export default function NotesContributorPage() {
         {/* Section Title & Description */}
         <div className="mb-6">
           <div className="flex items-center gap-2.5">
-            <div className="w-7 h-7 rounded-lg bg-[#E5F0E7] border border-[#036D3D]/20 flex items-center justify-center text-[#036D3D] dark:text-[#4ADE80]">
+            <div className="w-7 h-7 rounded-lg bg-secondary border border-border flex items-center justify-center text-[#036D3D] dark:text-[#34D399]">
               <HugeiconsIcon icon={Upload01Icon} size={16} strokeWidth={2} className="shrink-0" />
             </div>
-            <h2 className="font-display text-[19px] font-extrabold tracking-[-0.02em] text-slate-900">
+            <h2 className="font-display text-[19px] font-extrabold tracking-[-0.02em] text-foreground">
               Submit Notes by Grade
             </h2>
           </div>

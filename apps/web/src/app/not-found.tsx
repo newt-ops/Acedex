@@ -13,13 +13,13 @@ export default function NotFound() {
       <SiteNavbar />
       <main className="flex-1 flex flex-col items-center justify-center p-6 text-center">
         <div className="space-y-4 max-w-md">
-          <span className="text-6xl font-display font-black text-[#036D3D] dark:text-[#4ADE80]">
+          <span className="text-6xl font-display font-black text-[#036D3D] dark:text-[#34D399]">
             404
           </span>
-          <h1 className="text-xl font-bold text-[#111C16] dark:text-[#F2F6F3]">
+          <h1 className="text-xl font-bold text-foreground">
             Page Not Found
           </h1>
-          <p className="text-sm text-[#5D665D] dark:text-[#93A89B]">
+          <p className="text-sm text-muted-foreground">
             The page you requested could not be found on Acedex.
           </p>
           <div className="pt-2">

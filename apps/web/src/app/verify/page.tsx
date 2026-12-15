@@ -27,16 +27,16 @@ export default function VerifyIndexPage() {
       <SiteNavbar />
 
       <main className="flex-1 flex items-center justify-center px-4 py-14 sm:py-20">
-        <div className="w-full max-w-lg rounded-[24px] bg-white dark:bg-[#0F1A14] border border-[#DFE5DF] dark:border-[#1F3428] p-6 sm:p-8 space-y-6">
-          <div className="w-12 h-12 rounded-[14px] bg-[#E5F0E7] dark:bg-[#123121] border border-[#DFE5DF] dark:border-[#1F3428] flex items-center justify-center text-[#036D3D] dark:text-[#4ADE80]">
+        <div className="w-full max-w-lg rounded-[24px] bg-card border border-border p-6 sm:p-8 space-y-6">
+          <div className="w-12 h-12 rounded-[14px] bg-secondary border border-border flex items-center justify-center text-[#036D3D] dark:text-[#34D399]">
             <HugeiconsIcon icon={QrCodeIcon} size={24} strokeWidth={1.9} />
           </div>
 
           <div className="space-y-2">
-            <h1 className="font-display text-[24px] sm:text-[28px] font-extrabold tracking-[-0.025em] text-[#111C16] dark:text-[#F2F6F3]">
+            <h1 className="font-display text-[24px] sm:text-[28px] font-extrabold tracking-[-0.025em] text-foreground">
               Verify Candidate Pass
             </h1>
-            <p className="text-[14px] leading-relaxed text-[#5D665D] dark:text-[#93A89B]">
+            <p className="text-[14px] leading-relaxed text-muted-foreground">
               Scan a student&apos;s QR code from the Acedex mobile app or enter their
               Candidate ID below to view verified status and study progress.
             </p>
@@ -46,16 +46,16 @@ export default function VerifyIndexPage() {
             <div>
               <label
                 htmlFor="candidate-id-input"
-                className="block text-[12px] font-semibold text-[#5D665D] dark:text-[#93A89B] mb-1.5"
+                className="block text-[12px] font-semibold text-muted-foreground mb-1.5"
               >
                 Candidate ID
               </label>
-              <div className="flex items-center gap-2.5 px-3.5 h-12 rounded-[14px] bg-[#FCFBF8] dark:bg-[#080F0B] border border-[#DFE5DF] dark:border-[#1F3428] focus-within:border-[#036D3D] dark:focus-within:border-[#4ADE80] transition-colors">
+              <div className="flex items-center gap-2.5 px-3.5 h-12 rounded-[14px] bg-secondary border border-border focus-within:border-[#036D3D] dark:focus-within:border-[#34D399] transition-colors">
                 <HugeiconsIcon
                   icon={Search01Icon}
                   size={17}
                   strokeWidth={2}
-                  className="text-[#5D665D] dark:text-[#93A89B] shrink-0"
+                  className="text-muted-foreground shrink-0"
                 />
                 <input
                   id="candidate-id-input"
@@ -66,7 +66,7 @@ export default function VerifyIndexPage() {
                     setError(null);
                   }}
                   placeholder="ACX-26-1194"
-                  className="w-full bg-transparent text-[14.5px] font-mono font-semibold text-[#111C16] dark:text-[#F2F6F3] placeholder:text-[#5D665D]/60 focus:outline-none"
+                  className="w-full bg-transparent text-[14.5px] font-mono font-semibold text-foreground placeholder:text-muted-foreground/60 focus:outline-none"
                 />
               </div>
               {error && (
@@ -78,7 +78,7 @@ export default function VerifyIndexPage() {
 
             <button
               type="submit"
-              className="w-full h-11 rounded-full bg-[#036D3D] dark:bg-[#0A874E] hover:bg-[#02532E] dark:hover:bg-[#0C9C5B] text-[#F4FDF7] text-[14px] font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+              className="w-full h-11 rounded-full bg-[#036D3D] dark:bg-[#0A874E] hover:bg-[#02532E] dark:hover:bg-[#0C9C5B] text-white text-[14px] font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
             >
               <span>Verify Candidate</span>
               <HugeiconsIcon icon={ArrowRight01Icon} size={15} strokeWidth={2.2} />

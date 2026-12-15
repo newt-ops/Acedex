@@ -156,12 +156,12 @@ export default function PortalLoginPage() {
             alpha += factor * 0.28;
 
             ctx.fillStyle = isDark
-              ? `rgba(74, 222, 128, ${alpha})`
+              ? `rgba(52, 211, 153, ${alpha})`
               : `rgba(3, 109, 61, ${alpha})`;
           } else {
             ctx.fillStyle = isDark
-              ? `rgba(242, 246, 243, ${alpha})`
-              : `rgba(17, 28, 22, ${alpha})`;
+              ? `rgba(245, 243, 236, ${alpha})`
+              : `rgba(24, 24, 24, ${alpha})`;
           }
 
           ctx.beginPath();
@@ -244,20 +244,20 @@ export default function PortalLoginPage() {
 
   if (authLoading) {
     return (
-      <div className="flex-1 flex items-center justify-center min-h-screen bg-[#FCFBF8] dark:bg-[#080F0B]">
-        <div className="w-8 h-8 rounded-full border-2 border-[#036D3D] dark:border-[#4ADE80] border-t-transparent animate-spin" />
+      <div className="flex-1 flex items-center justify-center min-h-screen bg-background">
+        <div className="w-8 h-8 rounded-full border-2 border-[#036D3D] dark:border-[#34D399] border-t-transparent animate-spin" />
       </div>
     );
   }
 
   return (
-    <div className="relative min-h-screen flex flex-col selection:bg-[#036D3D]/15 selection:text-[#036D3D] dark:selection:text-[#4ADE80] overflow-x-hidden">
+    <div className="relative min-h-screen flex flex-col selection:bg-[#036D3D]/15 selection:text-[#036D3D] dark:selection:text-[#34D399] overflow-x-hidden">
       <canvas ref={canvasRef} className="fixed inset-0 w-full h-full pointer-events-none z-0" />
 
       <header className="relative z-20 w-full max-w-6xl mx-auto px-5 pt-5 flex items-center justify-between">
         <Link
           href="/"
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white dark:bg-[#0F1A14] border border-[#DFE5DF] dark:border-[#1F3428] text-[12.5px] font-semibold text-[#5D665D] dark:text-[#93A89B] hover:text-[#111C16] dark:hover:text-[#F2F6F3] transition-colors"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-card border border-border text-[12.5px] font-semibold text-muted-foreground hover:text-foreground transition-colors"
         >
           <HugeiconsIcon icon={ArrowLeft01Icon} size={14} strokeWidth={2} />
           <span>Back to Acedex</span>
@@ -270,10 +270,10 @@ export default function PortalLoginPage() {
           ref={brandRef}
           className="text-center mb-8 animate-3d-in delay-1 transition-transform duration-200 ease-out"
         >
-          <h1 className="font-display text-[36px] sm:text-[40px] font-extrabold tracking-[-0.035em] text-[#036D3D] dark:text-[#4ADE80] leading-none select-none">
+          <h1 className="font-display text-[36px] sm:text-[40px] font-extrabold tracking-[-0.035em] text-[#036D3D] dark:text-[#34D399] leading-none select-none">
             ACEDEX
           </h1>
-          <p className="mt-2.5 text-[14.5px] sm:text-[15px] font-normal text-[#5D665D] dark:text-[#93A89B] tracking-[-0.01em]">
+          <p className="mt-2.5 text-[14.5px] sm:text-[15px] font-normal text-muted-foreground tracking-[-0.01em]">
             Question Collection &amp; Ingestion Portal (Grades 9–12)
           </p>
         </div>
@@ -289,7 +289,7 @@ export default function PortalLoginPage() {
               isHoveringCard.current = false;
               document.documentElement.style.setProperty('--glare-opacity', '0');
             }}
-            className="card-3d-shell is-resetting relative w-full bg-white dark:bg-[#0F1A14] rounded-[24px] p-7 sm:p-8 border border-[#DFE5DF] dark:border-[#1F3428] shadow-[0_12px_32px_rgba(15,23,42,0.06)]"
+            className="card-3d-shell is-resetting relative w-full bg-card rounded-[24px] p-7 sm:p-8 border border-border shadow-[0_12px_32px_rgba(15,23,42,0.06)]"
           >
             {!verifiedProfile ? (
               <form onSubmit={handleSubmit} noValidate className="relative" style={{ transformStyle: 'preserve-3d' }}>
@@ -303,15 +303,15 @@ export default function PortalLoginPage() {
                 </div>
 
                 <div
-                  className={`layer-z-20 relative flex items-center rounded-[14px] bg-white dark:bg-[#080F0B] border ${
+                  className={`layer-z-20 relative flex items-center rounded-[14px] bg-secondary border ${
                     error
                       ? 'border-rose-500 ring-2 ring-rose-500/20'
-                      : 'border-[#DFE5DF] dark:border-[#1F3428] focus-within:border-[#036D3D] dark:focus-within:border-[#4ADE80]'
+                      : 'border-border focus-within:border-[#036D3D] dark:focus-within:border-[#34D399]'
                   } transition-all duration-200`}
                 >
                   <div
                     ref={keyIconRef}
-                    className="pl-3.5 pr-2.5 text-[#036D3D] dark:text-[#4ADE80] flex items-center pointer-events-none transition-transform duration-300 ease-out"
+                    className="pl-3.5 pr-2.5 text-[#036D3D] dark:text-[#34D399] flex items-center pointer-events-none transition-transform duration-300 ease-out"
                   >
                     <HugeiconsIcon icon={Key01Icon} size={18} strokeWidth={2} />
                   </div>
@@ -377,18 +377,18 @@ export default function PortalLoginPage() {
               </form>
             ) : (
               <div className="relative text-center py-3" style={{ transformStyle: 'preserve-3d' }}>
-                <div className="layer-z-30 mx-auto w-14 h-14 rounded-2xl bg-[#E5F0E7] dark:bg-[#123121] border border-[#DFE5DF] dark:border-[#1F3428] flex items-center justify-center text-[#036D3D] dark:text-[#4ADE80] animate-flip-check">
+                <div className="layer-z-30 mx-auto w-14 h-14 rounded-2xl bg-secondary border border-border flex items-center justify-center text-[#036D3D] dark:text-[#34D399] animate-flip-check">
                   <HugeiconsIcon icon={CheckmarkCircle02Icon} size={28} strokeWidth={2.4} />
                 </div>
 
-                <h2 className="layer-z-20 mt-4 text-[16px] font-bold tracking-tight text-slate-900 dark:text-white">
+                <h2 className="layer-z-20 mt-4 text-[16px] font-bold tracking-tight text-foreground">
                   Credential Verified
                 </h2>
-                <p className="layer-z-10 mt-1 text-[13px] text-slate-500 dark:text-slate-400">
+                <p className="layer-z-10 mt-1 text-[13px] text-muted-foreground">
                   Redirecting to Workspace...
                 </p>
 
-                <div className="layer-z-10 mt-4 inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#E5F0E7] dark:bg-[#123121] border border-[#DFE5DF] dark:border-[#1F3428] text-xs font-mono text-[#036D3D] dark:text-[#4ADE80]">
+                <div className="layer-z-10 mt-4 inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-secondary border border-border text-xs font-mono text-[#036D3D] dark:text-[#34D399]">
                   <span>ID ••••-{verifiedProfile.id.slice(-4)}</span>
                 </div>
               </div>
@@ -396,8 +396,8 @@ export default function PortalLoginPage() {
           </div>
         </div>
 
-        <div className="mt-7 flex items-center justify-center gap-2 text-[12.5px] font-medium text-slate-600 dark:text-slate-400 animate-3d-in delay-3 select-none">
-          <HugeiconsIcon icon={ShieldCheckIcon} size={17} className="text-[#036D3D] dark:text-[#4ADE80] shrink-0" strokeWidth={2} />
+        <div className="mt-7 flex items-center justify-center gap-2 text-[12.5px] font-medium text-muted-foreground animate-3d-in delay-3 select-none">
+          <HugeiconsIcon icon={ShieldCheckIcon} size={17} className="text-[#036D3D] dark:text-[#34D399] shrink-0" strokeWidth={2} />
           <span>Role-Gated Access &bull; Direct Question Bank Sync</span>
         </div>
       </main>

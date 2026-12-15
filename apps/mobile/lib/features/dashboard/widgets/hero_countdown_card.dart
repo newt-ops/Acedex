@@ -82,10 +82,10 @@ class _HeroCountdownCardState extends State<HeroCountdownCard> {
     final isDark = theme.brightness == Brightness.dark;
 
     final primaryColor = theme.colorScheme.primary;
-    final accentTextColor = isDark ? AppColors.darkAccentText : AppColors.lightPrimary;
-    final raisedBg = isDark ? AppColors.darkRaised : Colors.white;
-    final lineBorder = isDark ? AppColors.darkLine : AppColors.lightLine;
-    final subtextColor = isDark ? AppColors.darkSubtext : AppColors.lightSubtext;
+    final surfaceColor = AppColors.cardBackground(context);
+    final mutedBg = AppColors.mutedSurface(context);
+    final lineBorder = AppColors.border(context);
+    final subtextColor = AppColors.secondaryText(context);
 
     final days = _countdownMinutes ~/ (24 * 60);
     final hours = (_countdownMinutes % (24 * 60)) ~/ 60;
@@ -93,22 +93,9 @@ class _HeroCountdownCardState extends State<HeroCountdownCard> {
 
     return Container(
       decoration: BoxDecoration(
+        color: surfaceColor,
         borderRadius: BorderRadius.circular(26),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: isDark
-              ? AppColors.darkHeroGradient
-              : AppColors.lightHeroGradient,
-        ),
         border: Border.all(color: lineBorder),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.20 : 0.04),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
       ),
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -139,7 +126,7 @@ class _HeroCountdownCardState extends State<HeroCountdownCard> {
                     fontSize: 10.5,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 0.7,
-                    color: accentTextColor,
+                    color: subtextColor,
                   ),
                 ),
               ),
@@ -181,7 +168,7 @@ class _HeroCountdownCardState extends State<HeroCountdownCard> {
             days: days,
             hours: hours,
             mins: mins,
-            raisedBg: raisedBg,
+            raisedBg: mutedBg,
             lineBorder: lineBorder,
             subtextColor: subtextColor,
             primaryColor: primaryColor,
@@ -229,7 +216,7 @@ class _HeroCountdownCardState extends State<HeroCountdownCard> {
                   borderRadius: BorderRadius.circular(999),
                   child: Container(
                     height: 7,
-                    color: raisedBg,
+                    color: mutedBg,
                     child: Align(
                       alignment: Alignment.centerLeft,
                       child: FractionallySizedBox(
@@ -313,13 +300,6 @@ class _HeroCountdownCardState extends State<HeroCountdownCard> {
         color: raisedBg,
         borderRadius: BorderRadius.circular(15),
         border: Border.all(color: lineBorder),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,

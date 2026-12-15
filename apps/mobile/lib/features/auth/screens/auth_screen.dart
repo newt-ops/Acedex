@@ -47,7 +47,7 @@ class _AuthScreenState extends State<AuthScreen> {
         widget.initialPhone ?? routeArgs?['prefilledPhone'] as String?;
 
     final heroGradient = isDark
-        ? const [Color(0xFF0D261A), Color(0xFF07130D)]
+        ? const [Color(0xFF1F1D1B), Color(0xFF161412)]
         : const [Color(0xFF047844), Color(0xFF036D3D), Color(0xFF024325)];
 
     final sheetBg = isDark

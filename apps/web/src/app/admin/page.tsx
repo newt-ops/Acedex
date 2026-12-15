@@ -190,29 +190,29 @@ export default function AdminPage() {
   if (authLoading || !profile) {
     return (
       <div className="flex-1 flex items-center justify-center min-h-[60vh]">
-        <HugeiconsIcon icon={Loading01Icon} size={32} className="animate-spin text-[#036D3D] dark:text-[#4ADE80]" strokeWidth={2} />
+        <HugeiconsIcon icon={Loading01Icon} size={32} className="animate-spin text-[#036D3D] dark:text-[#34D399]" strokeWidth={2} />
       </div>
     );
   }
 
   return (
-    <div className="flex-1 flex flex-col min-h-screen bg-[#FCFBF8] dark:bg-[#080F0B] pb-16 selection:bg-[#036D3D]/15 selection:text-[#036D3D]">
+    <div className="flex-1 flex flex-col min-h-screen bg-background pb-16 selection:bg-[#036D3D]/15 selection:text-[#036D3D] dark:selection:text-[#34D399]">
       <Navbar />
 
       <main className="flex-1 w-full max-w-[1640px] mx-auto px-4 sm:px-8 lg:px-10 py-6 sm:py-8 space-y-6">
         {/* 1. Hero Command Banner */}
         <section className="admin-surface p-6 sm:p-7 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
           <div>
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E5F0E7] border border-[#036D3D]/20 text-[#036D3D] dark:text-[#4ADE80] text-[11.5px] font-semibold mb-2.5">
-              <HugeiconsIcon icon={ShieldCheckIcon} size={14} className="shrink-0" strokeWidth={2} />
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary border border-border text-muted-foreground text-[11.5px] font-semibold mb-2.5">
+              <HugeiconsIcon icon={ShieldCheckIcon} size={14} className="shrink-0 text-[#036D3D] dark:text-[#34D399]" strokeWidth={2} />
               <span>Master Review &amp; Exporter Hub</span>
             </div>
 
-            <h1 className="font-display text-2xl sm:text-[29px] font-extrabold tracking-[-0.028em] text-slate-900 leading-tight">
+            <h1 className="font-display text-2xl sm:text-[29px] font-extrabold tracking-[-0.028em] text-foreground leading-tight">
               Question Ingestion Queue
             </h1>
 
-            <p className="mt-1 text-[13.5px] sm:text-[14px] text-slate-500">
+            <p className="mt-1 text-[13.5px] sm:text-[14px] text-muted-foreground">
               Review sanitized contributor submissions, verify answer keys, and export canonical JSON datasets.
             </p>
           </div>
@@ -223,9 +223,9 @@ export default function AdminPage() {
               type="button"
               onClick={handleExportBundle}
               disabled={filteredSubmissions.length === 0}
-              className="inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-[14px] bg-white hover:bg-slate-50 border border-slate-200/90 text-[13px] font-semibold text-slate-700 hover:text-slate-900 shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-all active:scale-95 cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-[14px] bg-secondary hover:bg-border/60 border border-border text-[13px] font-semibold text-foreground transition-all active:scale-95 cursor-pointer disabled:opacity-50"
             >
-              <HugeiconsIcon icon={Download01Icon} size={16} className="text-[#036D3D] dark:text-[#4ADE80]" strokeWidth={2} />
+              <HugeiconsIcon icon={Download01Icon} size={16} className="text-[#036D3D] dark:text-[#34D399]" strokeWidth={2} />
               <span>Export Canonical Bundle</span>
             </button>
           </div>
@@ -259,7 +259,7 @@ export default function AdminPage() {
         {/* 4. Table / Content Views */}
         {loading ? (
           <div className="py-20 flex flex-col items-center justify-center text-slate-400 gap-2">
-            <HugeiconsIcon icon={Loading01Icon} size={32} className="animate-spin text-[#036D3D] dark:text-[#4ADE80]" strokeWidth={2} />
+            <HugeiconsIcon icon={Loading01Icon} size={32} className="animate-spin text-[#036D3D] dark:text-[#34D399]" strokeWidth={2} />
             <span className="text-sm font-medium">Loading submission queue...</span>
           </div>
         ) : (

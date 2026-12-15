@@ -25,15 +25,15 @@ export function NoteAdminStatsHeader({ submissions }: NoteAdminStatsHeaderProps)
       {/* Card 1: Total Submitted */}
       <div className="admin-surface kpi-card p-5 sm:p-6 flex items-center justify-between gap-4">
         <div>
-          <div className="text-[11px] font-bold tracking-[0.06em] uppercase text-slate-400">
+          <div className="text-[11px] font-bold tracking-[0.06em] uppercase text-muted-foreground">
             Total Submitted
           </div>
-          <div className="mt-2 font-display text-[28px] font-extrabold tabular-nums text-slate-900 leading-none">
+          <div className="mt-2 font-display text-[28px] font-extrabold tabular-nums text-foreground leading-none">
             {total}
           </div>
-          <div className="mt-1.5 text-[12px] text-slate-400">across curriculum</div>
+          <div className="mt-1.5 text-[12px] text-muted-foreground">across curriculum</div>
         </div>
-        <div className="w-11 h-11 rounded-[14px] bg-[#E5F0E7] border border-[#036D3D]/20 flex items-center justify-center text-[#036D3D] dark:text-[#4ADE80] shrink-0">
+        <div className="w-11 h-11 rounded-[14px] bg-secondary border border-border flex items-center justify-center text-[#036D3D] dark:text-[#34D399] shrink-0">
           <HugeiconsIcon icon={BookOpen01Icon} size={20} strokeWidth={1.9} />
         </div>
       </div>

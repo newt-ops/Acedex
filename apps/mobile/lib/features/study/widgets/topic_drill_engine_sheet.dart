@@ -388,7 +388,7 @@ class _TopicDrillEngineSheetState extends State<TopicDrillEngineSheet>
     final errorBg = isDark ? AppColors.darkErrorSoft : AppColors.lightErrorSoft;
 
     final headerGradient = isDark
-        ? const [Color(0xFF0D2619), Color(0xFF07130D)]
+        ? const [Color(0xFF1F1D1B), Color(0xFF161412)]
         : const [Color(0xFF047844), Color(0xFF024E2B)];
 
     final total = widget.questions.length;

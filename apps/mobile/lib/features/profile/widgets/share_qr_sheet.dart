@@ -65,11 +65,9 @@ class _ShareQrSheetState extends State<ShareQrSheet> {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final accentColor = isDark ? AppColors.accentDark : AppColors.accentLight;
-    final lineColor = isDark ? AppColors.darkLine : AppColors.lightLine;
-    final surfaceColor = isDark
-        ? AppColors.darkSurface
-        : AppColors.lightSurface;
-    final sheetBg = isDark ? AppColors.darkRaised : AppColors.lightRaised;
+    final lineColor = AppColors.border(context);
+    final surfaceColor = AppColors.mutedSurface(context);
+    final sheetBg = AppColors.cardBackground(context);
 
     return Container(
       constraints: BoxConstraints(
@@ -161,7 +159,7 @@ class _ShareQrSheetState extends State<ShareQrSheet> {
                       size: 128,
                       eyeStyle: const QrEyeStyle(
                         eyeShape: QrEyeShape.square,
-                        color: AppColors.emerald,
+                        color: AppColors.lightText,
                       ),
                       dataModuleStyle: const QrDataModuleStyle(
                         dataModuleShape: QrDataModuleShape.square,

@@ -105,19 +105,19 @@ export function NoteReviewDrawer({
       role="dialog"
       aria-modal="true"
     >
-      <div className="w-full max-w-[840px] max-h-[90vh] flex flex-col bg-white rounded-[24px] border border-slate-200/80 shadow-[0_32px_70px_-16px_rgba(15,23,42,0.28)] overflow-hidden animate-in zoom-in-95 duration-200">
+      <div className="w-full max-w-[840px] max-h-[90vh] flex flex-col bg-card rounded-[24px] border border-border shadow-[0_32px_70px_-16px_rgba(15,23,42,0.28)] overflow-hidden animate-in zoom-in-95 duration-200">
         {/* Modal Header */}
-        <div className="px-6 sm:px-7 py-5 border-b border-slate-100 flex items-start justify-between gap-4 shrink-0 bg-white">
+        <div className="px-6 sm:px-7 py-5 border-b border-border flex items-start justify-between gap-4 shrink-0 bg-card">
           <div>
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-[#E5F0E7] border border-[#036D3D]/20 flex items-center justify-center text-[#036D3D] dark:text-[#4ADE80]">
+              <div className="w-8 h-8 rounded-xl bg-secondary border border-border flex items-center justify-center text-[#036D3D] dark:text-[#34D399]">
                 <HugeiconsIcon icon={BookOpen01Icon} size={18} strokeWidth={2} />
               </div>
-              <h2 className="font-display text-[18px] sm:text-[20px] font-extrabold tracking-[-0.02em] text-slate-900">
+              <h2 className="font-display text-[18px] sm:text-[20px] font-extrabold tracking-[-0.02em] text-foreground">
                 Review Quick Note: {submission.unitCode}
               </h2>
             </div>
-            <p className="mt-1 text-[13px] text-slate-500">
+            <p className="mt-1 text-[13px] text-muted-foreground">
               Grade {submission.grade} • Unit {submission.unitNumber}: {submission.unitTitle}
             </p>
           </div>
@@ -126,26 +126,26 @@ export function NoteReviewDrawer({
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="p-2 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer shrink-0"
+            className="p-2 rounded-full text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors cursor-pointer shrink-0"
           >
             <HugeiconsIcon icon={Cancel01Icon} size={18} strokeWidth={2} />
           </button>
         </div>
 
         {/* Scrollable Content Body */}
-        <div className="px-6 sm:px-7 py-5 overflow-y-auto space-y-5 flex-1 bg-[#FCFBF8] dark:bg-[#080F0B]/50">
+        <div className="px-6 sm:px-7 py-5 overflow-y-auto space-y-5 flex-1 bg-background">
           {/* Contributor Metadata Strip */}
-          <div className="rounded-[15px] bg-[#FCFBF8] dark:bg-[#0F1A14] border border-slate-200/80 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-[12.5px]">
-            <div className="flex flex-wrap items-center gap-4 text-slate-500">
+          <div className="rounded-[15px] bg-card border border-border px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-[12.5px]">
+            <div className="flex flex-wrap items-center gap-4 text-muted-foreground">
               <span className="inline-flex items-center gap-1.5">
-                <HugeiconsIcon icon={UserIcon} size={14} className="text-slate-400" strokeWidth={2} />
+                <HugeiconsIcon icon={UserIcon} size={14} className="text-muted-foreground" strokeWidth={2} />
                 <span>Contributor:</span>
-                <strong className="font-mono font-bold text-slate-800">{submission.contributorId}</strong>
+                <strong className="font-mono font-bold text-foreground">{submission.contributorId}</strong>
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <HugeiconsIcon icon={Clock01Icon} size={14} className="text-slate-400" strokeWidth={2} />
+                <HugeiconsIcon icon={Clock01Icon} size={14} className="text-muted-foreground" strokeWidth={2} />
                 <span>Submitted:</span>
-                <strong className="font-semibold text-slate-700">{formatDate(submission.submittedAt)}</strong>
+                <strong className="font-semibold text-foreground">{formatDate(submission.submittedAt)}</strong>
               </span>
             </div>
 
@@ -211,8 +211,8 @@ export function NoteReviewDrawer({
 
           {/* Loading or Content Display */}
           {loading ? (
-            <div className="py-20 flex flex-col items-center justify-center text-slate-400 gap-2">
-              <HugeiconsIcon icon={Loading01Icon} size={32} className="animate-spin text-[#036D3D] dark:text-[#4ADE80]" strokeWidth={2} />
+            <div className="py-20 flex flex-col items-center justify-center text-muted-foreground gap-2">
+              <HugeiconsIcon icon={Loading01Icon} size={32} className="animate-spin text-[#036D3D] dark:text-[#34D399]" strokeWidth={2} />
               <span className="text-xs font-medium">Loading revision note...</span>
             </div>
           ) : detail?.note ? (
@@ -231,7 +231,7 @@ export function NoteReviewDrawer({
         </div>
 
         {/* Modal Footer */}
-        <div className="px-6 sm:px-7 py-4 bg-[#FCFBF8] dark:bg-[#0F1A14] border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <div className="px-6 sm:px-7 py-4 bg-card border-t border-border flex flex-wrap items-center justify-between gap-3 shrink-0">
           <button
             type="button"
             onClick={() => setShowRawJson(!showRawJson)}

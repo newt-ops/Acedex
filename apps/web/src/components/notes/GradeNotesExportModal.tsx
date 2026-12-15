@@ -124,7 +124,7 @@ export function GradeNotesExportModal({
       maxWidth="2xl"
       title={
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-[#E5F0E7] dark:bg-[#123121] border border-[#036D3D]/20 dark:border-[#1F3428] flex items-center justify-center text-[#036D3D] dark:text-[#4ADE80] dark:text-[#4ADE80] shrink-0">
+          <div className="w-8 h-8 rounded-xl bg-secondary border border-border flex items-center justify-center text-[#036D3D] dark:text-[#34D399] shrink-0">
             <HugeiconsIcon icon={Download01Icon} size={18} strokeWidth={2} />
           </div>
           <div>
@@ -206,7 +206,7 @@ export function GradeNotesExportModal({
               <select
                 value={subjectCode}
                 onChange={(e) => setSubjectCode(e.target.value)}
-                className="w-full appearance-none pl-9 pr-9 py-2.5 rounded-[13px] bg-white dark:bg-slate-900 border border-slate-200/85 dark:border-slate-800 focus:border-[#036D3D] dark:focus:border-[#4ADE80] focus:outline-none text-[13px] font-semibold text-slate-800 dark:text-slate-200 cursor-pointer shadow-sm transition-colors"
+                className="w-full appearance-none pl-9 pr-9 py-2.5 rounded-[13px] bg-card border border-border focus:border-[#036D3D] dark:focus:border-[#34D399] focus:outline-none text-[13px] font-semibold text-foreground cursor-pointer transition-colors"
               >
                 {Object.entries(SUBJECTS).map(([code, name]) => (
                   <option key={code} value={code}>
@@ -225,7 +225,7 @@ export function GradeNotesExportModal({
             <label className="block text-[12px] font-bold uppercase tracking-[0.06em] text-slate-500 dark:text-slate-400 mb-2">
               Select Grade
             </label>
-            <div className="grid grid-cols-4 gap-1.5 p-1 rounded-[13px] bg-[#FCFBF8] dark:bg-[#080F0B] dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800">
+            <div className="grid grid-cols-4 gap-1.5 p-1 rounded-[13px] bg-secondary border border-border">
               {GRADES.map((g) => {
                 const active = grade === g;
                 return (
@@ -236,7 +236,7 @@ export function GradeNotesExportModal({
                     className={`py-2 rounded-[10px] text-[12.5px] font-bold transition-all cursor-pointer ${
                       active
                         ? 'bg-[#036D3D] dark:bg-[#0A874E] text-white'
-                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                        : 'text-muted-foreground hover:text-foreground'
                     }`}
                   >
                     Grade {g}
@@ -248,7 +248,7 @@ export function GradeNotesExportModal({
         </div>
 
         {/* Scope Radio / Toggle */}
-        <div className="rounded-[16px] bg-[#FCFBF8] dark:bg-[#0F1A14] dark:bg-slate-900/50 border border-slate-200/75 dark:border-slate-800 p-4">
+        <div className="rounded-[16px] bg-secondary border border-border p-4">
           <div className="flex items-center justify-between gap-3 mb-2">
             <span className="text-[12.5px] font-bold text-slate-700 dark:text-slate-300">
               Inclusion Scope
@@ -287,8 +287,8 @@ export function GradeNotesExportModal({
 
         {/* Live Status Callout Card */}
         {loading ? (
-          <div className="rounded-[16px] bg-[#F8FAFC] dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800 p-6 flex flex-col items-center justify-center text-slate-400 gap-2">
-            <HugeiconsIcon icon={Loading01Icon} size={24} className="animate-spin text-[#036D3D] dark:text-[#4ADE80]" strokeWidth={2} />
+          <div className="rounded-[16px] bg-secondary border border-border p-6 flex flex-col items-center justify-center text-muted-foreground gap-2">
+            <HugeiconsIcon icon={Loading01Icon} size={24} className="animate-spin text-[#036D3D] dark:text-[#34D399]" strokeWidth={2} />
             <span className="text-[12.5px] font-medium">Scanning notes for Grade {grade} {subjectName}...</span>
           </div>
         ) : error ? (
@@ -297,39 +297,39 @@ export function GradeNotesExportModal({
             <span>{error}</span>
           </div>
         ) : totalUnits > 0 ? (
-          <div className="rounded-[18px] bg-[#E5F0E7]/80 dark:bg-[#123121] dark:bg-[#123121] border border-[#036D3D]/20 dark:border-[#1F3428] p-4 sm:p-5">
+          <div className="rounded-[18px] bg-secondary border border-border p-4 sm:p-5">
             <div className="flex items-start sm:items-center justify-between gap-3 mb-3">
               <div className="flex items-center gap-2.5">
-                <div className="w-7 h-7 rounded-lg bg-emerald-500 text-white flex items-center justify-center shrink-0">
+                <div className="w-7 h-7 rounded-lg bg-[#036D3D] dark:bg-[#0A874E] text-white flex items-center justify-center shrink-0">
                   <HugeiconsIcon icon={CheckmarkCircle02Icon} size={16} strokeWidth={2.4} />
                 </div>
                 <div>
-                  <h4 className="text-[14px] font-bold text-slate-900 dark:text-white">
+                  <h4 className="text-[14px] font-bold text-foreground">
                     {totalUnits} Units Ready for Download
                   </h4>
-                  <p className="text-[12px] text-slate-500 dark:text-slate-400">
-                    Grade {grade} {subjectName} &bull; Output file: <code className="font-mono text-[#036D3D] dark:text-[#4ADE80] font-semibold">{subjectName}-Grade-{gradePad}-Notes.json</code>
+                  <p className="text-[12px] text-muted-foreground">
+                    Grade {grade} {subjectName} &bull; Output file: <code className="font-mono text-[#036D3D] dark:text-[#34D399] font-semibold">{subjectName}-Grade-{gradePad}-Notes.json</code>
                   </p>
                 </div>
               </div>
-              <span className="px-2.5 py-1 rounded-full bg-[#E5F0E7] dark:bg-[#123121] text-[#036D3D] dark:text-[#4ADE80] dark:text-[#4ADE80] font-mono text-[11.5px] font-bold">
+              <span className="px-2.5 py-1 rounded-full bg-card border border-border text-[#036D3D] dark:text-[#34D399] font-mono text-[11.5px] font-bold">
                 Grade {grade}
               </span>
             </div>
 
             {/* Units preview list */}
-            <div className="max-h-[160px] overflow-y-auto rounded-[12px] bg-white dark:bg-slate-900 border border-[#DFE5DF] dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800 text-[12px]">
+            <div className="max-h-[160px] overflow-y-auto rounded-[12px] bg-card border border-border divide-y divide-border text-[12px]">
               {exportData?.notes.map((n) => (
                 <div key={n.unitCode} className="px-3 py-2 flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
-                    <span className="font-mono font-bold text-[#036D3D] dark:text-[#4ADE80] shrink-0">
+                    <span className="font-mono font-bold text-[#036D3D] dark:text-[#34D399] shrink-0">
                       U{n.unitNumber.toString().padStart(2, '0')}
                     </span>
-                    <span className="truncate text-slate-700 dark:text-slate-300 font-medium">
+                    <span className="truncate text-foreground font-medium">
                       {n.unitTitle}
                     </span>
                   </div>
-                  <div className="flex items-center gap-2 text-[11px] font-mono text-slate-400 shrink-0">
+                  <div className="flex items-center gap-2 text-[11px] font-mono text-muted-foreground shrink-0">
                     <span>{n.summaryPoints?.length || 0} pts</span>
                     <span>&bull;</span>
                     <span>{n.formulas?.length || 0} fx</span>
@@ -339,7 +339,7 @@ export function GradeNotesExportModal({
             </div>
           </div>
         ) : (
-          <div className="rounded-[16px] bg-[#FCFBF8] dark:bg-[#0F1A14] dark:bg-slate-900/50 border border-slate-200/80 dark:border-slate-800 p-6 text-center">
+          <div className="rounded-[16px] bg-secondary border border-border p-6 text-center">
             <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center mx-auto mb-2.5">
               <HugeiconsIcon icon={FileCodeIcon} size={20} strokeWidth={1.8} />
             </div>

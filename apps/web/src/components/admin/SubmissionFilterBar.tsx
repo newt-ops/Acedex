@@ -65,7 +65,7 @@ export function SubmissionFilterBar({
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="Search unit code, title, ID..."
-            className="w-full pl-9 pr-8 py-2 rounded-[13px] bg-[#FCFBF8] dark:bg-[#080F0B] hover:bg-slate-100/80 focus:bg-white border border-slate-200/85 focus:border-[#036D3D] dark:focus:border-[#4ADE80] focus:ring-4 focus:ring-[#036D3D]/10 text-[13px] text-slate-800 placeholder:text-slate-400 focus:outline-none transition-all"
+            className="w-full pl-9 pr-8 py-2 rounded-[13px] bg-secondary border border-border focus:border-[#036D3D] dark:focus:border-[#34D399] focus:ring-4 focus:ring-[#036D3D]/10 text-[13px] text-foreground placeholder:text-muted-foreground focus:outline-none transition-all"
           />
           {searchQuery && (
             <button
@@ -87,7 +87,7 @@ export function SubmissionFilterBar({
           <select
             value={subjectFilter}
             onChange={(e) => onSubjectChange(e.target.value)}
-            className="appearance-none pl-9 pr-9 py-2 rounded-[13px] bg-white hover:bg-slate-50 border border-slate-200/85 focus:border-[#036D3D] dark:focus:border-[#4ADE80] focus:outline-none text-[13px] font-semibold text-slate-700 cursor-pointer transition-colors"
+            className="appearance-none pl-9 pr-9 py-2 rounded-[13px] bg-secondary border border-border focus:border-[#036D3D] dark:focus:border-[#34D399] focus:outline-none text-[13px] font-semibold text-foreground cursor-pointer transition-colors"
           >
             <option value="ALL">All Subjects</option>
             {Object.entries(SUBJECTS).map(([code, name]) => (
@@ -102,7 +102,7 @@ export function SubmissionFilterBar({
         </div>
 
         {/* Segmented Grade Pills (All Grades | G9 | G10 | G11 | G12) */}
-        <div className="inline-flex items-center p-1 rounded-[14px] bg-[#FCFBF8] dark:bg-[#080F0B] border border-slate-200/80">
+        <div className="inline-flex items-center p-1 rounded-[14px] bg-secondary border border-border">
           {gradeOptions.map((g) => {
             const active = gradeFilter === g.val;
             return (
@@ -113,7 +113,7 @@ export function SubmissionFilterBar({
                 className={`px-3 py-1.5 rounded-[10px] text-[12px] font-semibold transition-all cursor-pointer ${
                   active
                     ? 'bg-[#036D3D] dark:bg-[#0A874E] text-white'
-                    : 'text-slate-600 hover:text-slate-900'
+                    : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
                 {g.label}
@@ -126,7 +126,7 @@ export function SubmissionFilterBar({
       {/* Right: Status Pills + Refresh Button */}
       <div className="flex flex-wrap items-center justify-between xl:justify-end gap-3">
         {/* Segmented Status Pills */}
-        <div className="inline-flex items-center p-1 rounded-[14px] bg-[#FCFBF8] dark:bg-[#080F0B] border border-slate-200/80">
+        <div className="inline-flex items-center p-1 rounded-[14px] bg-secondary border border-border">
           {statusOptions.map((s) => {
             const active = statusFilter === s.val;
             return (
@@ -136,8 +136,8 @@ export function SubmissionFilterBar({
                 onClick={() => onStatusChange(s.val)}
                 className={`px-3 py-1.5 rounded-[10px] text-[12px] font-semibold transition-all cursor-pointer ${
                   active
-                    ? 'bg-white text-slate-900 shadow-[0_1px_4px_rgba(15,23,42,0.08)] border border-slate-200/70'
-                    : 'text-slate-500 hover:text-slate-800'
+                    ? 'bg-card text-foreground border border-border'
+                    : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
                 {s.label}

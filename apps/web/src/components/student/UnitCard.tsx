@@ -23,24 +23,24 @@ export function UnitCard({ unit, onOpenSubmit }: UnitCardProps) {
   return (
     <article
       className={`apple-card apple-card-hover p-5 sm:p-6 flex flex-col justify-between ${
-        isNotStarted ? 'bg-[#F9FAFB]/90' : 'bg-white'
+        isNotStarted ? 'bg-card/90' : 'bg-card'
       }`}
     >
       <div>
         {/* Top Code & Status Pill */}
         <div className="flex items-center justify-between gap-2 mb-4">
-          <span className="px-2.5 py-1 rounded-lg bg-[#E5F0E7] dark:bg-[#123121] border border-[#036D3D]/20 font-mono text-[11px] font-bold text-[#036D3D] dark:text-[#4ADE80]">
+          <span className="px-2.5 py-1 rounded-lg bg-secondary border border-border font-mono text-[11px] font-bold text-[#036D3D] dark:text-[#34D399]">
             {unit.unitCode}
           </span>
 
           {isApproved ? (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-emerald-50/90 text-emerald-700 border border-emerald-200/80">
-              <HugeiconsIcon icon={CheckmarkCircle02Icon} size={14} className="text-emerald-500 shrink-0" strokeWidth={2.2} />
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-emerald-500/10 text-[#036D3D] dark:text-[#34D399] border border-[#036D3D]/20 dark:border-[#34D399]/20">
+              <HugeiconsIcon icon={CheckmarkCircle02Icon} size={14} className="text-[#036D3D] dark:text-[#34D399] shrink-0" strokeWidth={2.2} />
               <span>Approved</span>
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-slate-100 text-slate-600 border border-slate-200/70">
-              <HugeiconsIcon icon={Clock01Icon} size={14} className="text-slate-500 shrink-0" strokeWidth={2} />
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-secondary text-muted-foreground border border-border">
+              <HugeiconsIcon icon={Clock01Icon} size={14} className="text-muted-foreground shrink-0" strokeWidth={2} />
               <span>{unit.status === 'submitted' ? 'In Review' : 'Not Started'}</span>
             </span>
           )}
@@ -48,14 +48,14 @@ export function UnitCard({ unit, onOpenSubmit }: UnitCardProps) {
 
         {/* Unit Title */}
         <div className="flex items-start gap-2.5 min-h-[50px]">
-          <HugeiconsIcon icon={BookOpen01Icon} size={16} strokeWidth={2} className="text-slate-400 mt-1 shrink-0" />
-          <h3 className="text-[15.5px] font-bold tracking-[-0.015em] text-slate-900 leading-snug">
+          <HugeiconsIcon icon={BookOpen01Icon} size={16} strokeWidth={2} className="text-muted-foreground mt-1 shrink-0" />
+          <h3 className="text-[15.5px] font-bold tracking-[-0.015em] text-foreground leading-snug">
             Unit {unit.unitNumber}: {unit.unitTitle}
           </h3>
         </div>
 
         {/* Hairline Divider */}
-        <div className="my-4 border-t border-slate-100"></div>
+        <div className="my-4 border-t border-border"></div>
 
         {/* Submission Summary */}
         <div className="mb-5">

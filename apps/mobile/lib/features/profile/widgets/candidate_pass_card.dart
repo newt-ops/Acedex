@@ -72,26 +72,12 @@ class _CandidatePassCardState extends State<CandidatePassCard> {
     final subtextColor = isDark
         ? AppColors.darkSubtext
         : AppColors.lightSubtext;
-    final lineColor = isDark ? AppColors.darkLine : AppColors.lightLine;
-    final surfaceColor = isDark
-        ? AppColors.darkSurface
-        : AppColors.lightSurface;
-
-    final passGradient = isDark
-        ? const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: AppColors.darkHeroGradient,
-          )
-        : const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: AppColors.lightHeroGradient,
-          );
+    final lineColor = AppColors.border(context);
+    final surfaceColor = AppColors.cardBackground(context);
 
     return Container(
       decoration: BoxDecoration(
-        gradient: passGradient,
+        color: surfaceColor,
         borderRadius: BorderRadius.circular(24),
         border: Border.all(color: lineColor),
       ),
@@ -129,7 +115,7 @@ class _CandidatePassCardState extends State<CandidatePassCard> {
                     vertical: 6,
                   ),
                   decoration: BoxDecoration(
-                    color: surfaceColor,
+                    color: AppColors.mutedSurface(context),
                     borderRadius: BorderRadius.circular(999),
                     border: Border.all(color: lineColor),
                   ),

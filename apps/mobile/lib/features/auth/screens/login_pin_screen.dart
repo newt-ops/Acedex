@@ -483,7 +483,7 @@ class _LoginPinScreenState extends State<LoginPinScreen>
         : AppColors.lightErrorSoft;
 
     final headerGradient = isDark
-        ? const [Color(0xFF0D2619), Color(0xFF07130D)]
+        ? const [Color(0xFF1F1D1B), Color(0xFF161412)]
         : const [Color(0xFF047844), Color(0xFF024E2B)];
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -529,9 +529,7 @@ class _LoginPinScreenState extends State<LoginPinScreen>
                                 ),
                                 border: Border.all(
                                   color: isDark
-                                      ? AppColors.darkAccentText.withValues(
-                                          alpha: 0.24,
-                                        )
+                                      ? AppColors.darkLine
                                       : Colors.white.withValues(alpha: 0.18),
                                 ),
                               ),

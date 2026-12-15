@@ -58,21 +58,9 @@ class _CredentialExportSheetState extends State<CredentialExportSheet> {
     final accentColor = isDark ? AppColors.accentDark : AppColors.accentLight;
     final accentSoftColor = isDark ? AppColors.accentSoftDark : AppColors.accentSoftLight;
     final subtextColor = isDark ? AppColors.darkSubtext : AppColors.lightSubtext;
-    final lineColor = isDark ? AppColors.darkLine : AppColors.lightLine;
-    final surfaceColor = isDark ? AppColors.darkSurface : AppColors.lightSurface;
-    final sheetBg = isDark ? AppColors.darkRaised : AppColors.lightRaised;
-
-    final passGradient = isDark
-        ? const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: AppColors.darkHeroGradient,
-          )
-        : const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: AppColors.lightHeroGradient,
-          );
+    final lineColor = AppColors.border(context);
+    final surfaceColor = AppColors.mutedSurface(context);
+    final sheetBg = AppColors.cardBackground(context);
 
     return Container(
       constraints: BoxConstraints(
@@ -188,7 +176,7 @@ class _CredentialExportSheetState extends State<CredentialExportSheet> {
                     Container(
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
-                        gradient: passGradient,
+                        color: surfaceColor,
                         borderRadius: BorderRadius.circular(20),
                         border: Border.all(color: lineColor),
                       ),

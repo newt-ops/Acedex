@@ -56,27 +56,27 @@ export default function PrivacyPage() {
       <SiteNavbar />
 
       <main className="flex-1 max-w-3xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-20 sm:pt-16">
-        <h1 className="font-display text-[32px] sm:text-[40px] font-extrabold tracking-[-0.03em] text-[#111C16] dark:text-[#F2F6F3]">
+        <h1 className="font-display text-[32px] sm:text-[40px] font-extrabold tracking-[-0.03em] text-foreground">
           Privacy Policy
         </h1>
-        <p className="mt-2 text-[13.5px] text-[#5D665D] dark:text-[#93A89B]">
-          Effective: December 2026 &bull; Applies to Acedex Mobile (v2.1.0), Web Portal, and Public API
+        <p className="mt-2 text-[13.5px] text-muted-foreground">
+          Effective: December 2026 &bull; Applies to Acedex Mobile (v2.2.0), Web Portal, and Public API
         </p>
 
         <div className="mt-8 space-y-5">
           {PRIVACY_SECTIONS.map((sec) => (
             <section
               key={sec.title}
-              className="rounded-[20px] bg-white dark:bg-[#0F1A14] border border-[#DFE5DF] dark:border-[#1F3428] p-6 space-y-3"
+              className="rounded-[20px] bg-card border border-border p-6 space-y-3"
             >
-              <h2 className="text-[16px] font-bold text-[#111C16] dark:text-[#F2F6F3]">
+              <h2 className="text-[16px] font-bold text-foreground">
                 {sec.title}
               </h2>
-              <p className="text-[14px] leading-relaxed text-[#5D665D] dark:text-[#93A89B]">
+              <p className="text-[14px] leading-relaxed text-muted-foreground">
                 {sec.body}
               </p>
               {sec.bullets && (
-                <ul className="space-y-2 pt-1 text-[13.5px] leading-relaxed text-[#5D665D] dark:text-[#93A89B] list-disc pl-5">
+                <ul className="space-y-2 pt-1 text-[13.5px] leading-relaxed text-muted-foreground list-disc pl-5">
                   {sec.bullets.map((b) => (
                     <li key={b}>{b}</li>
                   ))}

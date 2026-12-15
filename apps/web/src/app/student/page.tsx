@@ -55,7 +55,7 @@ export default function StudentPortalPage() {
   if (authLoading || !profile) {
     return (
       <div className="flex-1 flex items-center justify-center p-4 min-h-[60vh]">
-        <HugeiconsIcon icon={Loading01Icon} size={32} className="animate-spin text-[#036D3D] dark:text-[#4ADE80]" strokeWidth={2} />
+        <HugeiconsIcon icon={Loading01Icon} size={32} className="animate-spin text-[#036D3D] dark:text-[#34D399]" strokeWidth={2} />
       </div>
     );
   }
@@ -86,37 +86,37 @@ export default function StudentPortalPage() {
         <section className="apple-card apple-card-hover p-5 sm:p-7 mb-6 sm:mb-7 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 sm:gap-5">
           {/* Left: Subject Identity */}
           <div>
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E5F0E7] dark:bg-[#123121] border border-[#036D3D]/20 text-[#036D3D] dark:text-[#4ADE80] text-[11px] sm:text-[11.5px] font-semibold mb-2.5 sm:mb-3">
-              <HugeiconsIcon icon={BookOpen01Icon} size={14} strokeWidth={2} className="shrink-0" />
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary border border-border text-muted-foreground text-[11px] sm:text-[11.5px] font-semibold mb-2.5 sm:mb-3">
+              <HugeiconsIcon icon={BookOpen01Icon} size={14} strokeWidth={2} className="shrink-0 text-[#036D3D] dark:text-[#34D399]" />
               <span>Subject Workspace</span>
             </div>
 
-            <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-[-0.025em] text-slate-900 leading-tight">
+            <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-[-0.025em] text-foreground leading-tight">
               {profile.subjectName} ({profile.subjectCode})
             </h1>
 
-            <p className="mt-1 sm:mt-1.5 text-[13px] sm:text-[13.5px] text-slate-500">
+            <p className="mt-1 sm:mt-1.5 text-[13px] sm:text-[13.5px] text-muted-foreground">
               Responsible Contributor:{' '}
-              <strong className="font-semibold text-slate-800">{profile.name}</strong>{' '}
-              <span className="font-mono text-slate-500">({profile.contributorId})</span>
+              <strong className="font-semibold text-foreground">{profile.name}</strong>{' '}
+              <span className="font-mono text-muted-foreground">({profile.contributorId})</span>
             </p>
           </div>
 
           {/* Right: Approved Coverage Sub-Card */}
-          <div className="w-full lg:w-[325px] rounded-[16px] sm:rounded-[18px] bg-[#FCFBF8] dark:bg-[#0F1A14] border border-slate-200/75 px-4 sm:px-5 py-3.5 sm:py-4 shadow-[inset_0_1px_2px_rgba(15,23,42,0.02)]">
+          <div className="w-full lg:w-[325px] rounded-[16px] sm:rounded-[18px] bg-secondary border border-border px-4 sm:px-5 py-3.5 sm:py-4">
             <div className="flex items-center justify-between gap-3 mb-2.5">
-              <span className="text-[12px] sm:text-[12.5px] font-medium text-slate-500">Approved Coverage</span>
-              <div className="text-[12.5px] sm:text-[13px] font-bold tabular-nums text-slate-900">
+              <span className="text-[12px] sm:text-[12.5px] font-medium text-muted-foreground">Approved Coverage</span>
+              <div className="text-[12.5px] sm:text-[13px] font-bold tabular-nums text-foreground">
                 {approvedUnits} / {totalUnits} Units
-                <span className="ml-1 text-[#036D3D] dark:text-[#4ADE80] font-semibold">({coveragePct}%)</span>
+                <span className="ml-1 text-[#036D3D] dark:text-[#34D399] font-semibold">({coveragePct}%)</span>
               </div>
             </div>
 
             {/* Animated Progress Track */}
-            <div className="w-full h-2.5 rounded-full bg-slate-200/75 overflow-hidden p-[1px]">
+            <div className="w-full h-2.5 rounded-full bg-border overflow-hidden p-[1px]">
               <div
                 style={{ width: `${coveragePct}%` }}
-                className="h-full rounded-full bg-gradient-to-r from-[#036D3D] via-[#0A874E] to-[#4ADE80] transition-all duration-700 ease-spring"
+                className="h-full rounded-full bg-gradient-to-r from-[#036D3D] via-[#0A874E] to-[#34D399] transition-all duration-700 ease-spring"
               />
             </div>
           </div>

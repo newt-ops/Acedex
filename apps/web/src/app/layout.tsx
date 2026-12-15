@@ -49,7 +49,7 @@ export default function RootLayout({
           rel="stylesheet"
         />
       </head>
-      <body className="bg-[#FCFBF8] dark:bg-[#080F0B] text-[#111C16] dark:text-[#F2F6F3] min-h-screen antialiased flex flex-col font-sans selection:bg-[#036D3D]/15 selection:text-[#036D3D] dark:selection:bg-[#4ADE80]/20 dark:selection:text-[#4ADE80] transition-colors duration-200">
+      <body className="bg-background text-foreground min-h-screen antialiased flex flex-col font-sans selection:bg-[#036D3D]/15 selection:text-[#036D3D] dark:selection:bg-[#34D399]/20 dark:selection:text-[#34D399] transition-colors duration-200">
         <AuthProvider>
           <div className="flex-1 flex flex-col">{children}</div>
         </AuthProvider>

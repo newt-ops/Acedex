@@ -105,31 +105,31 @@ export default function VerifyCandidateDetailPage() {
       <main className="flex-1 flex items-center justify-center px-4 py-12 sm:py-16">
         <div className="w-full max-w-xl">
           {loading ? (
-            <div className="rounded-[24px] bg-white dark:bg-[#0F1A14] border border-[#DFE5DF] dark:border-[#1F3428] p-7 space-y-5 animate-pulse">
+            <div className="rounded-[24px] bg-card border border-border p-7 space-y-5 animate-pulse">
               <div className="flex items-center justify-between">
-                <div className="h-6 w-36 rounded-full bg-[#EEF1EC] dark:bg-[#16261E]" />
-                <div className="h-6 w-24 rounded-full bg-[#EEF1EC] dark:bg-[#16261E]" />
+                <div className="h-6 w-36 rounded-full bg-secondary" />
+                <div className="h-6 w-24 rounded-full bg-secondary" />
               </div>
-              <div className="h-8 w-56 rounded-lg bg-[#EEF1EC] dark:bg-[#16261E]" />
-              <div className="h-4 w-44 rounded-lg bg-[#EEF1EC] dark:bg-[#16261E]" />
+              <div className="h-8 w-56 rounded-lg bg-secondary" />
+              <div className="h-4 w-44 rounded-lg bg-secondary" />
               <div className="grid grid-cols-2 gap-3 pt-2">
-                <div className="h-20 rounded-2xl bg-[#EEF1EC] dark:bg-[#16261E]" />
-                <div className="h-20 rounded-2xl bg-[#EEF1EC] dark:bg-[#16261E]" />
-                <div className="h-20 rounded-2xl bg-[#EEF1EC] dark:bg-[#16261E]" />
-                <div className="h-20 rounded-2xl bg-[#EEF1EC] dark:bg-[#16261E]" />
+                <div className="h-20 rounded-2xl bg-secondary" />
+                <div className="h-20 rounded-2xl bg-secondary" />
+                <div className="h-20 rounded-2xl bg-secondary" />
+                <div className="h-20 rounded-2xl bg-secondary" />
               </div>
             </div>
           ) : notFound ? (
-            <div className="rounded-[24px] bg-white dark:bg-[#0F1A14] border border-[#DFE5DF] dark:border-[#1F3428] p-7 sm:p-8 text-center space-y-4">
+            <div className="rounded-[24px] bg-card border border-border p-7 sm:p-8 text-center space-y-4">
               <div className="w-12 h-12 mx-auto rounded-full bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 flex items-center justify-center text-rose-600 dark:text-rose-400">
                 <HugeiconsIcon icon={AlertCircleIcon} size={24} strokeWidth={2} />
               </div>
-              <h1 className="font-display text-[22px] font-extrabold text-[#111C16] dark:text-[#F2F6F3]">
+              <h1 className="font-display text-[22px] font-extrabold text-foreground">
                 Candidate ID Not Found
               </h1>
-              <p className="text-[14px] text-[#5D665D] dark:text-[#93A89B]">
+              <p className="text-[14px] text-muted-foreground">
                 No registered Acedex student matches{' '}
-                <span className="font-mono font-bold text-[#111C16] dark:text-[#F2F6F3]">
+                <span className="font-mono font-bold text-foreground">
                   {rawId || 'EMPTY'}
                 </span>
                 .
@@ -145,14 +145,14 @@ export default function VerifyCandidateDetailPage() {
               </div>
             </div>
           ) : errorMessage ? (
-            <div className="rounded-[24px] bg-white dark:bg-[#0F1A14] border border-[#DFE5DF] dark:border-[#1F3428] p-7 sm:p-8 text-center space-y-4">
+            <div className="rounded-[24px] bg-card border border-border p-7 sm:p-8 text-center space-y-4">
               <div className="w-12 h-12 mx-auto rounded-full bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900 flex items-center justify-center text-amber-600 dark:text-amber-400">
                 <HugeiconsIcon icon={AlertCircleIcon} size={24} strokeWidth={2} />
               </div>
-              <h1 className="font-display text-[20px] font-extrabold text-[#111C16] dark:text-[#F2F6F3]">
+              <h1 className="font-display text-[20px] font-extrabold text-foreground">
                 Verification Unavailable
               </h1>
-              <p className="text-[14px] text-[#5D665D] dark:text-[#93A89B]">
+              <p className="text-[14px] text-muted-foreground">
                 {errorMessage}
               </p>
               <div className="pt-2 flex items-center justify-center gap-3">
@@ -166,25 +166,25 @@ export default function VerifyCandidateDetailPage() {
                 </button>
                 <Link
                   href="/verify"
-                  className="px-5 py-2.5 rounded-full border border-[#DFE5DF] dark:border-[#1F3428] text-[13.5px] font-semibold text-[#111C16] dark:text-[#F2F6F3]"
+                  className="px-5 py-2.5 rounded-full border border-border text-[13.5px] font-semibold text-foreground"
                 >
                   Search ID
                 </Link>
               </div>
             </div>
           ) : candidate ? (
-            <div className="rounded-[26px] bg-white dark:bg-[#0F1A14] border border-[#DFE5DF] dark:border-[#1F3428] overflow-hidden">
+            <div className="rounded-[26px] bg-card border border-border overflow-hidden">
               {/* Credential Header Band */}
-              <div className="px-6 py-5 bg-[#E5F0E7]/65 dark:bg-[#123121]/70 border-b border-[#DFE5DF] dark:border-[#1F3428] flex flex-wrap items-center justify-between gap-3">
+              <div className="px-6 py-5 bg-secondary/70 border-b border-border flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5">
                   <BrandLogo className="w-7 h-7 rounded-[8px]" />
-                  <span className="font-display text-[15px] font-extrabold text-[#111C16] dark:text-[#F2F6F3]">
+                  <span className="font-display text-[15px] font-extrabold text-foreground">
                     Acedex Digital Pass
                   </span>
                 </div>
 
                 {candidate.verified ? (
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white dark:bg-[#0F1A14] border border-[#DFE5DF] dark:border-[#1F3428] text-[12px] font-bold text-[#036D3D] dark:text-[#4ADE80]">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-card border border-border text-[12px] font-bold text-[#036D3D] dark:text-[#34D399]">
                     <HugeiconsIcon icon={CheckmarkCircle02Icon} size={15} strokeWidth={2.2} />
                     <span>Verified Candidate</span>
                   </span>
@@ -200,20 +200,20 @@ export default function VerifyCandidateDetailPage() {
               <div className="p-6 sm:p-7 space-y-6">
                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                   <div>
-                    <h1 className="font-display text-[26px] font-extrabold tracking-[-0.02em] text-[#111C16] dark:text-[#F2F6F3]">
+                    <h1 className="font-display text-[26px] font-extrabold tracking-[-0.02em] text-foreground">
                       {candidate.displayName}
                     </h1>
-                    <p className="mt-1 text-[14px] font-medium text-[#5D665D] dark:text-[#93A89B]">
+                    <p className="mt-1 text-[14px] font-medium text-muted-foreground">
                       {candidate.grade ? `Grade ${candidate.grade}` : 'Grade Unassigned'} ·{' '}
                       {formatStream(candidate.stream)}
                     </p>
                   </div>
 
                   <div className="sm:text-right">
-                    <div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5D665D] dark:text-[#93A89B]">
+                    <div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">
                       Candidate ID
                     </div>
-                    <div className="mt-0.5 font-mono text-[16px] font-bold text-[#036D3D] dark:text-[#4ADE80]">
+                    <div className="mt-0.5 font-mono text-[16px] font-bold text-[#036D3D] dark:text-[#34D399]">
                       {candidate.acedexId}
                     </div>
                   </div>
@@ -221,15 +221,15 @@ export default function VerifyCandidateDetailPage() {
 
                 {/* Live Study Progress Grid */}
                 <div>
-                  <h2 className="text-[12px] font-bold uppercase tracking-[0.06em] text-[#5D665D] dark:text-[#93A89B] mb-3">
+                  <h2 className="text-[12px] font-bold uppercase tracking-[0.06em] text-muted-foreground mb-3">
                     Verified Study Progress
                   </h2>
                   <div className="grid grid-cols-2 gap-3">
-                    <div className="rounded-2xl bg-[#FCFBF8] dark:bg-[#080F0B] border border-[#DFE5DF] dark:border-[#1F3428] p-4">
-                      <div className="text-[12px] text-[#5D665D] dark:text-[#93A89B]">
+                    <div className="rounded-2xl bg-secondary border border-border p-4">
+                      <div className="text-[12px] text-muted-foreground">
                         Units Completed
                       </div>
-                      <div className="mt-1 text-[20px] font-display font-extrabold text-[#111C16] dark:text-[#F2F6F3]">
+                      <div className="mt-1 text-[20px] font-display font-extrabold text-foreground">
                         {candidate.progress.completedUnits}
                         {candidate.progress.totalUnits > 0
                           ? ` / ${candidate.progress.totalUnits}`
@@ -237,29 +237,29 @@ export default function VerifyCandidateDetailPage() {
                       </div>
                     </div>
 
-                    <div className="rounded-2xl bg-[#FCFBF8] dark:bg-[#080F0B] border border-[#DFE5DF] dark:border-[#1F3428] p-4">
-                      <div className="text-[12px] text-[#5D665D] dark:text-[#93A89B]">
+                    <div className="rounded-2xl bg-secondary border border-border p-4">
+                      <div className="text-[12px] text-muted-foreground">
                         Assessments Passed
                       </div>
-                      <div className="mt-1 text-[20px] font-display font-extrabold text-[#111C16] dark:text-[#F2F6F3]">
+                      <div className="mt-1 text-[20px] font-display font-extrabold text-foreground">
                         {candidate.progress.assessmentsPassed}
                       </div>
                     </div>
 
-                    <div className="rounded-2xl bg-[#FCFBF8] dark:bg-[#080F0B] border border-[#DFE5DF] dark:border-[#1F3428] p-4">
-                      <div className="text-[12px] text-[#5D665D] dark:text-[#93A89B]">
+                    <div className="rounded-2xl bg-secondary border border-border p-4">
+                      <div className="text-[12px] text-muted-foreground">
                         Average Score
                       </div>
-                      <div className="mt-1 text-[20px] font-display font-extrabold text-[#036D3D] dark:text-[#4ADE80]">
+                      <div className="mt-1 text-[20px] font-display font-extrabold text-[#036D3D] dark:text-[#34D399]">
                         {candidate.progress.averageScore}%
                       </div>
                     </div>
 
-                    <div className="rounded-2xl bg-[#FCFBF8] dark:bg-[#080F0B] border border-[#DFE5DF] dark:border-[#1F3428] p-4">
-                      <div className="text-[12px] text-[#5D665D] dark:text-[#93A89B]">
+                    <div className="rounded-2xl bg-secondary border border-border p-4">
+                      <div className="text-[12px] text-muted-foreground">
                         Study Time
                       </div>
-                      <div className="mt-1 text-[20px] font-display font-extrabold text-[#111C16] dark:text-[#F2F6F3]">
+                      <div className="mt-1 text-[20px] font-display font-extrabold text-foreground">
                         {formatStudyDuration(candidate.progress.totalStudyMinutes)}
                       </div>
                     </div>
@@ -267,13 +267,13 @@ export default function VerifyCandidateDetailPage() {
                 </div>
 
                 {/* Metadata Footer */}
-                <div className="pt-4 border-t border-[#DFE5DF] dark:border-[#1F3428] flex flex-wrap items-center justify-between gap-2 text-[12px] text-[#5D665D] dark:text-[#93A89B]">
+                <div className="pt-4 border-t border-border flex flex-wrap items-center justify-between gap-2 text-[12px] text-muted-foreground">
                   <span className="inline-flex items-center gap-1.5">
                     <HugeiconsIcon
                       icon={ShieldCheckIcon}
                       size={14}
                       strokeWidth={2}
-                      className="text-[#036D3D] dark:text-[#4ADE80]"
+                      className="text-[#036D3D] dark:text-[#34D399]"
                     />
                     <span>
                       Member since{' '}
@@ -285,7 +285,7 @@ export default function VerifyCandidateDetailPage() {
                   </span>
                   <Link
                     href="/verify"
-                    className="font-semibold text-[#036D3D] dark:text-[#4ADE80] hover:underline"
+                    className="font-semibold text-[#036D3D] dark:text-[#34D399] hover:underline"
                   >
                     Verify another ID
                   </Link>

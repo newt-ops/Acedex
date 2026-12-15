@@ -25,17 +25,17 @@ export function AdminStatsHeader({ submissions }: AdminStatsHeaderProps) {
       {/* Card 1: Total Submissions */}
       <div className="admin-surface kpi-card p-5 sm:p-6 flex items-center justify-between gap-4">
         <div>
-          <div className="text-[11px] font-bold tracking-[0.06em] uppercase text-slate-400">
+          <div className="text-[11px] font-bold tracking-[0.06em] uppercase text-muted-foreground">
             Total Submissions
           </div>
           <div className="mt-2 flex items-baseline gap-2">
-            <span className="font-display text-[28px] font-extrabold tabular-nums text-slate-900 leading-none">
+            <span className="font-display text-[28px] font-extrabold tabular-nums text-foreground leading-none">
               {total}
             </span>
-            <span className="text-[12.5px] font-medium text-slate-400">units</span>
+            <span className="text-[12.5px] font-medium text-muted-foreground">units</span>
           </div>
         </div>
-        <div className="w-11 h-11 rounded-[14px] bg-[#E5F0E7] border border-[#036D3D]/20 flex items-center justify-center text-[#036D3D] dark:text-[#4ADE80] shrink-0">
+        <div className="w-11 h-11 rounded-[14px] bg-secondary border border-border flex items-center justify-center text-[#036D3D] dark:text-[#34D399] shrink-0">
           <HugeiconsIcon icon={LayersIcon} size={20} strokeWidth={1.8} />
         </div>
       </div>
@@ -79,17 +79,17 @@ export function AdminStatsHeader({ submissions }: AdminStatsHeaderProps) {
       {/* Card 4: Total Questions Ingested */}
       <div className="admin-surface kpi-card p-5 sm:p-6 flex items-center justify-between gap-4">
         <div>
-          <div className="text-[11px] font-bold tracking-[0.06em] uppercase text-[#036D3D] dark:text-[#4ADE80]">
+          <div className="text-[11px] font-bold tracking-[0.06em] uppercase text-[#036D3D] dark:text-[#34D399]">
             Total Ingested
           </div>
           <div className="mt-2 flex items-baseline gap-2">
-            <span className="font-display text-[28px] font-extrabold tabular-nums text-slate-900 leading-none">
+            <span className="font-display text-[28px] font-extrabold tabular-nums text-foreground leading-none">
               {totalQuestions}
             </span>
-            <span className="text-[12.5px] font-medium text-slate-400">questions</span>
+            <span className="text-[12.5px] font-medium text-muted-foreground">questions</span>
           </div>
         </div>
-        <div className="w-11 h-11 rounded-[14px] bg-[#E5F0E7] border border-[#036D3D]/20 flex items-center justify-center text-[#036D3D] dark:text-[#4ADE80] shrink-0">
+        <div className="w-11 h-11 rounded-[14px] bg-secondary border border-border flex items-center justify-center text-[#036D3D] dark:text-[#34D399] shrink-0">
           <HugeiconsIcon icon={TrendingUpIcon} size={20} strokeWidth={1.8} />
         </div>
       </div>

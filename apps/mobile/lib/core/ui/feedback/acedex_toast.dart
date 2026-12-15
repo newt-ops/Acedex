@@ -148,7 +148,7 @@ class _AcedexToastWidgetState extends State<_AcedexToastWidget>
 
     switch (widget.type) {
       case AcedexToastType.success:
-        iconColor = isDark ? const Color(0xFF4ADE80) : const Color(0xFF16A34A);
+        iconColor = isDark ? AppColors.darkSuccess : AppColors.success;
         iconData = HugeIcons.strokeRoundedCheckmarkCircle02;
         break;
       case AcedexToastType.warning:
@@ -195,7 +195,7 @@ class _AcedexToastWidgetState extends State<_AcedexToastWidget>
                           vertical: 12.0,
                         ),
                         decoration: BoxDecoration(
-                          color: isDark ? AppColors.darkSurface : AppColors.lightRaised,
+                          color: AppColors.cardBackground(context),
                           borderRadius: BorderRadius.circular(22.0),
                           border: Border.all(
                             color: theme.colorScheme.outline,
