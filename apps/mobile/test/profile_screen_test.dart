@@ -287,4 +287,22 @@ void main() {
     expect(find.text('Candidate photo updated'), findsOneWidget);
     await tester.pump(const Duration(milliseconds: 2300));
   });
+
+  testWidgets('about & credits row opens sheet with all team contributors', (tester) async {
+    await pumpProfileScreen(tester);
+
+    await tester.tap(find.text('About & Credits'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Team & Contributors'), findsOneWidget);
+    expect(find.text('Aymen M.'), findsOneWidget);
+    expect(find.text('Dagim S.'), findsOneWidget);
+    expect(find.text('Nebiyu E.'), findsOneWidget);
+    expect(find.text('Abel A.'), findsOneWidget);
+
+    await tester.tap(find.bySemanticsLabel('Close'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Team & Contributors'), findsNothing);
+  });
 }

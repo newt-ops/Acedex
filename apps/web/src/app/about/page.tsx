@@ -33,6 +33,46 @@ const VALUES = [
   },
 ];
 
+interface TeamMember {
+  initials: string;
+  name: string;
+  role: string;
+  contribution: string;
+  isFounder?: boolean;
+}
+
+const TEAM_MEMBERS: TeamMember[] = [
+  {
+    initials: 'AM',
+    name: 'Aymen M.',
+    role: 'Founder, CEO & Lead Developer',
+    contribution:
+      'Platform architecture across mobile, backend API, and web, alongside Economics, Biology, History, and Mathematics content.',
+    isFounder: true,
+  },
+  {
+    initials: 'DS',
+    name: 'Dagim S.',
+    role: 'Curriculum & Content Contributor',
+    contribution:
+      'Authored Physics and English quick notes, unit summaries, and EUEE practice question banks.',
+  },
+  {
+    initials: 'NE',
+    name: 'Nebiyu E.',
+    role: 'Curriculum Contributor',
+    contribution:
+      'Authored Chemistry unit notes, core equations, and assessment question sets.',
+  },
+  {
+    initials: 'AA',
+    name: 'Abel A.',
+    role: 'Curriculum Contributor',
+    contribution:
+      'Authored Geography unit summaries, key concepts, and EUEE practice questions.',
+  },
+];
+
 export default function AboutPage() {
   return (
     <div className="min-h-screen flex flex-col">
@@ -66,6 +106,47 @@ export default function AboutPage() {
                 <p className="text-[14px] leading-relaxed text-[#5D665D] dark:text-[#93A89B]">
                   {item.body}
                 </p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pb-14">
+          <div className="mb-6">
+            <h2 className="font-display text-[24px] sm:text-[28px] font-extrabold tracking-[-0.025em] text-[#111C16] dark:text-[#F2F6F3]">
+              Team &amp; Contributors
+            </h2>
+            <p className="mt-1.5 text-[14.5px] text-[#5D665D] dark:text-[#93A89B]">
+              Engineered in Tepi, Ethiopia in collaboration with dedicated subject contributors.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {TEAM_MEMBERS.map((member) => (
+              <div
+                key={member.name}
+                className="rounded-[20px] bg-white dark:bg-[#0F1A14] border border-[#DFE5DF] dark:border-[#1F3428] p-5 flex items-start gap-4"
+              >
+                <div
+                  className={`w-11 h-11 rounded-full shrink-0 flex items-center justify-center font-display text-[14px] font-extrabold border ${
+                    member.isFounder
+                      ? 'bg-[#E5F0E7] dark:bg-[#123121] border-[#036D3D]/25 dark:border-[#4ADE80]/25 text-[#036D3D] dark:text-[#4ADE80]'
+                      : 'bg-[#EEF1EC] dark:bg-[#16261E] border-[#DFE5DF] dark:border-[#1F3428] text-[#111C16] dark:text-[#F2F6F3]'
+                  }`}
+                >
+                  {member.initials}
+                </div>
+                <div className="min-w-0">
+                  <h3 className="text-[15.5px] font-bold text-[#111C16] dark:text-[#F2F6F3]">
+                    {member.name}
+                  </h3>
+                  <p className="text-[12.5px] font-semibold text-[#036D3D] dark:text-[#4ADE80]">
+                    {member.role}
+                  </p>
+                  <p className="mt-1.5 text-[13.5px] leading-relaxed text-[#5D665D] dark:text-[#93A89B]">
+                    {member.contribution}
+                  </p>
+                </div>
               </div>
             ))}
           </div>

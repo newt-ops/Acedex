@@ -7,6 +7,7 @@ import '../../../core/storage/auth_storage.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/ui/ui.dart';
 import '../models/profile_models.dart';
+import '../widgets/about_credits_sheet.dart';
 import '../widgets/candidate_avatar_picker_sheet.dart';
 import '../widgets/candidate_pass_card.dart';
 import '../widgets/credential_export_sheet.dart';
@@ -385,10 +386,45 @@ class _ProfileScreenState extends State<ProfileScreen>
                 ),
               ),
 
-              const SizedBox(height: 20),
+              const SizedBox(height: 12),
 
               // ==============================================================
-              // 7. SIGN OUT BUTTON
+              // 7. ABOUT & CREDITS
+              // ==============================================================
+              AcedexBounceable(
+                onTap: () => AboutCreditsSheet.show(context),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  decoration: BoxDecoration(
+                    color: surfaceColor,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: lineColor),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'About & Credits',
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w700,
+                          color: theme.colorScheme.onSurface,
+                        ),
+                      ),
+                      HugeIcon(
+                        icon: HugeIcons.strokeRoundedArrowRight01,
+                        color: subtextColor,
+                        size: 16,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 18),
+
+              // ==============================================================
+              // 8. SIGN OUT BUTTON
               // ==============================================================
               AcedexButton(
                 label: 'Sign Out',
