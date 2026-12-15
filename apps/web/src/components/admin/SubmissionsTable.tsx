@@ -104,9 +104,9 @@ export function SubmissionsTable({
     <section className="admin-surface overflow-hidden">
       {/* Contextual Bulk Action Bar */}
       {selectedIds.size > 0 && (
-        <div className="px-6 py-3 bg-purple-50/95 border-b border-purple-200/80 flex flex-wrap items-center justify-between gap-3 animate-in fade-in duration-150">
-          <div className="flex items-center gap-2.5 text-[13px] font-semibold text-[#7E22CE]">
-            <span className="px-2.5 py-0.5 rounded-full bg-[#7E22CE] text-white text-[11.5px] font-bold tabular-nums">
+        <div className="px-6 py-3 bg-[#E5F0E7] dark:bg-[#123121] border-b border-[#036D3D]/20 flex flex-wrap items-center justify-between gap-3 animate-in fade-in duration-150">
+          <div className="flex items-center gap-2.5 text-[13px] font-semibold text-[#036D3D] dark:text-[#4ADE80]">
+            <span className="px-2.5 py-0.5 rounded-full bg-[#036D3D] dark:bg-[#0A874E] text-white text-[11.5px] font-bold tabular-nums">
               {selectedIds.size}
             </span>
             <span>items selected in current view</span>
@@ -143,7 +143,7 @@ export function SubmissionsTable({
       {/* Responsive Wide Table Wrapper */}
       <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse min-w-[960px]">
-          <thead className="bg-[#FBFBFD] border-b border-slate-200/75">
+          <thead className="bg-[#FCFBF8] dark:bg-[#0F1A14] border-b border-slate-200/75">
             <tr className="text-[11px] font-bold uppercase tracking-[0.06em] text-slate-400">
               <th className="py-3.5 pl-6 pr-3 w-10">
                 <input
@@ -151,7 +151,7 @@ export function SubmissionsTable({
                   checked={isAllSelected}
                   onChange={(e) => toggleSelectAll(e.target.checked)}
                   aria-label="Select all submissions"
-                  className="w-4 h-4 rounded border-slate-300 text-[#7E22CE] focus:ring-[#7E22CE] cursor-pointer"
+                  className="w-4 h-4 rounded border-slate-300 text-[#036D3D] dark:text-[#4ADE80] focus:ring-[#036D3D] cursor-pointer"
                 />
               </th>
               <th className="py-3.5 px-4">Unit Code</th>
@@ -174,8 +174,8 @@ export function SubmissionsTable({
                 <tr
                   key={sub._id}
                   style={{ animationDelay: `${delay}s` }}
-                  className={`queue-row hover:bg-purple-50/30 transition-colors ${
-                    isChecked ? 'bg-purple-50/45' : ''
+                  className={`queue-row hover:bg-[#E5F0E7]/45 transition-colors ${
+                    isChecked ? 'bg-[#E5F0E7]/60' : ''
                   }`}
                 >
                   {/* Checkbox */}
@@ -185,12 +185,12 @@ export function SubmissionsTable({
                       checked={isChecked}
                       onChange={() => toggleSelectRow(sub._id)}
                       aria-label={`Select ${sub.unitCode}`}
-                      className="w-4 h-4 rounded border-slate-300 text-[#7E22CE] focus:ring-[#7E22CE] cursor-pointer"
+                      className="w-4 h-4 rounded border-slate-300 text-[#036D3D] dark:text-[#4ADE80] focus:ring-[#036D3D] cursor-pointer"
                     />
                   </td>
 
                   {/* Unit Code */}
-                  <td className="py-4 px-4 font-mono text-[12.5px] font-bold text-[#7E22CE] whitespace-nowrap">
+                  <td className="py-4 px-4 font-mono text-[12.5px] font-bold text-[#036D3D] dark:text-[#4ADE80] whitespace-nowrap">
                     {sub.unitCode}
                   </td>
 
@@ -297,7 +297,7 @@ export function SubmissionsTable({
             <button
               type="button"
               onClick={onResetFilters}
-              className="mt-4 px-4 py-2 rounded-[12px] bg-purple-50 hover:bg-purple-100 text-[#7E22CE] text-[12.5px] font-semibold transition-colors cursor-pointer"
+              className="mt-4 px-4 py-2 rounded-[12px] bg-[#E5F0E7] hover:bg-[#D7E8DA] text-[#036D3D] dark:text-[#4ADE80] text-[12.5px] font-semibold transition-colors cursor-pointer"
             >
               Reset All Filters
             </button>
@@ -306,7 +306,7 @@ export function SubmissionsTable({
       )}
 
       {/* Table Footer Summary */}
-      <div className="px-6 py-3.5 bg-[#FBFBFD] border-t border-slate-200/70 flex flex-wrap items-center justify-between gap-3 text-[12.5px] text-slate-500">
+      <div className="px-6 py-3.5 bg-[#FCFBF8] dark:bg-[#0F1A14] border-t border-slate-200/70 flex flex-wrap items-center justify-between gap-3 text-[12.5px] text-slate-500">
         <div className="font-medium tabular-nums">
           Showing {submissions.length} canonical submissions
         </div>

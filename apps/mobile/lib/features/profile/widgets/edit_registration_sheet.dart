@@ -61,7 +61,9 @@ class _EditRegistrationSheetState extends State<EditRegistrationSheet> {
   void initState() {
     super.initState();
     _nameCtrl = TextEditingController(text: widget.record.name);
-    _phoneCtrl = TextEditingController(text: widget.record.phone);
+    _phoneCtrl = TextEditingController(
+      text: EthiopianPhoneInputFormatter.formatInternational(widget.record.phone),
+    );
     _gender = widget.record.gender;
     _grade = widget.record.grade;
     _stream = widget.record.stream;
@@ -77,7 +79,10 @@ class _EditRegistrationSheetState extends State<EditRegistrationSheet> {
   Future<void> _handleSave() async {
     if (_isSaving) return;
     final cleanName = _nameCtrl.text.trim().isEmpty ? 'Aymen Mubarek' : _nameCtrl.text.trim();
-    final cleanPhone = _phoneCtrl.text.trim().isEmpty ? '+251 913 951 112' : _phoneCtrl.text.trim();
+    final rawPhone = _phoneCtrl.text.trim();
+    final cleanPhone = rawPhone.isEmpty
+        ? '+251 913 951 112'
+        : EthiopianPhoneInputFormatter.formatInternational(rawPhone);
 
     setState(() => _isSaving = true);
     await Future.delayed(const Duration(milliseconds: 680));
@@ -141,28 +146,14 @@ class _EditRegistrationSheetState extends State<EditRegistrationSheet> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'CANDIDATE RECORD',
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 0.8,
-                              color: accentColor,
-                            ),
-                          ),
-                          Text(
-                            'Edit Registration Details',
-                            style: TextStyle(
-                              fontSize: 17,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: -0.3,
-                              color: theme.colorScheme.onSurface,
-                            ),
-                          ),
-                        ],
+                      Text(
+                        'Edit Details',
+                        style: TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.3,
+                          color: theme.colorScheme.onSurface,
+                        ),
                       ),
                       AcedexBounceable(
                         onTap: () => Navigator.of(context).pop(),
@@ -198,11 +189,10 @@ class _EditRegistrationSheetState extends State<EditRegistrationSheet> {
                   children: [
                     // Full Name Input
                     Text(
-                      'FULL NAME',
+                      'Full Name',
                       style: TextStyle(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.7,
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
                         color: subtextColor,
                       ),
                     ),
@@ -238,11 +228,10 @@ class _EditRegistrationSheetState extends State<EditRegistrationSheet> {
 
                     // Phone Number Input
                     Text(
-                      'PHONE NUMBER (+251)',
+                      'Phone (+251)',
                       style: TextStyle(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.7,
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
                         color: subtextColor,
                       ),
                     ),
@@ -279,11 +268,10 @@ class _EditRegistrationSheetState extends State<EditRegistrationSheet> {
 
                     // Gender Selector
                     Text(
-                      'GENDER',
+                      'Gender',
                       style: TextStyle(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.7,
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
                         color: subtextColor,
                       ),
                     ),
@@ -327,11 +315,10 @@ class _EditRegistrationSheetState extends State<EditRegistrationSheet> {
 
                     // Grade Level Selector
                     Text(
-                      'GRADE LEVEL',
+                      'Grade',
                       style: TextStyle(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.7,
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
                         color: subtextColor,
                       ),
                     ),
@@ -375,11 +362,10 @@ class _EditRegistrationSheetState extends State<EditRegistrationSheet> {
 
                     // Curriculum Stream Selector
                     Text(
-                      'CURRICULUM STREAM',
+                      'Stream',
                       style: TextStyle(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.7,
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
                         color: subtextColor,
                       ),
                     ),
@@ -429,13 +415,6 @@ class _EditRegistrationSheetState extends State<EditRegistrationSheet> {
                         decoration: BoxDecoration(
                           color: accentColor,
                           borderRadius: BorderRadius.circular(999),
-                          boxShadow: [
-                            BoxShadow(
-                              color: accentColor.withValues(alpha: 0.38),
-                              blurRadius: 14,
-                              offset: const Offset(0, 4),
-                            ),
-                          ],
                         ),
                         alignment: Alignment.center,
                         child: _isSaving

@@ -110,7 +110,7 @@ export function NoteReviewDrawer({
         <div className="px-6 sm:px-7 py-5 border-b border-slate-100 flex items-start justify-between gap-4 shrink-0 bg-white">
           <div>
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-purple-50 border border-purple-200/75 flex items-center justify-center text-[#7E22CE]">
+              <div className="w-8 h-8 rounded-xl bg-[#E5F0E7] border border-[#036D3D]/20 flex items-center justify-center text-[#036D3D] dark:text-[#4ADE80]">
                 <HugeiconsIcon icon={BookOpen01Icon} size={18} strokeWidth={2} />
               </div>
               <h2 className="font-display text-[18px] sm:text-[20px] font-extrabold tracking-[-0.02em] text-slate-900">
@@ -133,9 +133,9 @@ export function NoteReviewDrawer({
         </div>
 
         {/* Scrollable Content Body */}
-        <div className="px-6 sm:px-7 py-5 overflow-y-auto space-y-5 flex-1 bg-[#F8F9FB]/50">
+        <div className="px-6 sm:px-7 py-5 overflow-y-auto space-y-5 flex-1 bg-[#FCFBF8] dark:bg-[#080F0B]/50">
           {/* Contributor Metadata Strip */}
-          <div className="rounded-[15px] bg-[#FBFBFD] border border-slate-200/80 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-[12.5px]">
+          <div className="rounded-[15px] bg-[#FCFBF8] dark:bg-[#0F1A14] border border-slate-200/80 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-[12.5px]">
             <div className="flex flex-wrap items-center gap-4 text-slate-500">
               <span className="inline-flex items-center gap-1.5">
                 <HugeiconsIcon icon={UserIcon} size={14} className="text-slate-400" strokeWidth={2} />
@@ -212,7 +212,7 @@ export function NoteReviewDrawer({
           {/* Loading or Content Display */}
           {loading ? (
             <div className="py-20 flex flex-col items-center justify-center text-slate-400 gap-2">
-              <HugeiconsIcon icon={Loading01Icon} size={32} className="animate-spin text-[#7E22CE]" strokeWidth={2} />
+              <HugeiconsIcon icon={Loading01Icon} size={32} className="animate-spin text-[#036D3D] dark:text-[#4ADE80]" strokeWidth={2} />
               <span className="text-xs font-medium">Loading revision note...</span>
             </div>
           ) : detail?.note ? (
@@ -231,7 +231,7 @@ export function NoteReviewDrawer({
         </div>
 
         {/* Modal Footer */}
-        <div className="px-6 sm:px-7 py-4 bg-[#FBFBFD] border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <div className="px-6 sm:px-7 py-4 bg-[#FCFBF8] dark:bg-[#0F1A14] border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 shrink-0">
           <button
             type="button"
             onClick={() => setShowRawJson(!showRawJson)}

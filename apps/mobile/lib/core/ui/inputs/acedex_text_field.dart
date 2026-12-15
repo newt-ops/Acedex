@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:hugeicons/hugeicons.dart';
 import '../../theme/app_colors.dart';
 
@@ -21,6 +22,7 @@ class AcedexTextField extends StatefulWidget {
   final bool enabled;
   final bool autofocus;
   final double borderRadius;
+  final List<TextInputFormatter>? inputFormatters;
 
   const AcedexTextField({
     super.key,
@@ -37,6 +39,7 @@ class AcedexTextField extends StatefulWidget {
     this.enabled = true,
     this.autofocus = false,
     this.borderRadius = 20.0,
+    this.inputFormatters,
   });
 
   @override
@@ -107,6 +110,7 @@ class _AcedexTextFieldState extends State<AcedexTextField> {
           obscureText: _obscureText,
           keyboardType: widget.keyboardType,
           textInputAction: widget.textInputAction,
+          inputFormatters: widget.inputFormatters,
           enabled: widget.enabled,
           autofocus: widget.autofocus,
           onChanged: widget.onChanged,

@@ -174,7 +174,7 @@ Output Requirements:
       maxWidth="2xl"
       title={
         <div className="flex items-center gap-2.5">
-          <div className="w-7 h-7 rounded-lg bg-purple-50 border border-purple-200/70 flex items-center justify-center text-[#7E22CE] shrink-0">
+          <div className="w-7 h-7 rounded-lg bg-[#E5F0E7] border border-[#036D3D]/20 flex items-center justify-center text-[#036D3D] dark:text-[#4ADE80] shrink-0">
             <HugeiconsIcon icon={FileCodeIcon} size={16} strokeWidth={2} />
           </div>
           <span className="font-display text-[18px] sm:text-[19px] font-extrabold tracking-[-0.02em] text-slate-900 truncate">
@@ -185,7 +185,7 @@ Output Requirements:
       description={
         <span className="text-[12.5px] sm:text-[13px] text-slate-500">
           Target:{' '}
-          <span className="font-mono font-bold text-[#7E22CE]">{unit.unitCode}</span>
+          <span className="font-mono font-bold text-[#036D3D] dark:text-[#4ADE80]">{unit.unitCode}</span>
           <span className="text-slate-600"> — Unit {unit.unitNumber}: {unit.unitTitle}</span>
         </span>
       }
@@ -205,9 +205,9 @@ Output Requirements:
               type="button"
               onClick={handleTestAutoFix}
               disabled={!rawText.trim() || sanitizing || submitting || submitSuccess}
-              className="inline-flex items-center justify-center gap-1.5 sm:gap-2 min-h-[44px] sm:min-h-0 px-3.5 sm:px-4 py-2.5 rounded-[13px] bg-white hover:bg-purple-50/60 border border-slate-200/90 hover:border-purple-300 text-[12.5px] sm:text-[13px] font-semibold text-slate-700 hover:text-[#7E22CE] shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-all duration-200 active:scale-95 disabled:opacity-50 cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 sm:gap-2 min-h-[44px] sm:min-h-0 px-3.5 sm:px-4 py-2.5 rounded-[13px] bg-white hover:bg-[#E5F0E7]/70 border border-slate-200/90 hover:border-[#036D3D]/45 text-[12.5px] sm:text-[13px] font-semibold text-slate-700 hover:text-[#036D3D] dark:text-[#4ADE80] shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-all duration-200 active:scale-95 disabled:opacity-50 cursor-pointer"
             >
-              <HugeiconsIcon icon={SparklesIcon} size={15} className="text-[#7E22CE] shrink-0" strokeWidth={1.5} />
+              <HugeiconsIcon icon={SparklesIcon} size={15} className="text-[#036D3D] dark:text-[#4ADE80] shrink-0" strokeWidth={1.5} />
               <span>{sanitizing ? 'Fixing...' : 'Test Auto-Fix'}</span>
             </button>
 
@@ -241,9 +241,9 @@ Output Requirements:
     >
       <div className="space-y-4">
         {/* Textbook Assistant Prompt Banner Card */}
-        <div className="rounded-[18px] bg-[#F8FAFC] border border-slate-200/80 p-4 sm:px-5 sm:py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 transition-colors hover:border-purple-200/80">
+        <div className="rounded-[18px] bg-[#F8FAFC] border border-slate-200/80 p-4 sm:px-5 sm:py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 transition-colors hover:border-[#036D3D]/20">
           <div className="flex items-start sm:items-center gap-3">
-            <div className="text-[#7E22CE] shrink-0 mt-0.5 sm:mt-0">
+            <div className="text-[#036D3D] dark:text-[#4ADE80] shrink-0 mt-0.5 sm:mt-0">
               <HugeiconsIcon icon={SparklesIcon} size={20} strokeWidth={1.8} />
             </div>
             <div>
@@ -262,7 +262,7 @@ Output Requirements:
             className={`w-full sm:w-auto justify-center shrink-0 inline-flex items-center gap-2 min-h-[40px] sm:min-h-0 px-4 py-2 rounded-full border text-[12.5px] font-semibold shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-all duration-200 active:scale-95 cursor-pointer ${
               promptCopied
                 ? 'bg-emerald-50 border-emerald-300 text-emerald-700'
-                : 'bg-white hover:bg-purple-50/70 border-slate-200/90 hover:border-purple-300 text-[#7E22CE]'
+                : 'bg-white hover:bg-[#E5F0E7]/80 dark:bg-[#123121] border-slate-200/90 hover:border-[#036D3D]/45 text-[#036D3D] dark:text-[#4ADE80]'
             }`}
           >
             <HugeiconsIcon
@@ -276,7 +276,7 @@ Output Requirements:
         </div>
 
         {/* Direct Copy-Paste Callout Box */}
-        <div className="rounded-[16px] bg-[#FBFBFD] border border-slate-200/80 p-3.5 sm:p-4 flex items-start gap-3">
+        <div className="rounded-[16px] bg-[#FCFBF8] dark:bg-[#0F1A14] border border-slate-200/80 p-3.5 sm:p-4 flex items-start gap-3">
           <div className="mt-0.5 text-amber-500 shrink-0">
             <HugeiconsIcon icon={Idea01Icon} size={18} strokeWidth={1.8} />
           </div>
@@ -296,7 +296,7 @@ Output Requirements:
         </div>
 
         {/* Monospace JSON Code Editor */}
-        <div className="relative rounded-[16px] border border-slate-200/90 focus-within:border-[#7E22CE] focus-within:ring-4 focus-within:ring-purple-600/10 bg-white transition-all duration-200 overflow-hidden">
+        <div className="relative rounded-[16px] border border-slate-200/90 focus-within:border-[#036D3D] dark:focus-within:border-[#4ADE80] focus-within:ring-4 focus-within:ring-[#036D3D]/10 bg-white transition-all duration-200 overflow-hidden">
           <textarea
             id="unitQuestionJson"
             value={rawText}

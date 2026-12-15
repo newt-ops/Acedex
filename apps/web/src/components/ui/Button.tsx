@@ -34,13 +34,13 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 
     const variants = {
       primary:
-        'bg-acedex-primary hover:bg-acedex-primary-hover text-primary-foreground shadow-sm shadow-teal-500/20',
+        'bg-acedex-primary hover:bg-acedex-primary-hover text-primary-foreground',
       secondary:
         'bg-acedex-card hover:bg-acedex-card-hover text-acedex-text border border-acedex-border',
       success:
-        'bg-acedex-success hover:bg-emerald-600 text-white shadow-sm shadow-emerald-500/20',
+        'bg-acedex-success hover:bg-emerald-600 text-white',
       danger:
-        'bg-acedex-danger hover:bg-red-600 text-white shadow-sm shadow-red-500/20',
+        'bg-acedex-danger hover:bg-red-600 text-white',
       outline:
         'border border-acedex-border text-acedex-text hover:bg-acedex-card hover:border-acedex-primary',
       ghost:

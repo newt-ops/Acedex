@@ -86,21 +86,21 @@ class _StudyAnalyticsChartCardState extends State<StudyAnalyticsChartCard> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Study & Accuracy Trend',
+                      'Activity Trend',
                       style: TextStyle(
-                        fontSize: 14.5,
+                        fontSize: 15,
                         fontWeight: FontWeight.w800,
-                        letterSpacing: -0.2,
+                        letterSpacing: -0.25,
                         color: theme.colorScheme.onSurface,
                       ),
                     ),
                     const SizedBox(height: 1),
                     Text(
                       _metric == ChartMetricType.hours
-                          ? 'Dashed line: $goalLabel daily target'
-                          : 'Dashed line: 80% EUEE accuracy goal',
+                          ? 'Target: $goalLabel/day'
+                          : 'Target: 80%',
                       style: TextStyle(
-                        fontSize: 10.5,
+                        fontSize: 11,
                         fontWeight: FontWeight.w600,
                         color: subtextColor,
                       ),
@@ -109,32 +109,32 @@ class _StudyAnalyticsChartCardState extends State<StudyAnalyticsChartCard> {
                 ),
               ),
 
-              // 2-Tab Segmented Control
+              // Compact 2-Tab Segmented Control
               Container(
                 height: 32,
                 padding: const EdgeInsets.all(2.5),
                 decoration: BoxDecoration(
                   color: cardBg,
-                  borderRadius: BorderRadius.circular(11),
+                  borderRadius: BorderRadius.circular(10),
                   border: Border.all(color: lineColor),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     _ChartMetricTab(
-                      label: 'Study Hours',
+                      label: 'Hours',
                       isSelected: _metric == ChartMetricType.hours,
-                      accentColor: accentColor,
-                      accentSoftColor: accentSoftColor,
+                      activeBg: surfaceColor,
+                      lineColor: lineColor,
                       subtextColor: subtextColor,
                       onTap: () =>
                           setState(() => _metric = ChartMetricType.hours),
                     ),
                     _ChartMetricTab(
-                      label: 'Quiz Accuracy',
+                      label: 'Accuracy',
                       isSelected: _metric == ChartMetricType.accuracy,
-                      accentColor: accentColor,
-                      accentSoftColor: accentSoftColor,
+                      activeBg: surfaceColor,
+                      lineColor: lineColor,
                       subtextColor: subtextColor,
                       onTap: () =>
                           setState(() => _metric = ChartMetricType.accuracy),
@@ -147,77 +147,28 @@ class _StudyAnalyticsChartCardState extends State<StudyAnalyticsChartCard> {
 
           const SizedBox(height: 12),
 
-          // Apple-Style Inline Floating Readout Pill
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: BoxDecoration(
-              color: cardBg,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: lineColor),
-            ),
+          // Open Inline Readout Strip (Zero extra nested box or dot)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 2),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 7,
-                      height: 7,
-                      decoration: BoxDecoration(
-                        color: accentColor,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      activePt.label,
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w800,
-                        color: theme.colorScheme.onSurface,
-                      ),
-                    ),
-                  ],
+                Text(
+                  activePt.label,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: theme.colorScheme.onSurface,
+                  ),
                 ),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      '${activePt.hours.toStringAsFixed(1)}h',
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w800,
-                        color: accentColor,
-                      ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 5),
-                      child: Text('•', style: TextStyle(color: lineColor)),
-                    ),
-                    Text(
-                      '${activePt.qs} Qs',
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w800,
-                        color: theme.colorScheme.onSurface,
-                      ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 5),
-                      child: Text('•', style: TextStyle(color: lineColor)),
-                    ),
-                    Text(
-                      '${activePt.acc}%',
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w800,
-                        color: isDark
-                            ? AppColors.darkSuccess
-                            : AppColors.success,
-                      ),
-                    ),
-                  ],
+                Text(
+                  '${activePt.hours.toStringAsFixed(1)}h · ${activePt.qs} Qs · ${activePt.acc}%',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                    color: subtextColor,
+                  ),
                 ),
               ],
             ),
@@ -262,7 +213,7 @@ class _StudyAnalyticsChartCardState extends State<StudyAnalyticsChartCard> {
 
           // Footer Totals Strip
           Container(
-            padding: const EdgeInsets.only(top: 8),
+            padding: const EdgeInsets.only(top: 10),
             decoration: BoxDecoration(
               border: Border(top: BorderSide(color: lineColor)),
             ),
@@ -272,11 +223,10 @@ class _StudyAnalyticsChartCardState extends State<StudyAnalyticsChartCard> {
                   child: Column(
                     children: [
                       Text(
-                        'TOTAL STUDY',
+                        'Total',
                         style: TextStyle(
-                          fontSize: 9.5,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 0.5,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
                           color: subtextColor,
                         ),
                       ),
@@ -284,8 +234,9 @@ class _StudyAnalyticsChartCardState extends State<StudyAnalyticsChartCard> {
                       Text(
                         widget.data.footerHours,
                         style: TextStyle(
-                          fontSize: 13,
+                          fontSize: 13.5,
                           fontWeight: FontWeight.w800,
+                          fontFeatures: const [FontFeature.tabularFigures()],
                           color: theme.colorScheme.onSurface,
                         ),
                       ),
@@ -297,11 +248,10 @@ class _StudyAnalyticsChartCardState extends State<StudyAnalyticsChartCard> {
                   child: Column(
                     children: [
                       Text(
-                        'AVG ACCURACY',
+                        'Accuracy',
                         style: TextStyle(
-                          fontSize: 9.5,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 0.5,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
                           color: subtextColor,
                         ),
                       ),
@@ -309,9 +259,10 @@ class _StudyAnalyticsChartCardState extends State<StudyAnalyticsChartCard> {
                       Text(
                         widget.data.footerAcc,
                         style: TextStyle(
-                          fontSize: 13,
+                          fontSize: 13.5,
                           fontWeight: FontWeight.w800,
-                          color: accentColor,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                          color: theme.colorScheme.onSurface,
                         ),
                       ),
                     ],
@@ -322,11 +273,10 @@ class _StudyAnalyticsChartCardState extends State<StudyAnalyticsChartCard> {
                   child: Column(
                     children: [
                       Text(
-                        'QUESTIONS',
+                        'Questions',
                         style: TextStyle(
-                          fontSize: 9.5,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 0.5,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
                           color: subtextColor,
                         ),
                       ),
@@ -334,8 +284,9 @@ class _StudyAnalyticsChartCardState extends State<StudyAnalyticsChartCard> {
                       Text(
                         widget.data.footerQs,
                         style: TextStyle(
-                          fontSize: 13,
+                          fontSize: 13.5,
                           fontWeight: FontWeight.w800,
+                          fontFeatures: const [FontFeature.tabularFigures()],
                           color: theme.colorScheme.onSurface,
                         ),
                       ),
@@ -354,39 +305,40 @@ class _StudyAnalyticsChartCardState extends State<StudyAnalyticsChartCard> {
 class _ChartMetricTab extends StatelessWidget {
   final String label;
   final bool isSelected;
-  final Color accentColor;
-  final Color accentSoftColor;
+  final Color activeBg;
+  final Color lineColor;
   final Color subtextColor;
   final VoidCallback onTap;
 
   const _ChartMetricTab({
     required this.label,
     required this.isSelected,
-    required this.accentColor,
-    required this.accentSoftColor,
+    required this.activeBg,
+    required this.lineColor,
     required this.subtextColor,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return AcedexBounceable(
       onTap: onTap,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
+        duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         decoration: BoxDecoration(
-          color: isSelected ? accentSoftColor : Colors.transparent,
-          borderRadius: BorderRadius.circular(8.5),
-          border: isSelected ? Border.all(color: accentColor, width: 1) : null,
+          color: isSelected ? activeBg : Colors.transparent,
+          borderRadius: BorderRadius.circular(8),
+          border: isSelected ? Border.all(color: lineColor, width: 1) : null,
         ),
         alignment: Alignment.center,
         child: Text(
           label,
           style: TextStyle(
-            fontSize: 10.5,
+            fontSize: 11,
             fontWeight: FontWeight.w700,
-            color: isSelected ? accentColor : subtextColor,
+            color: isSelected ? theme.colorScheme.onSurface : subtextColor,
           ),
         ),
       ),

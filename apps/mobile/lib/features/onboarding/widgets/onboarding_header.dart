@@ -94,7 +94,10 @@ class OnboardingHeader extends StatelessWidget {
                     const SizedBox(width: 12),
                   ],
                   // Flexible 3-Mode Theme Segmented Toggle
-                  const AcedexThemeToggle(compact: true),
+                  const AcedexThemeToggle(
+                    style: AcedexThemeToggleStyle.capsule,
+                    compact: true,
+                  ),
                 ],
               ),
             ],

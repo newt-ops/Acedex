@@ -207,15 +207,9 @@ class _ProfilePhotoModalState extends State<ProfilePhotoModal> {
           border: Border.all(color: lineColor),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: isDark ? 0.45 : 0.14),
-              blurRadius: 36,
-              offset: const Offset(0, 18),
-            ),
-            BoxShadow(
-              color: (isDark ? AppColors.darkPrimary : AppColors.emerald)
-                  .withValues(alpha: 0.14),
-              blurRadius: 20,
-              offset: const Offset(0, 6),
+              color: Colors.black.withValues(alpha: isDark ? 0.42 : 0.14),
+              blurRadius: 28,
+              offset: const Offset(0, 12),
             ),
           ],
         ),
@@ -309,16 +303,6 @@ class _ProfilePhotoModalState extends State<ProfilePhotoModal> {
                                       AppColors.emerald,
                                     ],
                             ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: (isDark
-                                        ? AppColors.darkPrimary
-                                        : AppColors.emerald)
-                                    .withValues(alpha: 0.34),
-                                blurRadius: 18,
-                                offset: const Offset(0, 6),
-                              ),
-                            ],
                           ),
                           padding: const EdgeInsets.all(3),
                           child: Container(
@@ -507,18 +491,6 @@ class _ProfilePhotoModalState extends State<ProfilePhotoModal> {
                             : lineColor,
                         width: isSelected ? 2.2 : 1.5,
                       ),
-                      boxShadow: isSelected
-                          ? [
-                              BoxShadow(
-                                color: (isDark
-                                        ? AppColors.darkPrimary
-                                        : AppColors.emerald)
-                                    .withValues(alpha: 0.28),
-                                blurRadius: 8,
-                                offset: const Offset(0, 2),
-                              ),
-                            ]
-                          : null,
                     ),
                     padding: const EdgeInsets.all(2.5),
                     child: ClipOval(
@@ -582,19 +554,6 @@ class _ProfilePhotoModalState extends State<ProfilePhotoModal> {
                                 ? AppColors.darkPrimary
                                 : AppColors.emerald),
                         borderRadius: BorderRadius.circular(999),
-                        boxShadow: [
-                          BoxShadow(
-                            color:
-                                (_isSaved
-                                        ? AppColors.success
-                                        : (isDark
-                                            ? AppColors.darkPrimary
-                                            : AppColors.emerald))
-                                    .withValues(alpha: 0.34),
-                            blurRadius: 14,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
                       ),
                       alignment: Alignment.center,
                       child: _isSaving

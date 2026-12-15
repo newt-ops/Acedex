@@ -228,15 +228,6 @@ class _StepPinKeypadState extends State<StepPinKeypad>
                                   : line,
                       width: (isCurrent || isFilled) ? 1.8 : 1.0,
                     ),
-                    boxShadow: isCurrent
-                        ? [
-                            BoxShadow(
-                              color: accent.withValues(alpha: isDark ? 0.25 : 0.14),
-                              blurRadius: 8,
-                              offset: const Offset(0, 2),
-                            ),
-                          ]
-                        : null,
                   ),
                   alignment: Alignment.center,
                   child: AnimatedScale(

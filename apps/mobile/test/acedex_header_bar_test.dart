@@ -89,11 +89,15 @@ void main() {
       await tester.tap(toggleFinder);
       await tester.pumpAndSettle();
 
-      // Verify Popover reveals 3 appearance features
-      expect(find.text('APPEARANCE'), findsOneWidget);
-      expect(find.text('System Default'), findsOneWidget);
-      expect(find.text('Light Mode'), findsOneWidget);
-      expect(find.text('Dark Mode'), findsOneWidget);
+      // Verify Popover reveals compact 3 appearance choices without subtitles or badges
+      expect(find.text('APPEARANCE'), findsNothing);
+      expect(find.text('SYSTEM'), findsNothing);
+      expect(find.text('Follow device settings'), findsNothing);
+      expect(find.text('Clean, bright interface'), findsNothing);
+      expect(find.text('Deep OLED night palette'), findsNothing);
+      expect(find.text('System'), findsOneWidget);
+      expect(find.text('Light'), findsOneWidget);
+      expect(find.text('Dark'), findsOneWidget);
 
       // Tap Light Mode option
       await tester.tap(find.byKey(const Key('theme_option_light')));

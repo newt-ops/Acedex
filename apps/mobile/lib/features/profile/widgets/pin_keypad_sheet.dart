@@ -101,28 +101,14 @@ class _PinKeypadSheetState extends State<PinKeypadSheet> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'ACCOUNT SECURITY',
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 0.8,
-                              color: accentColor,
-                            ),
-                          ),
-                          Text(
-                            'Set New 6-Digit PIN',
-                            style: TextStyle(
-                              fontSize: 17,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: -0.3,
-                              color: theme.colorScheme.onSurface,
-                            ),
-                          ),
-                        ],
+                      Text(
+                        'Set New PIN',
+                        style: TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.3,
+                          color: theme.colorScheme.onSurface,
+                        ),
                       ),
                       AcedexBounceable(
                         onTap: () => Navigator.of(context).pop(),
@@ -188,40 +174,18 @@ class _PinKeypadSheetState extends State<PinKeypadSheet> {
 
                   const SizedBox(height: 12),
 
-                  // Saving Indicator or Helper Note
-                  SizedBox(
-                    height: 24,
-                    child: _isSaving
-                        ? Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              AcedexDotsLoader(
-                                color: accentColor,
-                                dotSize: 4,
-                                gap: 3,
-                              ),
-                              const SizedBox(width: 8),
-                              Text(
-                                'Encrypting new PIN...',
-                                style: TextStyle(
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: accentColor,
-                                ),
-                              ),
-                            ],
-                          )
-                        : Text(
-                            'Enter a memorable 6-digit numeric passcode',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w500,
-                              color: subtextColor,
-                            ),
-                          ),
-                  ),
-
-                  const SizedBox(height: 12),
+                  // Saving Indicator
+                  if (_isSaving)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: AcedexDotsLoader(
+                        color: accentColor,
+                        dotSize: 4,
+                        gap: 3,
+                      ),
+                    )
+                  else
+                    const SizedBox(height: 12),
 
                   // Cupertino Numeric Keypad (3 columns)
                   GridView.builder(

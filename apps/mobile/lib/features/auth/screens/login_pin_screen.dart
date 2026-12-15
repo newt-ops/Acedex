@@ -7,7 +7,6 @@ import '../../../core/network/api_exception.dart';
 import '../../../core/storage/auth_storage.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/ui/animations/bounceable.dart';
-import '../../../core/ui/inputs/acedex_theme_toggle.dart';
 import '../../../core/ui/progress/acedex_dots_loader.dart';
 import '../../onboarding/widgets/numeric_keypad.dart';
 import '../services/auth_service.dart';
@@ -44,14 +43,15 @@ class _LoginPinScreenState extends State<LoginPinScreen>
   Timer? _peekTimer;
   bool _isLoading = false;
   bool _isScanningBiometric = false;
-  String? _errorMessage;
-  int _errorAttempts = 0;
+  bool _isVerified = false;
+  bool _hasPinError = false;
+  String? _biometricHint;
 
   late final AnimationController _shakeController;
   late final Animation<double> _shakeAnimation;
   late final AnimationController _verifyWaveController;
 
-  bool get _isBusy => _isLoading || _isScanningBiometric;
+  bool get _isBusy => _isLoading || _isScanningBiometric || _isVerified;
 
   @override
   void initState() {
@@ -83,7 +83,7 @@ class _LoginPinScreenState extends State<LoginPinScreen>
   }
 
   void _onDigit(String digit) {
-    if (_pin.length >= 6 || _isLoading) return;
+    if (_pin.length >= 6 || _isBusy) return;
 
     HapticFeedback.selectionClick();
     _peekTimer?.cancel();
@@ -92,7 +92,8 @@ class _LoginPinScreenState extends State<LoginPinScreen>
     setState(() {
       _pin += digit;
       _peekIndex = _pin.length < 6 ? insertedIdx : -1;
-      _errorMessage = null;
+      _hasPinError = false;
+      _biometricHint = null;
     });
 
     if (_pin.length == 6) {
@@ -108,7 +109,7 @@ class _LoginPinScreenState extends State<LoginPinScreen>
   }
 
   void _onDelete() {
-    if (_pin.isEmpty || _isLoading) return;
+    if (_pin.isEmpty || _isBusy) return;
 
     HapticFeedback.selectionClick();
     _peekTimer?.cancel();
@@ -116,18 +117,22 @@ class _LoginPinScreenState extends State<LoginPinScreen>
     setState(() {
       _peekIndex = -1;
       _pin = _pin.substring(0, _pin.length - 1);
-      _errorMessage = null;
+      _hasPinError = false;
+      _biometricHint = null;
     });
   }
 
   void _onClear() {
-    if (_isLoading || (_pin.isEmpty && _errorMessage == null)) return;
+    if (_isBusy || (_pin.isEmpty && !_hasPinError && _biometricHint == null)) {
+      return;
+    }
     HapticFeedback.lightImpact();
     _peekTimer?.cancel();
     setState(() {
       _pin = '';
       _peekIndex = -1;
-      _errorMessage = null;
+      _hasPinError = false;
+      _biometricHint = null;
     });
   }
 
@@ -135,8 +140,10 @@ class _LoginPinScreenState extends State<LoginPinScreen>
     _peekTimer?.cancel();
     setState(() {
       _isLoading = true;
+      _isVerified = false;
       _peekIndex = -1;
-      _errorMessage = null;
+      _hasPinError = false;
+      _biometricHint = null;
     });
     _verifyWaveController.repeat();
 
@@ -152,17 +159,23 @@ class _LoginPinScreenState extends State<LoginPinScreen>
 
       _verifyWaveController.stop();
       HapticFeedback.mediumImpact();
+      setState(() {
+        _isLoading = false;
+        _isVerified = true;
+      });
+      await Future<void>.delayed(const Duration(milliseconds: 260));
+      if (!mounted) return;
+
       Navigator.of(
         context,
       ).pushNamedAndRemoveUntil('/home', (route) => false, arguments: user);
-    } on ApiException catch (e) {
+    } on ApiException catch (_) {
       if (!mounted) return;
       _verifyWaveController.stop();
       HapticFeedback.heavyImpact();
       _shakeController.forward(from: 0.0);
       setState(() {
-        _errorAttempts += 1;
-        _errorMessage = e.message;
+        _hasPinError = true;
         _pin = '';
         _peekIndex = -1;
         _isLoading = false;
@@ -173,8 +186,7 @@ class _LoginPinScreenState extends State<LoginPinScreen>
       HapticFeedback.heavyImpact();
       _shakeController.forward(from: 0.0);
       setState(() {
-        _errorAttempts += 1;
-        _errorMessage = 'Unable to connect to Acedex. Please check connection.';
+        _hasPinError = true;
         _pin = '';
         _peekIndex = -1;
         _isLoading = false;
@@ -199,7 +211,7 @@ class _LoginPinScreenState extends State<LoginPinScreen>
   }
 
   Future<void> _handleBiometricUnlock() async {
-    if (_isLoading || _isScanningBiometric) return;
+    if (_isBusy) return;
     HapticFeedback.selectionClick();
     _peekTimer?.cancel();
 
@@ -210,7 +222,8 @@ class _LoginPinScreenState extends State<LoginPinScreen>
     if (savedPin == null || savedPin.length != 6) {
       HapticFeedback.heavyImpact();
       setState(() {
-        _errorMessage = 'Sign in once with your PIN to enable Touch ID';
+        _hasPinError = false;
+        _biometricHint = 'Sign in once with your PIN to enable Touch ID';
       });
       return;
     }
@@ -221,14 +234,16 @@ class _LoginPinScreenState extends State<LoginPinScreen>
     if (!available) {
       HapticFeedback.heavyImpact();
       setState(() {
-        _errorMessage = 'Biometric unlock is unavailable on this device';
+        _hasPinError = false;
+        _biometricHint = 'Biometric unlock is unavailable on this device';
       });
       return;
     }
 
     setState(() {
       _isScanningBiometric = true;
-      _errorMessage = null;
+      _hasPinError = false;
+      _biometricHint = null;
     });
     _verifyWaveController.repeat();
 
@@ -309,29 +324,14 @@ class _LoginPinScreenState extends State<LoginPinScreen>
                   Row(
                     children: [
                       Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'ACEDEX CANDIDATE ACCOUNT',
-                              style: TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 0.8,
-                                color: accentText,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              'Active Account',
-                              style: TextStyle(
-                                fontSize: 19,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: -0.3,
-                                color: theme.colorScheme.onSurface,
-                              ),
-                            ),
-                          ],
+                        child: Text(
+                          'Active Account',
+                          style: TextStyle(
+                            fontSize: 19,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.3,
+                            color: theme.colorScheme.onSurface,
+                          ),
                         ),
                       ),
                       AcedexBounceable(
@@ -383,34 +383,18 @@ class _LoginPinScreenState extends State<LoginPinScreen>
                         ),
                         const SizedBox(width: 12),
                         Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                formattedPhone,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w800,
-                                  fontFeatures: const [
-                                    FontFeature.tabularFigures(),
-                                  ],
-                                  color: theme.colorScheme.onSurface,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                'Currently selected candidate number',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w500,
-                                  color: subtext,
-                                ),
-                              ),
-                            ],
+                          child: Text(
+                            formattedPhone,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w800,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                              color: theme.colorScheme.onSurface,
+                            ),
                           ),
                         ),
                         Container(
@@ -506,27 +490,26 @@ class _LoginPinScreenState extends State<LoginPinScreen>
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
         backgroundColor: headerGradient.last,
-        body: Column(
-          children: [
-            // 1. Forest Emerald Top Header Zone
-            Container(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: headerGradient,
-                ),
-              ),
-              child: SafeArea(
+        body: Container(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: headerGradient,
+            ),
+          ),
+          child: Column(
+            children: [
+              // 1. Forest Emerald Top Header Zone (Single continuous gradient, no seam)
+              SafeArea(
                 bottom: false,
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(20, 8, 20, 22),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      // Navigation Row: Ghost Back Pill + 3-Mode Appearance Glider
+                      // Navigation Row: Ghost Back Pill only (no toggle mode button)
                       Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           AcedexBounceable(
                             onTap: () {
@@ -560,14 +543,10 @@ class _LoginPinScreenState extends State<LoginPinScreen>
                               ),
                             ),
                           ),
-                          const AcedexThemeToggle(
-                            compact: true,
-                            onDarkHeader: true,
-                          ),
                         ],
                       ),
 
-                      const SizedBox(height: 14),
+                      const SizedBox(height: 12),
 
                       // Headline + Electric Lime Accent Bar
                       const Text(
@@ -594,113 +573,109 @@ class _LoginPinScreenState extends State<LoginPinScreen>
                   ),
                 ),
               ),
-            ),
 
-            // 2. Rounded-Top Main Content Card Sheet
-            Expanded(
-              child: Container(
-                width: double.infinity,
-                decoration: BoxDecoration(
-                  color: sheetBg,
-                  borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(34),
-                  ),
-                  border: isDark ? Border(top: BorderSide(color: line)) : null,
-                  boxShadow: [
-                    BoxShadow(
-                      color: isDark
-                          ? const Color(0xB8000000)
-                          : const Color(0x3D12272D),
-                      blurRadius: 36,
-                      offset: const Offset(0, -14),
+              // 2. Seamless Rounded-Top Sheet (Zero corner seam or shadow bleed)
+              Expanded(
+                child: Container(
+                  width: double.infinity,
+                  decoration: BoxDecoration(
+                    color: sheetBg,
+                    borderRadius: const BorderRadius.vertical(
+                      top: Radius.circular(34),
                     ),
-                  ],
-                ),
-                clipBehavior: Clip.antiAlias,
-                child: SafeArea(
-                  top: false,
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      return SingleChildScrollView(
-                        physics: const ClampingScrollPhysics(),
-                        child: ConstrainedBox(
-                          constraints: BoxConstraints(
-                            minHeight: constraints.maxHeight,
-                          ),
-                          child: Padding(
-                            padding: const EdgeInsets.fromLTRB(
-                              20,
-                              24,
-                              20,
-                              18,
+                    border: isDark
+                        ? Border(top: BorderSide(color: line))
+                        : null,
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: SafeArea(
+                    top: false,
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        return SingleChildScrollView(
+                          physics: const ClampingScrollPhysics(),
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(
+                              minHeight: constraints.maxHeight,
                             ),
-                            child: Column(
-                              mainAxisAlignment:
-                                  MainAxisAlignment.spaceBetween,
-                              children: [
-                                // Top Block: Account Pill Row + 6-Slot PIN Track + Status
-                                Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    _buildAccountRow(
-                                      theme: theme,
-                                      surface: surface,
-                                      line: line,
-                                      softAccent: softAccent,
-                                      accentText: accentText,
-                                      subtext: subtext,
-                                    ),
-                                    const SizedBox(height: 24),
-                                    _buildPinTrack(
-                                      availableWidth: constraints.maxWidth - 40,
-                                      isDark: isDark,
-                                      surface: surface,
-                                      softAccent: softAccent,
-                                      accentFill: accentFill,
-                                      accentText: accentText,
-                                      line: line,
-                                      errorColor: errorColor,
-                                      errorSoft: errorSoft,
-                                    ),
-                                    const SizedBox(height: 12),
-                                    _buildStatusRow(
-                                      accentText: accentText,
-                                      errorColor: errorColor,
-                                      errorSoft: errorSoft,
-                                    ),
-                                  ],
-                                ),
-
-                                const SizedBox(height: 14),
-
-                                // Bottom Interaction Zone: Tactile 3x4 Numeric Keypad
-                                NumericKeypad(
-                                  keyWidth: 92,
-                                  keyHeight: 66,
-                                  keyRadius: 24,
-                                  rowGap: 14,
-                                  horizontalPadding: 4,
-                                  digitFontSize: 27,
-                                  onDigit: _onDigit,
-                                  onDelete: _onDelete,
-                                  onClear: _onClear,
-                                  bottomLeftWidget: _buildBiometricKey(
-                                    accentText: accentText,
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(
+                                20,
+                                22,
+                                20,
+                                24,
+                              ),
+                              child: Column(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  // Top Account Row
+                                  _buildAccountRow(
+                                    theme: theme,
+                                    surface: surface,
+                                    line: line,
                                     softAccent: softAccent,
+                                    accentText: accentText,
                                     subtext: subtext,
                                   ),
-                                ),
-                              ],
+
+                                  const SizedBox(height: 18),
+
+                                  // Connected PIN Input + Keypad Block (Zero Middle Dead Zone)
+                                  Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      _buildPinTrack(
+                                        availableWidth:
+                                            constraints.maxWidth - 40,
+                                        isDark: isDark,
+                                        surface: surface,
+                                        softAccent: softAccent,
+                                        accentFill: accentFill,
+                                        accentText: accentText,
+                                        line: line,
+                                        errorColor: errorColor,
+                                        errorSoft: errorSoft,
+                                      ),
+                                      const SizedBox(height: 10),
+                                      _buildStatusRow(
+                                        accentText: accentText,
+                                        errorColor: errorColor,
+                                        errorSoft: errorSoft,
+                                      ),
+                                      const SizedBox(height: 24),
+
+                                      // Ergonomic Squircle 3x4 Numeric Keypad
+                                      NumericKeypad(
+                                        keyWidth: 76,
+                                        keyHeight: 68,
+                                        keyRadius: 22,
+                                        columnGap: 16,
+                                        rowGap: 14,
+                                        horizontalPadding: 12,
+                                        digitFontSize: 26,
+                                        onDigit: _onDigit,
+                                        onDelete: _onDelete,
+                                        onClear: _onClear,
+                                        bottomLeftWidget: _buildBiometricKey(
+                                          accentText: accentText,
+                                          softAccent: softAccent,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
-                        ),
-                      );
-                    },
+                        );
+                      },
+                    ),
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -709,49 +684,30 @@ class _LoginPinScreenState extends State<LoginPinScreen>
   Widget _buildBiometricKey({
     required Color accentText,
     required Color softAccent,
-    required Color subtext,
   }) {
     return Semantics(
+      key: const Key('biometric_unlock_button'),
       button: true,
       label: 'Unlock with Touch ID',
       child: Tooltip(
         message: 'Touch ID Quick Unlock',
         child: AcedexBounceable(
           scaleFactor: 0.90,
-          onTap: (_isLoading || _isScanningBiometric)
-              ? null
-              : _handleBiometricUnlock,
+          onTap: _isBusy ? null : _handleBiometricUnlock,
           child: Material(
             color: Colors.transparent,
-            borderRadius: BorderRadius.circular(24),
+            borderRadius: BorderRadius.circular(22),
             child: InkWell(
-              borderRadius: BorderRadius.circular(24),
+              borderRadius: BorderRadius.circular(22),
               splashColor: softAccent,
               highlightColor: softAccent.withValues(alpha: 0.55),
-              onTap: (_isLoading || _isScanningBiometric)
-                  ? null
-                  : _handleBiometricUnlock,
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  HugeIcon(
-                    icon: HugeIcons.strokeRoundedFingerPrint,
-                    color: accentText,
-                    size: 24,
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    'Touch ID',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.3,
-                      color: subtext,
-                    ),
-                  ),
-                ],
+              onTap: _isBusy ? null : _handleBiometricUnlock,
+              child: Center(
+                child: HugeIcon(
+                  icon: HugeIcons.strokeRoundedFingerprintPattern,
+                  color: accentText,
+                  size: 28,
+                ),
               ),
             ),
           ),
@@ -863,7 +819,7 @@ class _LoginPinScreenState extends State<LoginPinScreen>
     final totalWidth = (slotWidth * 6) + (gap * 5);
     final step = slotWidth + gap;
     final activeIdx = _pin.length.clamp(0, 5);
-    final hasError = _errorMessage != null;
+    final hasError = _hasPinError;
 
     return AnimatedBuilder(
       animation: _shakeAnimation,
@@ -880,39 +836,6 @@ class _LoginPinScreenState extends State<LoginPinScreen>
           clipBehavior: Clip.none,
           alignment: Alignment.center,
           children: [
-                // Kinetic Energy Scanner Beam behind slots during verification
-                AnimatedOpacity(
-                  duration: const Duration(milliseconds: 220),
-                  opacity: _isLoading ? 1.0 : 0.0,
-                  child: AnimatedScale(
-                    duration: const Duration(milliseconds: 360),
-                    curve: Curves.easeOutBack,
-                    scale: _isLoading ? 1.0 : 0.1,
-                    child: Container(
-                      width: totalWidth - 12,
-                      height: 3.5,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(999),
-                        gradient: LinearGradient(
-                          colors: [
-                            Colors.transparent,
-                            accentText,
-                            AppColors.limeHighlight,
-                            accentText,
-                            Colors.transparent,
-                          ],
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: accentText.withValues(alpha: 0.65),
-                            blurRadius: 12,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-
                 // 6 Morphing Squircle Slots
                 AnimatedBuilder(
                   animation: _verifyWaveController,
@@ -934,12 +857,16 @@ class _LoginPinScreenState extends State<LoginPinScreen>
                           waveScale = 1.0 + (0.06 * lift);
                         }
 
-                        final slotBg = hasError
+                        final slotBg = _isVerified
+                            ? accentFill
+                            : hasError
                             ? errorSoft
                             : isFilled
                             ? softAccent
                             : surface;
-                        final slotBorderColor = hasError
+                        final slotBorderColor = _isVerified
+                            ? accentFill
+                            : hasError
                             ? errorColor
                             : isFilled
                             ? accentText.withValues(alpha: isDark ? 0.55 : 0.48)
@@ -960,22 +887,18 @@ class _LoginPinScreenState extends State<LoginPinScreen>
                                   borderRadius: BorderRadius.circular(17),
                                   border: Border.all(
                                     color: slotBorderColor,
-                                    width: isFilled ? 1.6 : 1.3,
+                                    width: isFilled || _isVerified ? 1.6 : 1.3,
                                   ),
-                                  boxShadow: _isLoading
-                                      ? [
-                                          BoxShadow(
-                                            color: accentFill.withValues(
-                                              alpha: 0.24,
-                                            ),
-                                            blurRadius: 12,
-                                            offset: const Offset(0, 4),
-                                          ),
-                                        ]
-                                      : null,
                                 ),
                                 alignment: Alignment.center,
-                                child: isFilled
+                                child: _isVerified
+                                    ? HugeIcon(
+                                        key: ValueKey('verified_$index'),
+                                        icon: HugeIcons.strokeRoundedTick02,
+                                        color: Colors.white,
+                                        size: 18,
+                                      )
+                                    : isFilled
                                     ? AnimatedSwitcher(
                                         duration: const Duration(
                                           milliseconds: 160,
@@ -1004,18 +927,6 @@ class _LoginPinScreenState extends State<LoginPinScreen>
                                                   color: hasError
                                                       ? errorColor
                                                       : accentText,
-                                                  boxShadow: [
-                                                    BoxShadow(
-                                                      color:
-                                                          (hasError
-                                                                  ? errorColor
-                                                                  : accentText)
-                                                              .withValues(
-                                                                alpha: 0.45,
-                                                              ),
-                                                      blurRadius: 10,
-                                                    ),
-                                                  ],
                                                 ),
                                               ),
                                       )
@@ -1048,14 +959,6 @@ class _LoginPinScreenState extends State<LoginPinScreen>
                             color: hasError ? errorColor : accentText,
                             width: 2.2,
                           ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: (hasError ? errorColor : accentText)
-                                  .withValues(alpha: isDark ? 0.22 : 0.14),
-                              blurRadius: 8,
-                              spreadRadius: 1,
-                            ),
-                          ],
                         ),
                       ),
                     ),
@@ -1072,7 +975,7 @@ class _LoginPinScreenState extends State<LoginPinScreen>
     required Color errorColor,
     required Color errorSoft,
   }) {
-    if (_isBusy) {
+    if (_isLoading || _isScanningBiometric) {
       return SizedBox(
         height: 28,
         child: Row(
@@ -1100,8 +1003,7 @@ class _LoginPinScreenState extends State<LoginPinScreen>
       );
     }
 
-    if (_errorMessage != null) {
-      final prefix = _errorAttempts >= 2 ? '($_errorAttempts attempts) • ' : '';
+    if (_biometricHint != null) {
       return Container(
         constraints: const BoxConstraints(minHeight: 28),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
@@ -1120,7 +1022,7 @@ class _LoginPinScreenState extends State<LoginPinScreen>
             const SizedBox(width: 6),
             Flexible(
               child: Text(
-                '$prefix$_errorMessage',
+                _biometricHint!,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,

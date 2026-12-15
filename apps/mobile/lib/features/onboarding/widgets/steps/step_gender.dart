@@ -166,15 +166,6 @@ class _GenderCard extends StatelessWidget {
             color: isSelected ? accent : line,
             width: isSelected ? 2.0 : 1.2,
           ),
-          boxShadow: isSelected
-              ? [
-                  BoxShadow(
-                    color: accent.withValues(alpha: 0.15),
-                    blurRadius: 16,
-                    offset: const Offset(0, 4),
-                  ),
-                ]
-              : [],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

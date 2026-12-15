@@ -124,13 +124,6 @@ class _MinimalLoadingScreenState extends State<MinimalLoadingScreen>
                   decoration: BoxDecoration(
                     color: accentSoft,
                     shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(
-                        color: accent.withValues(alpha: isDark ? 0.28 : 0.16),
-                        blurRadius: 28,
-                        spreadRadius: 2,
-                      ),
-                    ],
                   ),
                   alignment: Alignment.center,
                   child: AcedexLogo(

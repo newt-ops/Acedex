@@ -17,13 +17,15 @@ void main() async {
 
   // Full-screen edge-to-edge system chrome configuration
   await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-  SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
-    statusBarColor: Colors.transparent,
-    statusBarIconBrightness: Brightness.dark,
-    statusBarBrightness: Brightness.light,
-    systemNavigationBarColor: Colors.transparent,
-    systemNavigationBarDividerColor: Colors.transparent,
-  ));
+  SystemChrome.setSystemUIOverlayStyle(
+    const SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: Brightness.dark,
+      statusBarBrightness: Brightness.light,
+      systemNavigationBarColor: Colors.transparent,
+      systemNavigationBarDividerColor: Colors.transparent,
+    ),
+  );
 
   final storage = AuthStorage.instance;
   final token = await storage.getToken();
@@ -42,13 +44,15 @@ void main() async {
     AcedexApp.themeModeNotifier.value = ThemeMode.system;
   }
 
-  runApp(AcedexApp(
-    initialUser: token != null ? profile : null,
-    hasSeenOnboarding: hasSeenOnboarding,
-    hasSeenSplash: hasSeenSplash,
-    lastPhone: lastPhone,
-    requirePinOnLaunch: true,
-  ));
+  runApp(
+    AcedexApp(
+      initialUser: token != null ? profile : null,
+      hasSeenOnboarding: hasSeenOnboarding,
+      hasSeenSplash: hasSeenSplash,
+      lastPhone: lastPhone,
+      requirePinOnLaunch: true,
+    ),
+  );
 }
 
 class AcedexApp extends StatelessWidget {
@@ -119,14 +123,17 @@ class AcedexApp extends StatelessWidget {
             return AnnotatedRegion<SystemUiOverlayStyle>(
               value: SystemUiOverlayStyle(
                 statusBarColor: Colors.transparent,
-                statusBarIconBrightness:
-                    isDark ? Brightness.light : Brightness.dark,
-                statusBarBrightness:
-                    isDark ? Brightness.dark : Brightness.light,
+                statusBarIconBrightness: isDark
+                    ? Brightness.light
+                    : Brightness.dark,
+                statusBarBrightness: isDark
+                    ? Brightness.dark
+                    : Brightness.light,
                 systemNavigationBarColor: Colors.transparent,
                 systemNavigationBarDividerColor: Colors.transparent,
-                systemNavigationBarIconBrightness:
-                    isDark ? Brightness.light : Brightness.dark,
+                systemNavigationBarIconBrightness: isDark
+                    ? Brightness.light
+                    : Brightness.dark,
               ),
               child: child ?? const SizedBox.shrink(),
             );
@@ -137,24 +144,66 @@ class AcedexApp extends StatelessWidget {
             '/loading/minimal': (context) =>
                 MinimalLoadingScreen(lastPhone: lastPhone),
             '/auth': (context) {
-              final args = ModalRoute.of(context)?.settings.arguments
-                  as Map<String, dynamic>?;
+              final args =
+                  ModalRoute.of(context)?.settings.arguments
+                      as Map<String, dynamic>?;
               final prefilledPhone = args?['prefilledPhone'] as String?;
               return AuthScreen(initialPhone: prefilledPhone);
             },
             '/auth/pin': (context) {
-              final args = ModalRoute.of(context)?.settings.arguments
-                  as Map<String, dynamic>?;
+              final args =
+                  ModalRoute.of(context)?.settings.arguments
+                      as Map<String, dynamic>?;
               final phone = args?['phone'] as String? ?? lastPhone ?? '';
               return LoginPinScreen(phone: phone);
             },
             '/onboarding': (context) => const OnboardingScreen(),
-            '/home': (context) {
-              final user = ModalRoute.of(context)?.settings.arguments
-                      as UserProfile? ??
-                  initialUser;
-              return HomeScreen(user: user);
-            },
+          },
+          onGenerateRoute: (settings) {
+            if (settings.name == '/home') {
+              final user = settings.arguments as UserProfile? ?? initialUser;
+              return PageRouteBuilder<void>(
+                settings: settings,
+                transitionDuration: const Duration(milliseconds: 520),
+                reverseTransitionDuration: const Duration(milliseconds: 320),
+                pageBuilder: (context, animation, secondaryAnimation) =>
+                    HomeScreen(user: user),
+                transitionsBuilder:
+                    (context, animation, secondaryAnimation, child) {
+                  final curved = CurvedAnimation(
+                    parent: animation,
+                    curve: Curves.easeOutCubic,
+                    reverseCurve: Curves.easeInCubic,
+                  );
+                  return FadeTransition(
+                    opacity: Tween<double>(begin: 0.0, end: 1.0).animate(
+                      CurvedAnimation(
+                        parent: animation,
+                        curve: const Interval(
+                          0.0,
+                          0.75,
+                          curve: Curves.easeOut,
+                        ),
+                      ),
+                    ),
+                    child: SlideTransition(
+                      position: Tween<Offset>(
+                        begin: const Offset(0.0, 0.025),
+                        end: Offset.zero,
+                      ).animate(curved),
+                      child: ScaleTransition(
+                        scale: Tween<double>(
+                          begin: 0.965,
+                          end: 1.0,
+                        ).animate(curved),
+                        child: child,
+                      ),
+                    ),
+                  );
+                },
+              );
+            }
+            return null;
           },
         );
       },

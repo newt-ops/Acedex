@@ -439,13 +439,6 @@ class _SmartNotesReaderSheetState extends State<SmartNotesReaderSheet> {
                       decoration: BoxDecoration(
                         color: accent,
                         borderRadius: BorderRadius.circular(999),
-                        boxShadow: [
-                          BoxShadow(
-                            color: accent.withValues(alpha: 0.35),
-                            blurRadius: 14,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
                       ),
                       child: Center(
                         child: _isDrillLoading

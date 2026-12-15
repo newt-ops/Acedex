@@ -49,6 +49,7 @@ class AcedexWalletSheet extends StatefulWidget {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
+      barrierColor: Colors.black.withValues(alpha: 0.56),
       builder: (_) => AcedexWalletSheet(
         economyRepository: economyRepository,
         adsRepository: adsRepository,
@@ -109,7 +110,6 @@ class _AcedexWalletSheetState extends State<AcedexWalletSheet> {
       rewardType: AcedexRewardType.bonusCoins,
       adsRepository: widget.adsRepository,
       title: 'Earn +$coinsPerAd Ace Coins',
-      subtitle: 'Watch 1 short rewarded ad to add +$coinsPerAd AC to your wallet.',
     );
 
     if (!mounted || result == null) return;
@@ -122,31 +122,15 @@ class _AcedexWalletSheetState extends State<AcedexWalletSheet> {
 
     AcedexToast.show(
       context,
-      message: '+$awarded Ace Coins added to your wallet!',
+      message: '+$awarded AC added',
       type: AcedexToastType.success,
     );
     await _loadWallet();
   }
 
-  String _txCategoryLabel(CoinTransactionItem tx) {
-    if (!tx.isEarn) {
-      if (tx.itemKey == 'unit_assessment') return 'Debit • Assessment';
-      return 'Debit • Purchase';
-    }
-    switch (tx.type) {
-      case 'earn_welcome':
-        return 'Credit • Welcome';
-      case 'earn_ad':
-        return 'Credit • Ad Reward';
-      case 'earn_milestone':
-      default:
-        return 'Credit • Study';
-    }
-  }
-
   String _formatTxTime(String iso) {
     final parsed = DateTime.tryParse(iso);
-    if (parsed == null) return 'Posted';
+    if (parsed == null) return '';
     final local = parsed.toLocal();
     final hh = local.hour.toString().padLeft(2, '0');
     final mm = local.minute.toString().padLeft(2, '0');
@@ -258,12 +242,13 @@ class _AcedexWalletSheetState extends State<AcedexWalletSheet> {
     required Color accent,
     required List<CoinTransactionItem> transactions,
   }) {
+    final isDark = theme.brightness == Brightness.dark;
+    final successColor = isDark ? AppColors.darkSuccess : AppColors.success;
+    final errorColor = isDark ? AppColors.darkError : AppColors.error;
     final groups = _groupTransactionsByDay(transactions);
     return List.generate(groups.length, (groupIndex) {
       final group = groups[groupIndex];
       final isExpanded = _isDayExpanded(group.dayKey, groupIndex);
-      final countLabel =
-          '${group.items.length} ${group.items.length == 1 ? 'log' : 'logs'}';
 
       return Container(
         margin: EdgeInsets.only(
@@ -290,46 +275,31 @@ class _AcedexWalletSheetState extends State<AcedexWalletSheet> {
                 child: Row(
                   children: [
                     Container(
-                      width: 30,
-                      height: 30,
+                      width: 28,
+                      height: 28,
                       decoration: BoxDecoration(
                         color: raised,
-                        borderRadius: BorderRadius.circular(9),
+                        borderRadius: BorderRadius.circular(8),
                         border: Border.all(color: line),
                       ),
                       alignment: Alignment.center,
                       child: HugeIcon(
                         icon: HugeIcons.strokeRoundedCalendar03,
                         color: accent,
-                        size: 15,
+                        size: 14,
                       ),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            group.label,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w800,
-                              color: theme.colorScheme.onSurface,
-                            ),
-                          ),
-                          Text(
-                            countLabel,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w600,
-                              color: subtext,
-                            ),
-                          ),
-                        ],
+                      child: Text(
+                        group.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800,
+                          color: theme.colorScheme.onSurface,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -340,16 +310,16 @@ class _AcedexWalletSheetState extends State<AcedexWalletSheet> {
                           vertical: 3,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.success.withValues(alpha: 0.12),
+                          color: successColor.withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(999),
                         ),
                         child: Text(
                           '+${group.earnedTotal}',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 10.5,
                             fontWeight: FontWeight.w800,
-                            fontFeatures: [FontFeature.tabularFigures()],
-                            color: AppColors.success,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                            color: successColor,
                           ),
                         ),
                       ),
@@ -362,16 +332,16 @@ class _AcedexWalletSheetState extends State<AcedexWalletSheet> {
                           vertical: 3,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.error.withValues(alpha: 0.12),
+                          color: errorColor.withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(999),
                         ),
                         child: Text(
                           '-${group.spentTotal}',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 10.5,
                             fontWeight: FontWeight.w800,
-                            fontFeatures: [FontFeature.tabularFigures()],
-                            color: AppColors.error,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                            color: errorColor,
                           ),
                         ),
                       ),
@@ -408,6 +378,8 @@ class _AcedexWalletSheetState extends State<AcedexWalletSheet> {
                       theme: theme,
                       line: line,
                       subtext: subtext,
+                      successColor: successColor,
+                      errorColor: errorColor,
                       tx: group.items[idx],
                       showDivider: idx < group.items.length - 1,
                     ),
@@ -426,14 +398,17 @@ class _AcedexWalletSheetState extends State<AcedexWalletSheet> {
     required ThemeData theme,
     required Color line,
     required Color subtext,
+    required Color successColor,
+    required Color errorColor,
     required CoinTransactionItem tx,
     required bool showDivider,
   }) {
     final isEarn = tx.isEarn;
-    final statusColor = isEarn ? AppColors.success : AppColors.error;
+    final statusColor = isEarn ? successColor : errorColor;
     final txIcon = isEarn
         ? HugeIcons.strokeRoundedArrowDownLeft01
         : HugeIcons.strokeRoundedArrowUpRight01;
+    final timeText = _formatTxTime(tx.createdAt);
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -447,8 +422,8 @@ class _AcedexWalletSheetState extends State<AcedexWalletSheet> {
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Container(
-                width: 36,
-                height: 36,
+                width: 34,
+                height: 34,
                 decoration: BoxDecoration(
                   color: statusColor.withValues(alpha: 0.13),
                   shape: BoxShape.circle,
@@ -457,7 +432,7 @@ class _AcedexWalletSheetState extends State<AcedexWalletSheet> {
                 child: HugeIcon(
                   icon: txIcon,
                   color: statusColor,
-                  size: 17,
+                  size: 16,
                 ),
               ),
               const SizedBox(width: 12),
@@ -475,17 +450,19 @@ class _AcedexWalletSheetState extends State<AcedexWalletSheet> {
                         color: theme.colorScheme.onSurface,
                       ),
                     ),
-                    const SizedBox(height: 3),
-                    Text(
-                      '${_txCategoryLabel(tx)} • ${_formatTxTime(tx.createdAt)}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w600,
-                        color: subtext,
+                    if (timeText.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        timeText,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w600,
+                          color: subtext,
+                        ),
                       ),
-                    ),
+                    ],
                   ],
                 ),
               ),
@@ -540,6 +517,8 @@ class _AcedexWalletSheetState extends State<AcedexWalletSheet> {
     final raised = isDark ? AppColors.darkRaised : AppColors.lightRaised;
     final line = isDark ? AppColors.darkLine : AppColors.lightLine;
     final subtext = isDark ? AppColors.darkSubtext : AppColors.lightSubtext;
+    final successColor = isDark ? AppColors.darkSuccess : AppColors.success;
+    final errorColor = isDark ? AppColors.darkError : AppColors.error;
     const coinGold = Color(0xFFF59E0B);
 
     final wallet = _overview ?? const WalletOverview();
@@ -586,41 +565,38 @@ class _AcedexWalletSheetState extends State<AcedexWalletSheet> {
               child: Row(
                 children: [
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const AcedexBadge(
-                          label: 'ACE COINS WALLET',
-                          variant: AcedexBadgeVariant.primary,
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          'Wallet Statement',
-                          style: TextStyle(
-                            fontSize: 19,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -0.3,
-                            color: theme.colorScheme.onSurface,
-                          ),
-                        ),
-                      ],
+                    child: Text(
+                      'Ace Coins Wallet',
+                      style: TextStyle(
+                        fontSize: 19,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.3,
+                        color: theme.colorScheme.onSurface,
+                      ),
                     ),
                   ),
-                  AcedexBounceable(
-                    onTap: () => Navigator.of(context).pop(),
-                    child: Container(
-                      width: 32,
-                      height: 32,
-                      decoration: BoxDecoration(
-                        color: surface,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: line),
-                      ),
-                      alignment: Alignment.center,
-                      child: HugeIcon(
-                        icon: HugeIcons.strokeRoundedCancel01,
-                        color: subtext,
-                        size: 16,
+                  Tooltip(
+                    message: 'Close',
+                    child: Semantics(
+                      button: true,
+                      label: 'Close',
+                      child: AcedexBounceable(
+                        onTap: () => Navigator.of(context).pop(),
+                        child: Container(
+                          width: 32,
+                          height: 32,
+                          decoration: BoxDecoration(
+                            color: surface,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: line),
+                          ),
+                          alignment: Alignment.center,
+                          child: HugeIcon(
+                            icon: HugeIcons.strokeRoundedCancel01,
+                            color: subtext,
+                            size: 16,
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -678,19 +654,9 @@ class _AcedexWalletSheetState extends State<AcedexWalletSheet> {
                                             CrossAxisAlignment.start,
                                         children: [
                                           Text(
-                                            'AVAILABLE BALANCE',
-                                            style: TextStyle(
-                                              fontSize: 10,
-                                              fontWeight: FontWeight.w800,
-                                              letterSpacing: 0.7,
-                                              color: subtext,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 2),
-                                          Text(
                                             '${wallet.balance} AC',
                                             style: TextStyle(
-                                              fontSize: 27,
+                                              fontSize: 28,
                                               fontWeight: FontWeight.w800,
                                               letterSpacing: -0.6,
                                               fontFeatures: const [
@@ -699,17 +665,47 @@ class _AcedexWalletSheetState extends State<AcedexWalletSheet> {
                                               color: theme.colorScheme.onSurface,
                                             ),
                                           ),
-                                          const SizedBox(height: 2),
-                                          Text(
-                                            'In +${wallet.lifetimeEarned} AC • Out -${wallet.lifetimeSpent} AC',
-                                            style: TextStyle(
-                                              fontSize: 11.5,
-                                              fontWeight: FontWeight.w600,
-                                              fontFeatures: const [
-                                                FontFeature.tabularFigures(),
-                                              ],
-                                              color: subtext,
-                                            ),
+                                          const SizedBox(height: 4),
+                                          Row(
+                                            children: [
+                                              HugeIcon(
+                                                icon: HugeIcons
+                                                    .strokeRoundedArrowDownLeft01,
+                                                color: successColor,
+                                                size: 13,
+                                              ),
+                                              const SizedBox(width: 3),
+                                              Text(
+                                                '+${wallet.lifetimeEarned}',
+                                                style: TextStyle(
+                                                  fontSize: 11.5,
+                                                  fontWeight: FontWeight.w700,
+                                                  fontFeatures: const [
+                                                    FontFeature.tabularFigures(),
+                                                  ],
+                                                  color: successColor,
+                                                ),
+                                              ),
+                                              const SizedBox(width: 10),
+                                              HugeIcon(
+                                                icon: HugeIcons
+                                                    .strokeRoundedArrowUpRight01,
+                                                color: errorColor,
+                                                size: 13,
+                                              ),
+                                              const SizedBox(width: 3),
+                                              Text(
+                                                '-${wallet.lifetimeSpent}',
+                                                style: TextStyle(
+                                                  fontSize: 11.5,
+                                                  fontWeight: FontWeight.w700,
+                                                  fontFeatures: const [
+                                                    FontFeature.tabularFigures(),
+                                                  ],
+                                                  color: errorColor,
+                                                ),
+                                              ),
+                                            ],
                                           ),
                                         ],
                                       ),
@@ -725,7 +721,7 @@ class _AcedexWalletSheetState extends State<AcedexWalletSheet> {
                                 ],
                                 const SizedBox(height: 14),
                                 AcedexButton(
-                                  label: 'Watch 1 Ad (+${wallet.coinsPerAd} AC)',
+                                  label: 'Watch Ad (+${wallet.coinsPerAd} AC)',
                                   size: AcedexButtonSize.md,
                                   leadingIcon: HugeIcon(
                                     icon: HugeIcons.strokeRoundedPlayCircle,
@@ -759,12 +755,11 @@ class _AcedexWalletSheetState extends State<AcedexWalletSheet> {
                               const SizedBox(width: 6),
                               Expanded(
                                 child: Text(
-                                  'DAILY LOGS',
+                                  'Activity',
                                   style: TextStyle(
-                                    fontSize: 10.5,
+                                    fontSize: 13,
                                     fontWeight: FontWeight.w800,
-                                    letterSpacing: 0.7,
-                                    color: accent,
+                                    color: theme.colorScheme.onSurface,
                                   ),
                                 ),
                               ),
@@ -811,7 +806,7 @@ class _AcedexWalletSheetState extends State<AcedexWalletSheet> {
                             Container(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 16,
-                                vertical: 24,
+                                vertical: 20,
                               ),
                               decoration: BoxDecoration(
                                 color: surface,
@@ -823,28 +818,19 @@ class _AcedexWalletSheetState extends State<AcedexWalletSheet> {
                                   HugeIcon(
                                     icon: HugeIcons.strokeRoundedExchange01,
                                     color: subtext,
-                                    size: 26,
+                                    size: 24,
                                   ),
                                   const SizedBox(height: 8),
                                   Text(
                                     _filter == _LedgerFilter.spend
-                                        ? 'No spend transactions yet'
+                                        ? 'No spending yet'
                                         : _filter == _LedgerFilter.earn
-                                            ? 'No earn transactions yet'
-                                            : 'No transactions yet',
+                                            ? 'No earnings yet'
+                                            : 'No activity yet',
                                     style: TextStyle(
                                       fontSize: 13,
                                       fontWeight: FontWeight.w700,
                                       color: theme.colorScheme.onSurface,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 3),
-                                  Text(
-                                    'All Ace Coins earned and spent appear in this statement.',
-                                    textAlign: TextAlign.center,
-                                    style: TextStyle(
-                                      fontSize: 11.5,
-                                      color: subtext,
                                     ),
                                   ),
                                 ],

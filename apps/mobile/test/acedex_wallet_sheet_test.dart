@@ -224,14 +224,20 @@ void main() {
     await tester.pumpAndSettle();
 
     // Balance & clean statement structure (removed sections & labels stay absent)
+    expect(find.text('Ace Coins Wallet'), findsOneWidget);
     expect(find.text('15 AC'), findsOneWidget);
+    expect(find.text('ACE COINS WALLET'), findsNothing);
+    expect(find.text('AVAILABLE BALANCE'), findsNothing);
     expect(find.text('HOW TO EARN ACE COINS'), findsNothing);
     expect(find.text('SPEND ACE COINS'), findsNothing);
     expect(find.textContaining('Unit Assessment:'), findsNothing);
     expect(find.textContaining('left'), findsNothing);
 
     // Bank-style statement shows BOTH earn & spend rows with running balances
-    expect(find.text('DAILY LOGS'), findsOneWidget);
+    expect(find.text('Activity'), findsOneWidget);
+    expect(find.text('DAILY LOGS'), findsNothing);
+    expect(find.textContaining('Debit •'), findsNothing);
+    expect(find.textContaining('Credit •'), findsNothing);
     expect(find.text('Unit Assessment Entry (PHY-G09-U01)'), findsOneWidget);
     expect(find.text('-10 AC'), findsOneWidget);
     expect(find.text('Bal: 15 AC'), findsOneWidget);
@@ -248,9 +254,9 @@ void main() {
     await tester.tap(find.text('All'));
     await tester.pumpAndSettle();
 
-    // Watch final daily Rewarded Ad -> +10 AC (15 -> 25 AC), button becomes disabled
-    expect(find.text('Watch 1 Ad (+10 AC)'), findsOneWidget);
-    await tester.tap(find.text('Watch 1 Ad (+10 AC)'));
+    // Watch final daily Rewarded Ad -> +10 AC (15 -> 25 AC), button stays enabled
+    expect(find.text('Watch Ad (+10 AC)'), findsOneWidget);
+    await tester.tap(find.text('Watch Ad (+10 AC)'));
     await tester.pump();
     await tester.pump(const Duration(seconds: 2));
     await tester.pumpAndSettle();
@@ -269,7 +275,7 @@ void main() {
     expect(find.text('Unit Assessment Entry (PHY-G09-U01)'), findsOneWidget);
 
     // Watch Ad stays enabled with no daily limit even when remaining counter hits 0
-    expect(find.text('Watch 1 Ad (+10 AC)'), findsOneWidget);
+    expect(find.text('Watch Ad (+10 AC)'), findsOneWidget);
     final adButton = tester.widget<AcedexButton>(find.byType(AcedexButton));
     expect(adButton.onPressed, isNotNull);
 

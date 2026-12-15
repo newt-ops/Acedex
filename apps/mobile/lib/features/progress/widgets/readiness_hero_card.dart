@@ -79,10 +79,13 @@ class _ReadinessHeroCardState extends State<ReadinessHeroCard>
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final accentColor = isDark ? AppColors.accentDark : AppColors.accentLight;
+    final accentTextColor =
+        isDark ? AppColors.darkAccentText : AppColors.lightPrimary;
     final accentSoftColor = isDark ? AppColors.accentSoftDark : AppColors.accentSoftLight;
     final subtextColor = isDark ? AppColors.darkSubtext : AppColors.lightSubtext;
     final lineColor = isDark ? AppColors.darkLine : AppColors.lightLine;
-    final cardBg = isDark ? AppColors.darkRaised : AppColors.lightRaised;
+    final hasPositiveDelta =
+        widget.data.delta.isNotEmpty && widget.data.delta != '+0.0%';
 
     final heroGradient = isDark
         ? const LinearGradient(
@@ -99,27 +102,19 @@ class _ReadinessHeroCardState extends State<ReadinessHeroCard>
     return Container(
       decoration: BoxDecoration(
         gradient: heroGradient,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(22),
         border: Border.all(color: lineColor),
-        boxShadow: [
-          BoxShadow(
-            color: accentColor.withValues(alpha: isDark ? 0.28 : 0.12),
-            blurRadius: 24,
-            offset: const Offset(0, 8),
-          ),
-        ],
       ),
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Top Row: Circular SVG Gauge + Projected Score Headline
+          // Top Row: Circular Gauge + Projected Score Headline
           Row(
             children: [
-              // Circular Gauge
               SizedBox(
-                width: 86,
-                height: 86,
+                width: 78,
+                height: 78,
                 child: AnimatedBuilder(
                   animation: _gaugeAnimation,
                   builder: (context, _) {
@@ -128,35 +123,22 @@ class _ReadinessHeroCardState extends State<ReadinessHeroCard>
                       alignment: Alignment.center,
                       children: [
                         CustomPaint(
-                          size: const Size(86, 86),
+                          size: const Size(78, 78),
                           painter: _ReadinessGaugePainter(
                             progress: _gaugeAnimation.value,
                             trackColor: lineColor,
                             progressColor: accentColor,
                           ),
                         ),
-                        Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              '$currentPct%',
-                              style: TextStyle(
-                                fontSize: 20,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: -0.5,
-                                color: theme.colorScheme.onSurface,
-                              ),
-                            ),
-                            Text(
-                              'READY',
-                              style: TextStyle(
-                                fontSize: 9,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 0.8,
-                                color: subtextColor,
-                              ),
-                            ),
-                          ],
+                        Text(
+                          '$currentPct%',
+                          style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.5,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                            color: theme.colorScheme.onSurface,
+                          ),
                         ),
                       ],
                     );
@@ -165,7 +147,6 @@ class _ReadinessHeroCardState extends State<ReadinessHeroCard>
               ),
               const SizedBox(width: 14),
 
-              // Headline & Projection Details
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -174,50 +155,35 @@ class _ReadinessHeroCardState extends State<ReadinessHeroCard>
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          'EUEE READINESS',
+                          'Readiness',
                           style: TextStyle(
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 0.8,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
                             color: subtextColor,
                           ),
                         ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: isDark
-                                ? const Color(0xFF4ADE80).withValues(alpha: 0.16)
-                                : const Color(0xFFDCFCE7),
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          child: Text(
+                        if (hasPositiveDelta)
+                          Text(
                             widget.data.delta,
                             style: TextStyle(
-                              fontSize: 10,
+                              fontSize: 12,
                               fontWeight: FontWeight.w800,
-                              color: isDark ? const Color(0xFF4ADE80) : const Color(0xFF16A34A),
+                              color: isDark
+                                  ? AppColors.darkSuccess
+                                  : AppColors.success,
                             ),
                           ),
-                        ),
                       ],
                     ),
                     const SizedBox(height: 4),
                     Text(
                       'Est. ${widget.data.projectedScore} / 600 • ${widget.data.percentile}',
                       style: TextStyle(
-                        fontSize: 16.5,
+                        fontSize: 17.5,
                         fontWeight: FontWeight.w800,
-                        letterSpacing: -0.3,
+                        letterSpacing: -0.35,
+                        fontFeatures: const [FontFeature.tabularFigures()],
                         color: theme.colorScheme.onSurface,
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      widget.data.subcopy,
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w500,
-                        color: subtextColor,
                       ),
                     ),
                   ],
@@ -226,99 +192,71 @@ class _ReadinessHeroCardState extends State<ReadinessHeroCard>
             ],
           ),
 
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
 
-          // 3 Interactive Readiness Pillar Breakdown Bars
+          // Unified Pillar Breakdown Bars (Zero nested card borders)
           _PillarRow(
             type: ReadinessPillarType.coverage,
             valuePct: widget.data.coveragePct,
             isSelected: widget.activePillar == ReadinessPillarType.coverage,
             accentColor: accentColor,
+            accentTextColor: accentTextColor,
             accentSoftColor: accentSoftColor,
             lineColor: lineColor,
-            cardBg: cardBg,
             onTap: () => widget.onPillarSelected(ReadinessPillarType.coverage),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 4),
           _PillarRow(
             type: ReadinessPillarType.accuracy,
             valuePct: widget.data.accuracyPct,
             isSelected: widget.activePillar == ReadinessPillarType.accuracy,
             accentColor: accentColor,
+            accentTextColor: accentTextColor,
             accentSoftColor: accentSoftColor,
             lineColor: lineColor,
-            cardBg: cardBg,
             onTap: () => widget.onPillarSelected(ReadinessPillarType.accuracy),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 4),
           _PillarRow(
             type: ReadinessPillarType.consistency,
             valuePct: widget.data.consistencyPct,
             isSelected: widget.activePillar == ReadinessPillarType.consistency,
             accentColor: accentColor,
+            accentTextColor: accentTextColor,
             accentSoftColor: accentSoftColor,
             lineColor: lineColor,
-            cardBg: cardBg,
             onTap: () => widget.onPillarSelected(ReadinessPillarType.consistency),
           ),
 
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
 
-          // Crisp Pillar Explanation Note
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-            decoration: BoxDecoration(
-              color: cardBg,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: lineColor),
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: 6,
-                  height: 6,
-                  margin: const EdgeInsets.only(top: 5, right: 8),
-                  decoration: BoxDecoration(
-                    color: accentColor,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-                Expanded(
-                  child: Text(
-                    ProgressData.getPillarExplanation(
-                      widget.activePillar,
-                      widget.data,
-                    ),
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w500,
-                      height: 1.35,
-                      color: subtextColor,
-                    ),
-                  ),
-                ),
-              ],
+          // Concise Inline Pillar Caption (No extra box wrapper)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Text(
+              ProgressData.getPillarExplanation(
+                widget.activePillar,
+                widget.data,
+              ),
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w500,
+                height: 1.35,
+                color: subtextColor,
+              ),
             ),
           ),
 
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
 
-          // Simulate EUEE Score > CTA Button
+          // Simulate EUEE Score -> Primary CTA
           AcedexBounceable(
             onTap: _isLoadingSimulator ? null : _handleSimulatorTap,
             child: Container(
-              height: 42,
+              height: 44,
               decoration: BoxDecoration(
                 color: accentColor,
                 borderRadius: BorderRadius.circular(999),
-                boxShadow: [
-                  BoxShadow(
-                    color: accentColor.withValues(alpha: 0.38),
-                    blurRadius: 14,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
               ),
               alignment: Alignment.center,
               child: _isLoadingSimulator
@@ -333,7 +271,7 @@ class _ReadinessHeroCardState extends State<ReadinessHeroCard>
                         Text(
                           'Simulate EUEE Score',
                           style: TextStyle(
-                            fontSize: 12.5,
+                            fontSize: 13,
                             fontWeight: FontWeight.w700,
                             color: Colors.white,
                           ),
@@ -359,9 +297,9 @@ class _PillarRow extends StatelessWidget {
   final int valuePct;
   final bool isSelected;
   final Color accentColor;
+  final Color accentTextColor;
   final Color accentSoftColor;
   final Color lineColor;
-  final Color cardBg;
   final VoidCallback onTap;
 
   const _PillarRow({
@@ -369,9 +307,9 @@ class _PillarRow extends StatelessWidget {
     required this.valuePct,
     required this.isSelected,
     required this.accentColor,
+    required this.accentTextColor,
     required this.accentSoftColor,
     required this.lineColor,
-    required this.cardBg,
     required this.onTap,
   });
 
@@ -382,15 +320,11 @@ class _PillarRow extends StatelessWidget {
     return AcedexBounceable(
       onTap: onTap,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
+        duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         decoration: BoxDecoration(
-          color: isSelected ? accentSoftColor : cardBg,
+          color: isSelected ? accentSoftColor : Colors.transparent,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: isSelected ? accentColor : lineColor,
-            width: isSelected ? 1.5 : 1,
-          ),
         ),
         child: Column(
           children: [
@@ -400,17 +334,18 @@ class _PillarRow extends StatelessWidget {
                 Text(
                   type.title,
                   style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
+                    fontSize: 12,
+                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
                     color: theme.colorScheme.onSurface,
                   ),
                 ),
                 Text(
                   '$valuePct%',
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: 12,
                     fontWeight: FontWeight.w800,
-                    color: accentColor,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                    color: isSelected ? accentTextColor : theme.colorScheme.onSurface,
                   ),
                 ),
               ],

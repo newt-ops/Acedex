@@ -5,8 +5,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/ui/ui.dart';
 import '../models/ai_study_models.dart';
 
-/// Phase 0: Welcome Overview explaining ACEDEX's AI Cross-Grade Topic Study Program
-/// vs. Grade-by-Grade study in Tab 1, with "Generate Study Program" primary CTA.
+/// Phase 0: Welcome Overview for ACEDEX Cross-Grade Topic Study Program.
 class AiWelcomeView extends StatelessWidget {
   final UserProfile? user;
   final bool canGenerateToday;
@@ -26,7 +25,9 @@ class AiWelcomeView extends StatelessWidget {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final accent = isDark ? AppColors.accentDark : AppColors.accentLight;
-    final accentSoft = isDark ? AppColors.accentSoftDark : AppColors.accentSoftLight;
+    final accentText = isDark ? AppColors.darkAccentText : AppColors.lightPrimary;
+    final accentSoft =
+        isDark ? AppColors.accentSoftDark : AppColors.accentSoftLight;
     final onAccent = isDark ? AppColors.onAccentDark : AppColors.onAccentLight;
     final surface = isDark ? AppColors.darkSurface : AppColors.lightSurface;
     final raised = isDark ? AppColors.darkRaised : AppColors.lightRaised;
@@ -36,193 +37,98 @@ class AiWelcomeView extends StatelessWidget {
     final streamName = AiStudyPresets.streamDisplayLabel(user?.stream);
     final gradeNum = user?.grade ?? 12;
 
+    const highlights = [
+      (HugeIcons.strokeRoundedBook02, 'Exact textbook page citations'),
+      (HugeIcons.strokeRoundedTarget01, 'Prioritizes weak subjects'),
+      (HugeIcons.strokeRoundedLayers01, 'Tracks topic mastery'),
+    ];
+
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
       padding: EdgeInsets.only(
         left: 16,
         right: 16,
-        top: MediaQuery.paddingOf(context).top + 14,
+        top: MediaQuery.paddingOf(context).top + 16,
         bottom: 132,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // 1. Hero Card with ACEDEX Mark & Gemini AI Pill
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: isDark
-                    ? AppColors.darkHeroGradient
-                    : AppColors.lightHeroGradient,
+          // 1. Minimal Editorial Header
+          Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: raised,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: line),
+                ),
+                padding: const EdgeInsets.all(7),
+                child: AcedexLogo(size: 30, color: accentText),
               ),
-              borderRadius: BorderRadius.circular(26),
-              border: Border.all(color: line),
-              boxShadow: [
-                BoxShadow(
-                  color: accent.withValues(alpha: isDark ? 0.24 : 0.14),
-                  blurRadius: 28,
-                  offset: const Offset(0, 12),
-                ),
-              ],
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Stack(
-                      clipBehavior: Clip.none,
-                      children: [
-                        Container(
-                          width: 48,
-                          height: 48,
-                          decoration: BoxDecoration(
-                            color: raised,
-                            borderRadius: BorderRadius.circular(15),
-                            border: Border.all(color: line),
-                          ),
-                          padding: const EdgeInsets.all(8),
-                          child: AcedexLogo(
-                            size: 32,
-                            color: isDark ? AppColors.darkAccentText : accent,
-                          ),
-                        ),
-                        Positioned(
-                          right: -5,
-                          top: -5,
-                          child: Container(
-                            width: 22,
-                            height: 22,
-                            decoration: BoxDecoration(
-                              color: accent,
-                              shape: BoxShape.circle,
-                              border: Border.all(color: raised, width: 2),
-                            ),
-                            alignment: Alignment.center,
-                            child: HugeIcon(
-                              icon: HugeIcons.strokeRoundedAiSparkles,
-                              color: onAccent,
-                              size: 11,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerLeft,
-                            child: AcedexBadge(
-                              label: 'ACEDEX AI TOPICS',
-                              variant: AcedexBadgeVariant.primary,
-                            ),
-                          ),
-                          const SizedBox(height: 5),
-                          Text(
-                            'Grade $gradeNum • $streamName',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                              color: subtext,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  'Master Ethiopian Subjects by Connected Topics',
-                  style: TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.5,
-                    height: 1.18,
-                    color: theme.colorScheme.onSurface,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'Instead of studying Grade 9, 10, 11, and 12 units separately, ACEDEX aligns connected cross-grade modules and topics to your remaining EUEE countdown days, weak subjects, and daily study budget.',
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  'Grade $gradeNum • $streamName',
                   style: TextStyle(
                     fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                    height: 1.48,
+                    fontWeight: FontWeight.w700,
                     color: subtext,
                   ),
                 ),
-              ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'Master Ethiopian Subjects by Connected Topics',
+            style: TextStyle(
+              fontSize: 23,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.5,
+              height: 1.18,
+              color: theme.colorScheme.onSurface,
             ),
           ),
 
-          const SizedBox(height: 16),
+          const SizedBox(height: 18),
 
-          // 2. Grade-by-Grade vs Topic-Based Comparison Card
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: surface,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: line),
-            ),
+          // 2. Concise 2-Up Approach Comparison
+          IntrinsicHeight(
             child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Expanded(
                   child: Container(
-                    padding: const EdgeInsets.all(12),
+                    padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: raised,
-                      borderRadius: BorderRadius.circular(14),
+                      color: surface,
+                      borderRadius: BorderRadius.circular(18),
                       border: Border.all(color: line),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          children: [
-                            HugeIcon(
-                              icon: HugeIcons.strokeRoundedBookOpen01,
-                              color: subtext,
-                              size: 16,
-                            ),
-                            const SizedBox(width: 6),
-                            Expanded(
-                              child: Text(
-                                'Study Tab',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w800,
-                                  color: subtext,
-                                ),
-                              ),
-                            ),
-                          ],
+                        HugeIcon(
+                          icon: HugeIcons.strokeRoundedBookOpen01,
+                          color: subtext,
+                          size: 18,
                         ),
-                        const SizedBox(height: 6),
+                        const SizedBox(height: 10),
                         Text(
-                          'Grade by Grade',
+                          'Study Tab',
                           style: TextStyle(
                             fontSize: 13.5,
                             fontWeight: FontWeight.w800,
                             color: theme.colorScheme.onSurface,
                           ),
                         ),
-                        const SizedBox(height: 3),
+                        const SizedBox(height: 2),
                         Text(
-                          'Follow units G9 → G12 sequentially',
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            color: subtext,
-                            height: 1.35,
-                          ),
+                          'Grade by grade',
+                          style: TextStyle(fontSize: 12, color: subtext),
                         ),
                       ],
                     ),
@@ -231,51 +137,36 @@ class AiWelcomeView extends StatelessWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Container(
-                    padding: const EdgeInsets.all(12),
+                    padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
                       color: accentSoft,
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(18),
                       border: Border.all(color: accent.withValues(alpha: 0.45)),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          children: [
-                            HugeIcon(
-                              icon: HugeIcons.strokeRoundedAiBrain01,
-                              color: accent,
-                              size: 16,
-                            ),
-                            const SizedBox(width: 6),
-                            Expanded(
-                              child: Text(
-                                'AI Study Tab',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w800,
-                                  color: accent,
-                                ),
-                              ),
-                            ),
-                          ],
+                        HugeIcon(
+                          icon: HugeIcons.strokeRoundedAiBrain01,
+                          color: accentText,
+                          size: 18,
                         ),
-                        const SizedBox(height: 6),
+                        const SizedBox(height: 10),
                         Text(
-                          'By Topic (G9–12)',
+                          'AI Program',
                           style: TextStyle(
                             fontSize: 13.5,
                             fontWeight: FontWeight.w800,
                             color: theme.colorScheme.onSurface,
                           ),
                         ),
-                        const SizedBox(height: 3),
+                        const SizedBox(height: 2),
                         Text(
-                          'Master whole EUEE themes together',
+                          'By topic (G9–12)',
                           style: TextStyle(
-                            fontSize: 11.5,
-                            color: subtext,
-                            height: 1.35,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: accentText,
                           ),
                         ),
                       ],
@@ -288,41 +179,55 @@ class AiWelcomeView extends StatelessWidget {
 
           const SizedBox(height: 16),
 
-          // 3. Three Benefit Cards
-          _BenefitTile(
-            icon: HugeIcons.strokeRoundedBook02,
-            title: 'Exact Textbook Pages Cited',
-            subtitle:
-                'Every module shows the exact Grade, Unit title, and page numbers (e.g. G9 U1 • pp. 1–26) plus direct ACEDEX Quick Notes links.',
-            accent: accent,
-            accentSoft: accentSoft,
-            surface: surface,
-            line: line,
-            subtext: subtext,
-          ),
-          const SizedBox(height: 10),
-          _BenefitTile(
-            icon: HugeIcons.strokeRoundedTarget01,
-            title: 'Acedex AI Prioritizes Weak Subjects',
-            subtitle:
-                'Calibrate your target EUEE score (400–600), weakest subjects, and daily study time in 4 quick steps.',
-            accent: accent,
-            accentSoft: accentSoft,
-            surface: surface,
-            line: line,
-            subtext: subtext,
-          ),
-          const SizedBox(height: 10),
-          _BenefitTile(
-            icon: HugeIcons.strokeRoundedLayers01,
-            title: 'Live 0% → 100% Topic Mastery',
-            subtitle:
-                'Check off each learning step and mastery checkpoint; everything saves straight to your ACEDEX account.',
-            accent: accent,
-            accentSoft: accentSoft,
-            surface: surface,
-            line: line,
-            subtext: subtext,
+          // 3. Single Grouped Feature List
+          Container(
+            decoration: BoxDecoration(
+              color: surface,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: line),
+            ),
+            child: Column(
+              children: List.generate(highlights.length, (idx) {
+                final item = highlights[idx];
+                return Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 13,
+                      ),
+                      child: Row(
+                        children: [
+                          HugeIcon(
+                            icon: item.$1,
+                            color: accentText,
+                            size: 18,
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              item.$2,
+                              style: TextStyle(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w600,
+                                color: theme.colorScheme.onSurface,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (idx < highlights.length - 1)
+                      Divider(
+                        height: 1,
+                        thickness: 1,
+                        indent: 44,
+                        color: line,
+                      ),
+                  ],
+                );
+              }),
+            ),
           ),
 
           const SizedBox(height: 22),
@@ -346,109 +251,13 @@ class AiWelcomeView extends StatelessWidget {
 
           const SizedBox(height: 10),
 
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              HugeIcon(
-                icon: requiresAd
-                    ? HugeIcons.strokeRoundedPlay
-                    : HugeIcons.strokeRoundedTick02,
-                color: subtext,
-                size: 13,
-              ),
-              const SizedBox(width: 6),
-              Flexible(
-                child: Text(
-                  requiresAd
-                      ? 'Generates once per day • Unlocks with 1 rewarded ad'
-                      : 'Generates once per day tailored to your progress',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w600,
-                    color: subtext,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _BenefitTile extends StatelessWidget {
-  final List<List<dynamic>> icon;
-  final String title;
-  final String subtitle;
-  final Color accent;
-  final Color accentSoft;
-  final Color surface;
-  final Color line;
-  final Color subtext;
-
-  const _BenefitTile({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.accent,
-    required this.accentSoft,
-    required this.surface,
-    required this.line,
-    required this.subtext,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: line),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 38,
-            height: 38,
-            decoration: BoxDecoration(
-              color: accentSoft,
-              borderRadius: BorderRadius.circular(11),
-            ),
-            alignment: Alignment.center,
-            child: HugeIcon(
-              icon: icon,
-              color: accent,
-              size: 19,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w800,
-                    color: Theme.of(context).colorScheme.onSurface,
-                  ),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  subtitle,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
-                    height: 1.4,
-                    color: subtext,
-                  ),
-                ),
-              ],
+          Text(
+            requiresAd ? '1 ad · once daily' : 'Once daily',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w600,
+              color: subtext,
             ),
           ),
         ],

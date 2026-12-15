@@ -35,7 +35,7 @@ export function AdminStatsHeader({ submissions }: AdminStatsHeaderProps) {
             <span className="text-[12.5px] font-medium text-slate-400">units</span>
           </div>
         </div>
-        <div className="w-11 h-11 rounded-[14px] bg-purple-50 border border-purple-200/70 flex items-center justify-center text-[#7E22CE] shrink-0">
+        <div className="w-11 h-11 rounded-[14px] bg-[#E5F0E7] border border-[#036D3D]/20 flex items-center justify-center text-[#036D3D] dark:text-[#4ADE80] shrink-0">
           <HugeiconsIcon icon={LayersIcon} size={20} strokeWidth={1.8} />
         </div>
       </div>
@@ -79,7 +79,7 @@ export function AdminStatsHeader({ submissions }: AdminStatsHeaderProps) {
       {/* Card 4: Total Questions Ingested */}
       <div className="admin-surface kpi-card p-5 sm:p-6 flex items-center justify-between gap-4">
         <div>
-          <div className="text-[11px] font-bold tracking-[0.06em] uppercase text-[#7E22CE]">
+          <div className="text-[11px] font-bold tracking-[0.06em] uppercase text-[#036D3D] dark:text-[#4ADE80]">
             Total Ingested
           </div>
           <div className="mt-2 flex items-baseline gap-2">
@@ -89,7 +89,7 @@ export function AdminStatsHeader({ submissions }: AdminStatsHeaderProps) {
             <span className="text-[12.5px] font-medium text-slate-400">questions</span>
           </div>
         </div>
-        <div className="w-11 h-11 rounded-[14px] bg-purple-50 border border-purple-200/75 flex items-center justify-center text-[#7E22CE] shrink-0">
+        <div className="w-11 h-11 rounded-[14px] bg-[#E5F0E7] border border-[#036D3D]/20 flex items-center justify-center text-[#036D3D] dark:text-[#4ADE80] shrink-0">
           <HugeiconsIcon icon={TrendingUpIcon} size={20} strokeWidth={1.8} />
         </div>
       </div>

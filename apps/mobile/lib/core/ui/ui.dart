@@ -18,6 +18,7 @@ export 'feedback/profile_photo_modal.dart';
 export 'inputs/acedex_text_field.dart';
 export 'inputs/acedex_toggle.dart';
 export 'inputs/acedex_theme_toggle.dart';
+export 'inputs/ethiopian_phone_input_formatter.dart';
 export 'badges/acedex_badge.dart';
 export 'progress/acedex_progress.dart';
 export 'progress/acedex_dots_loader.dart';

@@ -3,41 +3,41 @@
 @tailwind utilities;
 
 :root, .light {
-  --background: #FFFFFF;
-  --foreground: #1C1C1E;
-  --card: #F4F4F6;
-  --card-foreground: #1C1C1E;
+  --background: #FCFBF8;
+  --foreground: #111C16;
+  --card: #EEF1EC;
+  --card-foreground: #111C16;
   --card-raised: #FFFFFF;
   --popover: #FFFFFF;
-  --popover-foreground: #1C1C1E;
-  --primary: #8A2BA3;
-  --primary-hover: #782390;
-  --primary-foreground: #FFFFFF;
-  --secondary: #EFE1F2;
-  --secondary-foreground: #8A2BA3;
-  --muted: #F4F4F6;
-  --muted-foreground: #6C6C72;
-  --accent: #8A2BA3;
-  --accent-soft: #EFE1F2;
-  --accent-hover: #782390;
-  --accent-foreground: #FFFFFF;
-  --destructive: #DC2626;
+  --popover-foreground: #111C16;
+  --primary: #036D3D;
+  --primary-hover: #02532E;
+  --primary-foreground: #F4FDF7;
+  --secondary: #EEF1EC;
+  --secondary-foreground: #036D3D;
+  --muted: #EEF1EC;
+  --muted-foreground: #5D665D;
+  --accent: #036D3D;
+  --accent-soft: #E5F0E7;
+  --accent-hover: #02532E;
+  --accent-foreground: #F4FDF7;
+  --destructive: #CC2827;
   --destructive-foreground: #FFFFFF;
-  --success: #16A34A;
-  --success-foreground: #FFFFFF;
-  --warning: #D97706;
+  --success: #22864A;
+  --success-foreground: #F4FDF7;
+  --warning: #DF911A;
   --warning-foreground: #FFFFFF;
-  --info: #8A2BA3;
+  --info: #237FA4;
   --info-foreground: #FFFFFF;
-  --border: #E4E4E8;
-  --input: #E4E4E8;
-  --ring: #8A2BA3;
+  --border: #DFE5DF;
+  --input: #DFE5DF;
+  --ring: #036D3D;
 
   /* Acedex design system aliases */
   --acedex-bg: var(--background);
   --acedex-card: var(--card);
   --acedex-card-raised: var(--card-raised);
-  --acedex-card-hover: #EBEBEF;
+  --acedex-card-hover: #E5EAE2;
   --acedex-border: var(--border);
   --acedex-primary: var(--primary);
   --acedex-primary-hover: var(--primary-hover);
@@ -53,41 +53,41 @@
 }
 
 .dark {
-  --background: #0E0E11;
-  --foreground: #F5F5F7;
-  --card: #1B1B1F;
-  --card-foreground: #F5F5F7;
-  --card-raised: #2B2B31;
-  --popover: #1B1B1F;
-  --popover-foreground: #F5F5F7;
-  --primary: #B866CF;
-  --primary-hover: #C478D8;
-  --primary-foreground: #0B0B0F;
-  --secondary: #271A2C;
-  --secondary-foreground: #B866CF;
-  --muted: #1B1B1F;
-  --muted-foreground: #9A9AA2;
-  --accent: #B866CF;
-  --accent-soft: #271A2C;
-  --accent-hover: #C478D8;
-  --accent-foreground: #0B0B0F;
+  --background: #080F0B;
+  --foreground: #F2F6F3;
+  --card: #0F1A14;
+  --card-foreground: #F2F6F3;
+  --card-raised: #16261E;
+  --popover: #0F1A14;
+  --popover-foreground: #F2F6F3;
+  --primary: #0A874E;
+  --primary-hover: #0C9C5B;
+  --primary-foreground: #F4FDF7;
+  --secondary: #123121;
+  --secondary-foreground: #4ADE80;
+  --muted: #0F1A14;
+  --muted-foreground: #93A89B;
+  --accent: #0A874E;
+  --accent-soft: #123121;
+  --accent-hover: #0C9C5B;
+  --accent-foreground: #F4FDF7;
   --destructive: #F87171;
-  --destructive-foreground: #0B0B0F;
+  --destructive-foreground: #080F0B;
   --success: #4ADE80;
-  --success-foreground: #0B0B0F;
+  --success-foreground: #080F0B;
   --warning: #FBBF24;
-  --warning-foreground: #0B0B0F;
-  --info: #B866CF;
-  --info-foreground: #0B0B0F;
-  --border: #2B2B31;
-  --input: #2B2B31;
-  --ring: #B866CF;
+  --warning-foreground: #080F0B;
+  --info: #38BDF8;
+  --info-foreground: #080F0B;
+  --border: #1F3428;
+  --input: #1F3428;
+  --ring: #4ADE80;
 
   /* Acedex design system aliases */
   --acedex-bg: var(--background);
   --acedex-card: var(--card);
   --acedex-card-raised: var(--card-raised);
-  --acedex-card-hover: #24242A;
+  --acedex-card-hover: #14231B;
   --acedex-border: var(--border);
   --acedex-primary: var(--primary);
   --acedex-primary-hover: var(--primary-hover);
@@ -160,19 +160,17 @@ body {
   transition: transform 0.65s var(--spring-ease), box-shadow 0.45s var(--spring-ease), background-color 0.45s var(--spring-ease);
 }
 
-/* Apple-inspired multi-layered soft depth shadows */
+/* Apple-inspired crisp card depth borders */
 .apple-3d-shadow {
   box-shadow:
-    0 28px 60px -16px rgba(15, 23, 42, 0.08),
-    0 10px 24px -8px rgba(126, 34, 206, 0.05),
+    0 24px 48px -16px rgba(15, 23, 42, 0.08),
     0 2px 6px -1px rgba(15, 23, 42, 0.03),
     0 0 0 1px rgba(15, 23, 42, 0.055);
 }
 
 .dark .apple-3d-shadow {
   box-shadow:
-    0 32px 70px -16px rgba(0, 0, 0, 0.75),
-    0 12px 28px -8px rgba(147, 51, 234, 0.14),
+    0 28px 56px -16px rgba(0, 0, 0, 0.72),
     0 0 0 1px rgba(255, 255, 255, 0.09);
 }
 
@@ -191,7 +189,7 @@ body {
 .dark .card-glare {
   background: radial-gradient(
     circle 280px at var(--glare-x) var(--glare-y),
-    rgba(168, 85, 247, 0.18),
+    rgba(255, 255, 255, 0.08),
     rgba(255, 255, 255, 0) 75%
   );
 }
@@ -224,24 +222,21 @@ body {
   animation: floatSlowB 11s ease-in-out infinite;
 }
 
-/* Tactile 3D Primary Button */
+/* Tactile 3D Primary Button (Forest Emerald, Zero Glow) */
 .btn-3d-acedex {
-  background: linear-gradient(180deg, #8B2CE0 0%, #7E22CE 100%);
+  background: linear-gradient(180deg, #047844 0%, #036D3D 100%);
   box-shadow:
-    0 8px 22px -4px rgba(126, 34, 206, 0.44),
-    0 2px 0 0 #581C87,
+    0 2px 0 0 #024D2B,
     inset 0 1px 0 rgba(255, 255, 255, 0.25);
   transition:
     transform 0.25s var(--spring-ease),
-    box-shadow 0.25s var(--spring-ease),
     filter 0.25s var(--spring-ease);
 }
 
 .btn-3d-acedex:hover:not(:disabled) {
-  transform: translateZ(34px) translateY(-2px);
+  transform: translateZ(34px) translateY(-1px);
   box-shadow:
-    0 14px 28px -4px rgba(126, 34, 206, 0.54),
-    0 3px 0 0 #581C87,
+    0 3px 0 0 #024D2B,
     inset 0 1px 0 rgba(255, 255, 255, 0.32);
   filter: brightness(1.04);
 }
@@ -249,8 +244,7 @@ body {
 .btn-3d-acedex:active:not(:disabled) {
   transform: translateZ(26px) translateY(1.5px) scale(0.985);
   box-shadow:
-    0 4px 12px -2px rgba(126, 34, 206, 0.38),
-    0 0px 0 0 #581C87,
+    0 0px 0 0 #024D2B,
     inset 0 1px 0 rgba(255, 255, 255, 0.18);
 }
 
@@ -343,74 +337,62 @@ body {
 
 .apple-card-hover:hover {
   box-shadow:
-    0 24px 48px -14px rgba(15, 23, 42, 0.09),
-    0 8px 20px -4px rgba(126, 34, 206, 0.06);
-  border-color: rgba(126, 34, 206, 0.16);
+    0 18px 36px -14px rgba(15, 23, 42, 0.08);
+  border-color: rgba(15, 23, 42, 0.14);
   transform: translateY(-2px);
 }
 
-/* Primary ACEDEX Purple Tactile Button */
+/* Primary ACEDEX Forest Emerald Tactile Button (Zero Glow) */
 .btn-acedex-primary {
-  background: linear-gradient(180deg, #8B2CE0 0%, #7E22CE 100%);
-  box-shadow:
-    0 6px 16px -3px rgba(126, 34, 206, 0.36),
-    inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  background: linear-gradient(180deg, #047844 0%, #036D3D 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24);
   transition:
     transform 0.25s var(--spring-ease),
-    box-shadow 0.25s var(--spring-ease),
     filter 0.25s var(--spring-ease);
 }
 
 .btn-acedex-primary:hover:not(:disabled) {
-  transform: translateY(-1.5px);
-  box-shadow:
-    0 10px 22px -3px rgba(126, 34, 206, 0.46),
-    inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  transform: translateY(-1px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
   filter: brightness(1.03);
 }
 
 .btn-acedex-primary:active:not(:disabled) {
   transform: translateY(0.5px) scale(0.985);
-  box-shadow:
-    0 3px 10px -2px rgba(126, 34, 206, 0.32);
+  box-shadow: none;
 }
 
-/* Emerald Outline Action Button */
+/* Emerald Outline Action Button (Zero Glow) */
 .btn-emerald-outline {
   background: #FFFFFF;
   border: 1px solid rgba(16, 185, 129, 0.32);
   color: #059669;
-  box-shadow: 0 2px 6px -1px rgba(16, 185, 129, 0.06);
   transition:
     transform 0.22s var(--spring-ease),
     background-color 0.22s var(--spring-ease),
-    border-color 0.22s var(--spring-ease),
-    box-shadow 0.22s var(--spring-ease);
+    border-color 0.22s var(--spring-ease);
 }
 
 .btn-emerald-outline:hover {
   background: rgba(16, 185, 129, 0.055);
   border-color: rgba(16, 185, 129, 0.55);
   transform: translateY(-1px);
-  box-shadow: 0 6px 14px -3px rgba(16, 185, 129, 0.14);
 }
 
 .btn-emerald-outline:active {
   transform: scale(0.985);
 }
 
-/* Tactile Emerald Solid Button for Admin Approval */
+/* Tactile Emerald Solid Button for Admin Approval (Zero Glow) */
 .btn-emerald-solid {
   background: linear-gradient(180deg, #10B981 0%, #059669 100%);
   border: 1px solid rgba(5, 150, 105, 0.45);
   color: #FFFFFF !important;
   box-shadow:
-    0 4px 14px -2px rgba(16, 185, 129, 0.38),
     0 1px 0 0 #047857,
     inset 0 1px 0 rgba(255, 255, 255, 0.25);
   transition:
     transform 0.22s var(--spring-ease),
-    box-shadow 0.22s var(--spring-ease),
     filter 0.22s var(--spring-ease);
 }
 
@@ -418,7 +400,6 @@ body {
   background: linear-gradient(180deg, #34D399 0%, #10B981 100%);
   transform: translateY(-1px);
   box-shadow:
-    0 8px 20px -3px rgba(16, 185, 129, 0.48),
     0 2px 0 0 #047857,
     inset 0 1px 0 rgba(255, 255, 255, 0.35);
   filter: brightness(1.03);
@@ -426,10 +407,7 @@ body {
 
 .btn-emerald-solid:active:not(:disabled) {
   transform: translateY(1px) scale(0.985);
-  box-shadow:
-    0 2px 6px -1px rgba(16, 185, 129, 0.3),
-    0 0 0 0 #047857,
-    inset 0 1px 0 rgba(255, 255, 255, 0.15);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15);
 }
 
 /* Staggered Card Entrance */
@@ -490,9 +468,7 @@ body {
 
 .kpi-card:hover {
   transform: translateY(-2px);
-  box-shadow:
-    0 20px 40px -14px rgba(15, 23, 42, 0.08),
-    0 6px 16px -4px rgba(126, 34, 206, 0.05);
+  box-shadow: 0 14px 28px -12px rgba(15, 23, 42, 0.08);
 }
 
 @keyframes rowFadeIn {
@@ -510,18 +486,18 @@ body {
   animation: rowFadeIn 0.36s var(--spring-ease) forwards;
 }
 
-/* Dark Mode Overrides for Elevated Surfaces */
+/* Dark Mode Overrides for Elevated Surfaces (Forest Obsidian) */
 .dark .admin-surface {
-  background: #14141B;
-  border-color: rgba(255, 255, 255, 0.08);
+  background: #0F1A14;
+  border-color: #1F3428;
   box-shadow:
     0 14px 34px -14px rgba(0, 0, 0, 0.45),
     0 3px 10px -2px rgba(0, 0, 0, 0.25);
 }
 
 .dark .apple-card {
-  background: #14141B;
-  border-color: rgba(255, 255, 255, 0.08);
+  background: #0F1A14;
+  border-color: #1F3428;
   box-shadow:
     0 16px 36px -14px rgba(0, 0, 0, 0.45),
     0 4px 12px -2px rgba(0, 0, 0, 0.25);

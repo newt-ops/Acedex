@@ -131,44 +131,37 @@ class _ScoreSimulatorSheetState extends State<ScoreSimulatorSheet> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'EUEE 2026 PROJECTION',
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 0.8,
-                              color: accentColor,
-                            ),
-                          ),
-                          Text(
-                            'What-If Score Simulator',
-                            style: TextStyle(
-                              fontSize: 17,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: -0.3,
-                              color: theme.colorScheme.onSurface,
-                            ),
-                          ),
-                        ],
+                      Text(
+                        'Score Simulator',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.3,
+                          color: theme.colorScheme.onSurface,
+                        ),
                       ),
-                      AcedexBounceable(
-                        onTap: () => Navigator.of(context).pop(),
-                        child: Container(
-                          width: 32,
-                          height: 32,
-                          decoration: BoxDecoration(
-                            color: surfaceColor,
-                            shape: BoxShape.circle,
-                            border: Border.all(color: lineColor),
-                          ),
-                          alignment: Alignment.center,
-                          child: HugeIcon(
-                            icon: HugeIcons.strokeRoundedCancel01,
-                            color: theme.colorScheme.onSurface,
-                            size: 16,
+                      Tooltip(
+                        message: 'Close',
+                        child: Semantics(
+                          button: true,
+                          label: 'Close',
+                          child: AcedexBounceable(
+                            onTap: () => Navigator.of(context).pop(),
+                            child: Container(
+                              width: 32,
+                              height: 32,
+                              decoration: BoxDecoration(
+                                color: surfaceColor,
+                                shape: BoxShape.circle,
+                                border: Border.all(color: lineColor),
+                              ),
+                              alignment: Alignment.center,
+                              child: HugeIcon(
+                                icon: HugeIcons.strokeRoundedCancel01,
+                                color: theme.colorScheme.onSurface,
+                                size: 16,
+                              ),
+                            ),
                           ),
                         ),
                       ),
@@ -201,16 +194,6 @@ class _ScoreSimulatorSheetState extends State<ScoreSimulatorSheet> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
-                                  'PROJECTED TOTAL SCORE',
-                                  style: TextStyle(
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w800,
-                                    letterSpacing: 0.8,
-                                    color: subtextColor,
-                                  ),
-                                ),
-                                const SizedBox(height: 2),
                                 Row(
                                   crossAxisAlignment: CrossAxisAlignment.baseline,
                                   textBaseline: TextBaseline.alphabetic,
@@ -221,6 +204,7 @@ class _ScoreSimulatorSheetState extends State<ScoreSimulatorSheet> {
                                         fontSize: 28,
                                         fontWeight: FontWeight.w800,
                                         letterSpacing: -0.5,
+                                        fontFeatures: const [FontFeature.tabularFigures()],
                                         color: theme.colorScheme.onSurface,
                                       ),
                                     ),
@@ -282,66 +266,83 @@ class _ScoreSimulatorSheetState extends State<ScoreSimulatorSheet> {
 
                     const SizedBox(height: 14),
 
-                    // 6 Sliders for all EUEE Exam Subjects (including English & SAT)
-                    for (final subj in widget.subjects) ...[
-                      Container(
-                        margin: const EdgeInsets.only(bottom: 10),
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: surfaceColor,
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: lineColor),
-                        ),
-                        child: Column(
-                          children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text(
-                                  subj.name,
-                                  style: TextStyle(
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.w700,
-                                    color: theme.colorScheme.onSurface,
-                                  ),
-                                ),
-                                Text(
-                                  '${_scores[subj.id] ?? subj.score} / 100',
-                                  style: TextStyle(
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.w800,
-                                    color: accentColor,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            SliderTheme(
-                              data: SliderThemeData(
-                                trackHeight: 6,
-                                activeTrackColor: accentColor,
-                                inactiveTrackColor: lineColor,
-                                thumbColor: accentColor,
-                                overlayColor: accentColor.withValues(alpha: 0.16),
-                                thumbShape: const RoundSliderThumbShape(
-                                  enabledThumbRadius: 9,
-                                  elevation: 2,
-                                ),
-                              ),
-                              child: Slider(
-                                min: 0,
-                                max: 100,
-                                value: (_scores[subj.id] ?? subj.score).toDouble().clamp(0, 100),
-                                onChanged: (val) {
-                                  setState(() {
-                                    _scores[subj.id] = val.round();
-                                  });
-                                },
-                              ),
-                            ),
-                          ],
-                        ),
+                    // Grouped Subject Sliders Container (Zero per-item card soup)
+                    Container(
+                      decoration: BoxDecoration(
+                        color: surfaceColor,
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: lineColor),
                       ),
-                    ],
+                      child: Column(
+                        children: List.generate(widget.subjects.length, (idx) {
+                          final subj = widget.subjects[idx];
+                          return Column(
+                            children: [
+                              Padding(
+                                padding: const EdgeInsets.fromLTRB(14, 10, 14, 4),
+                                child: Column(
+                                  children: [
+                                    Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        Text(
+                                          subj.name,
+                                          style: TextStyle(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w700,
+                                            color: theme.colorScheme.onSurface,
+                                          ),
+                                        ),
+                                        Text(
+                                          '${_scores[subj.id] ?? subj.score} / 100',
+                                          style: TextStyle(
+                                            fontSize: 12.5,
+                                            fontWeight: FontWeight.w800,
+                                            fontFeatures: const [
+                                              FontFeature.tabularFigures(),
+                                            ],
+                                            color: subtextColor,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    SliderTheme(
+                                      data: SliderThemeData(
+                                        trackHeight: 5,
+                                        activeTrackColor: accentColor,
+                                        inactiveTrackColor: lineColor,
+                                        thumbColor: accentColor,
+                                        overlayColor:
+                                            accentColor.withValues(alpha: 0.14),
+                                        thumbShape: const RoundSliderThumbShape(
+                                          enabledThumbRadius: 8,
+                                          elevation: 1,
+                                        ),
+                                      ),
+                                      child: Slider(
+                                        min: 0,
+                                        max: 100,
+                                        value: (_scores[subj.id] ?? subj.score)
+                                            .toDouble()
+                                            .clamp(0, 100),
+                                        onChanged: (val) {
+                                          setState(() {
+                                            _scores[subj.id] = val.round();
+                                          });
+                                        },
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              if (idx < widget.subjects.length - 1)
+                                Divider(height: 1, thickness: 1, color: lineColor),
+                            ],
+                          );
+                        }),
+                      ),
+                    ),
 
                     const SizedBox(height: 8),
 
@@ -389,13 +390,6 @@ class _ScoreSimulatorSheetState extends State<ScoreSimulatorSheet> {
                               decoration: BoxDecoration(
                                 color: accentColor,
                                 borderRadius: BorderRadius.circular(999),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: accentColor.withValues(alpha: 0.38),
-                                    blurRadius: 12,
-                                    offset: const Offset(0, 4),
-                                  ),
-                                ],
                               ),
                               alignment: Alignment.center,
                               child: const Text(

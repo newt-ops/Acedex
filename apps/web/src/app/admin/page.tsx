@@ -58,7 +58,7 @@ export default function AdminPage() {
   useEffect(() => {
     if (!authLoading) {
       if (!isAuthenticated) {
-        router.push('/');
+        router.push('/portal');
       } else if (!isAdmin) {
         router.push('/student');
       } else {
@@ -190,20 +190,20 @@ export default function AdminPage() {
   if (authLoading || !profile) {
     return (
       <div className="flex-1 flex items-center justify-center min-h-[60vh]">
-        <HugeiconsIcon icon={Loading01Icon} size={32} className="animate-spin text-[#7E22CE]" strokeWidth={2} />
+        <HugeiconsIcon icon={Loading01Icon} size={32} className="animate-spin text-[#036D3D] dark:text-[#4ADE80]" strokeWidth={2} />
       </div>
     );
   }
 
   return (
-    <div className="flex-1 flex flex-col min-h-screen bg-[#F8F9FB] pb-16 selection:bg-purple-500/15 selection:text-purple-700">
+    <div className="flex-1 flex flex-col min-h-screen bg-[#FCFBF8] dark:bg-[#080F0B] pb-16 selection:bg-[#036D3D]/15 selection:text-[#036D3D]">
       <Navbar />
 
       <main className="flex-1 w-full max-w-[1640px] mx-auto px-4 sm:px-8 lg:px-10 py-6 sm:py-8 space-y-6">
         {/* 1. Hero Command Banner */}
         <section className="admin-surface p-6 sm:p-7 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
           <div>
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-purple-50 border border-purple-200/75 text-[#7E22CE] text-[11.5px] font-semibold mb-2.5">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E5F0E7] border border-[#036D3D]/20 text-[#036D3D] dark:text-[#4ADE80] text-[11.5px] font-semibold mb-2.5">
               <HugeiconsIcon icon={ShieldCheckIcon} size={14} className="shrink-0" strokeWidth={2} />
               <span>Master Review &amp; Exporter Hub</span>
             </div>
@@ -225,7 +225,7 @@ export default function AdminPage() {
               disabled={filteredSubmissions.length === 0}
               className="inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-[14px] bg-white hover:bg-slate-50 border border-slate-200/90 text-[13px] font-semibold text-slate-700 hover:text-slate-900 shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-all active:scale-95 cursor-pointer disabled:opacity-50"
             >
-              <HugeiconsIcon icon={Download01Icon} size={16} className="text-[#7E22CE]" strokeWidth={2} />
+              <HugeiconsIcon icon={Download01Icon} size={16} className="text-[#036D3D] dark:text-[#4ADE80]" strokeWidth={2} />
               <span>Export Canonical Bundle</span>
             </button>
           </div>
@@ -259,7 +259,7 @@ export default function AdminPage() {
         {/* 4. Table / Content Views */}
         {loading ? (
           <div className="py-20 flex flex-col items-center justify-center text-slate-400 gap-2">
-            <HugeiconsIcon icon={Loading01Icon} size={32} className="animate-spin text-[#7E22CE]" strokeWidth={2} />
+            <HugeiconsIcon icon={Loading01Icon} size={32} className="animate-spin text-[#036D3D] dark:text-[#4ADE80]" strokeWidth={2} />
             <span className="text-sm font-medium">Loading submission queue...</span>
           </div>
         ) : (

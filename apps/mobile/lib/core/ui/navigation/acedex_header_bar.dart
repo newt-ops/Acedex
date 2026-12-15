@@ -82,40 +82,42 @@ class _AcedexHeaderBarState extends State<AcedexHeaderBar> {
 
   void _showThemeModePopover(BuildContext context) {
     HapticFeedback.selectionClick();
+    final hostTheme = Theme.of(context);
+    final isDark = hostTheme.brightness == Brightness.dark;
+
     showGeneralDialog(
       context: context,
       barrierDismissible: true,
-      barrierLabel: 'Dismiss Theme Popover',
-      barrierColor: Colors.black.withValues(alpha: 0.32),
-      transitionDuration: const Duration(milliseconds: 280),
+      barrierLabel: 'Dismiss Appearance Menu',
+      barrierColor: Colors.black.withValues(alpha: isDark ? 0.56 : 0.24),
+      transitionDuration: const Duration(milliseconds: 260),
       pageBuilder: (dialogContext, animation, secondaryAnimation) {
         final theme = Theme.of(context);
-        final isDark = theme.brightness == Brightness.dark;
-        final popoverBg = isDark ? AppColors.darkSurface : Colors.white;
-        final border = isDark ? AppColors.darkLine : const Color(0xFFE5E5EB);
-        final subtextColor = isDark ? AppColors.darkSubtext : AppColors.lightSubtext;
-        final primaryColor = isDark ? AppColors.darkAccentText : theme.colorScheme.primary;
+        final dark = theme.brightness == Brightness.dark;
+        final popoverBg = dark ? AppColors.darkRaised : Colors.white;
+        final border = dark
+            ? Colors.white.withValues(alpha: 0.14)
+            : AppColors.lightLine;
+        final primaryColor =
+            dark ? AppColors.darkAccentText : theme.colorScheme.primary;
 
         final modes = [
           (
             ThemeMode.system,
             HugeIcons.strokeRoundedLaptop,
-            'System Default',
-            'Follow device settings',
-            isDark ? Colors.white70 : const Color(0xFF4B5563),
+            'System',
+            dark ? Colors.white70 : const Color(0xFF4B5563),
           ),
           (
             ThemeMode.light,
             HugeIcons.strokeRoundedSun02,
-            'Light Mode',
-            'Clean, bright interface',
+            'Light',
             const Color(0xFFF59E0B),
           ),
           (
             ThemeMode.dark,
             HugeIcons.strokeRoundedMoon02,
-            'Dark Mode',
-            'Deep OLED night palette',
+            'Dark',
             const Color(0xFF38BDF8),
           ),
         ];
@@ -124,20 +126,21 @@ class _AcedexHeaderBarState extends State<AcedexHeaderBar> {
           child: Align(
             alignment: Alignment.topRight,
             child: Padding(
-              padding: const EdgeInsets.only(top: 54, right: 16),
+              padding: const EdgeInsets.only(top: 66, right: 16),
               child: Material(
                 color: Colors.transparent,
                 child: Container(
-                  width: 260,
+                  width: 172,
+                  padding: const EdgeInsets.symmetric(vertical: 4),
                   decoration: BoxDecoration(
                     color: popoverBg,
-                    borderRadius: BorderRadius.circular(20),
+                    borderRadius: BorderRadius.circular(18),
                     border: Border.all(color: border, width: 1.2),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withValues(alpha: isDark ? 0.45 : 0.12),
+                        color: Colors.black.withValues(alpha: dark ? 0.65 : 0.14),
                         blurRadius: 24,
-                        offset: const Offset(0, 8),
+                        offset: const Offset(0, 10),
                       ),
                     ],
                   ),
@@ -148,56 +151,18 @@ class _AcedexHeaderBarState extends State<AcedexHeaderBar> {
                       return Column(
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          // Popover Header
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text(
-                                  'APPEARANCE',
-                                  style: TextStyle(
-                                    fontSize: 10.5,
-                                    fontWeight: FontWeight.w800,
-                                    letterSpacing: 0.8,
-                                    color: subtextColor,
-                                  ),
-                                ),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                                  decoration: BoxDecoration(
-                                    color: primaryColor.withValues(alpha: 0.12),
-                                    borderRadius: BorderRadius.circular(6),
-                                  ),
-                                  child: Text(
-                                    currentMode.name.toUpperCase(),
-                                    style: TextStyle(
-                                      fontSize: 9,
-                                      fontWeight: FontWeight.w800,
-                                      letterSpacing: 0.5,
-                                      color: primaryColor,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          Divider(
-                            height: 1,
-                            thickness: 1,
-                            color: isDark ? const Color(0xFF282830) : const Color(0xFFEEEEF2),
-                          ),
-                          // 3 Features List (System, Light, Dark)
-                          ...modes.map((item) {
-                            final mode = item.$1;
-                            final icon = item.$2;
-                            final title = item.$3;
-                            final subtitle = item.$4;
-                            final iconColor = item.$5;
-                            final isSelected = currentMode == mode;
+                        children: modes.map((item) {
+                          final mode = item.$1;
+                          final icon = item.$2;
+                          final title = item.$3;
+                          final iconColor = item.$4;
+                          final isSelected = currentMode == mode;
 
-                            return InkWell(
+                          return Semantics(
+                            selected: isSelected,
+                            button: true,
+                            label: '$title appearance mode',
+                            child: InkWell(
                               key: Key('theme_option_${mode.name}'),
                               onTap: () {
                                 HapticFeedback.selectionClick();
@@ -205,65 +170,62 @@ class _AcedexHeaderBarState extends State<AcedexHeaderBar> {
                                 Navigator.of(dialogContext).pop();
                               },
                               child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 10,
+                                ),
                                 color: isSelected
-                                    ? primaryColor.withValues(alpha: isDark ? 0.12 : 0.08)
+                                    ? primaryColor.withValues(
+                                        alpha: dark ? 0.14 : 0.08,
+                                      )
                                     : Colors.transparent,
                                 child: Row(
                                   children: [
                                     Container(
-                                      width: 32,
-                                      height: 32,
+                                      width: 28,
+                                      height: 28,
                                       decoration: BoxDecoration(
                                         color: isSelected
                                             ? iconColor.withValues(alpha: 0.16)
-                                            : (isDark ? AppColors.darkRaised : const Color(0xFFF1F1F5)),
-                                        borderRadius: BorderRadius.circular(9),
+                                            : (dark
+                                                ? AppColors.darkSurface
+                                                : AppColors.lightSurface),
+                                        borderRadius: BorderRadius.circular(8),
                                       ),
                                       alignment: Alignment.center,
                                       child: HugeIcon(
                                         icon: icon,
                                         color: iconColor,
-                                        size: 16,
+                                        size: 15,
                                       ),
                                     ),
-                                    const SizedBox(width: 11),
+                                    const SizedBox(width: 10),
                                     Expanded(
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            title,
-                                            style: TextStyle(
-                                              fontSize: 12.5,
-                                              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
-                                              color: isSelected ? primaryColor : theme.colorScheme.onSurface,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 1.5),
-                                          Text(
-                                            subtitle,
-                                            style: TextStyle(
-                                              fontSize: 10,
-                                              fontWeight: FontWeight.w500,
-                                              color: subtextColor,
-                                            ),
-                                          ),
-                                        ],
+                                      child: Text(
+                                        title,
+                                        style: TextStyle(
+                                          fontSize: 13,
+                                          fontWeight: isSelected
+                                              ? FontWeight.w700
+                                              : FontWeight.w600,
+                                          color: isSelected
+                                              ? primaryColor
+                                              : theme.colorScheme.onSurface,
+                                        ),
                                       ),
                                     ),
                                     if (isSelected)
                                       Icon(
                                         Icons.check_rounded,
-                                        size: 17,
+                                        size: 16,
                                         color: primaryColor,
                                       ),
                                   ],
                                 ),
                               ),
-                            );
-                          }),
-                        ],
+                            ),
+                          );
+                        }).toList(),
                       );
                     },
                   ),
@@ -363,16 +325,6 @@ class _AcedexHeaderBarState extends State<AcedexHeaderBar> {
                                         AppColors.accentDark,
                                       ],
                               ),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: (isDark
-                                          ? AppColors.darkPrimary
-                                          : AppColors.emerald)
-                                      .withValues(alpha: 0.30),
-                                  blurRadius: 12,
-                                  offset: const Offset(0, 4),
-                                ),
-                              ],
                             ),
                             padding: const EdgeInsets.all(2),
                             child: Container(

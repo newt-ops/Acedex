@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:hugeicons/hugeicons.dart';
@@ -5,17 +6,29 @@ import '../../../main.dart';
 import '../../theme/app_colors.dart';
 import '../animations/bounceable.dart';
 
-/// Cupertino-Grade Icon-Only 3-Mode Theme Segmented Control
+/// The 3 canonical Acedex Theme Toggle variants:
+/// - [capsule]: Compact 3-way icon capsule (System / Light / Dark) for headers
+/// - [labeled]: Expanding 3-way labeled segmented pill (Auto / Light / Dark) for profile/settings
+/// - [orbit]: Single-tap binary Light <-> Dark switch with opposing track icons
+enum AcedexThemeToggleStyle {
+  capsule,
+  labeled,
+  orbit,
+}
+
+/// Custom 3-Style Forest Emerald Theme Selector (Mobile)
 ///
-/// Clean, symmetrical 3-option control displaying only icons for
-/// System, Light, and Dark modes with a fluid sliding glider pill,
-/// continuous squircles, and tactile haptic feedback.
+/// Built with border-safe inner sizing so `Container` borders never compress
+/// thumb geometry, fluid spring-eased sliding indicators, subtle icon micro-
+/// rotations, and strictly zero colored glow effects.
 class AcedexThemeToggle extends StatelessWidget {
+  final AcedexThemeToggleStyle style;
   final bool compact;
   final bool onDarkHeader;
 
   const AcedexThemeToggle({
     super.key,
+    this.style = AcedexThemeToggleStyle.capsule,
     this.compact = false,
     this.onDarkHeader = false,
   });
@@ -25,105 +38,131 @@ class AcedexThemeToggle extends StatelessWidget {
     return ValueListenableBuilder<ThemeMode>(
       valueListenable: AcedexApp.themeModeNotifier,
       builder: (context, currentMode, _) {
-        final theme = Theme.of(context);
-        final isDark = theme.brightness == Brightness.dark;
-        final accent = isDark ? AppColors.darkAccent : AppColors.lightAccent;
-        final accentText = isDark
-            ? AppColors.darkAccentText
-            : AppColors.lightPrimary;
-        final surface = onDarkHeader
-            ? Colors.white.withValues(alpha: isDark ? 0.07 : 0.10)
-            : (isDark ? AppColors.darkSurface : AppColors.lightSurface);
-        final line = onDarkHeader
-            ? (isDark
-                  ? AppColors.darkAccentText.withValues(alpha: 0.24)
-                  : Colors.white.withValues(alpha: 0.18))
-            : (isDark ? AppColors.darkLine : AppColors.lightLine);
-        final subtext = onDarkHeader
-            ? Colors.white.withValues(alpha: 0.60)
-            : (isDark ? AppColors.darkSubtext : AppColors.lightSubtext);
+        switch (style) {
+          case AcedexThemeToggleStyle.capsule:
+            return _CapsuleThemeToggle(
+              currentMode: currentMode,
+              compact: compact,
+              onDarkHeader: onDarkHeader,
+            );
+          case AcedexThemeToggleStyle.labeled:
+            return _LabeledThemeToggle(currentMode: currentMode);
+          case AcedexThemeToggleStyle.orbit:
+            return _OrbitThemeToggle(currentMode: currentMode);
+        }
+      },
+    );
+  }
+}
 
-        final modes = const [
-          (ThemeMode.system, HugeIcons.strokeRoundedLaptop, 'System'),
-          (ThemeMode.light, HugeIcons.strokeRoundedSun02, 'Light'),
-          (ThemeMode.dark, HugeIcons.strokeRoundedMoon02, 'Dark'),
-        ];
+/// Style 01: Signature 3-Way Icon Capsule (System / Light / Dark)
+class _CapsuleThemeToggle extends StatelessWidget {
+  final ThemeMode currentMode;
+  final bool compact;
+  final bool onDarkHeader;
 
-        final selectedIndex = modes.indexWhere((m) => m.$1 == currentMode);
-        final activeIndex = selectedIndex >= 0 ? selectedIndex : 0;
+  const _CapsuleThemeToggle({
+    required this.currentMode,
+    required this.compact,
+    required this.onDarkHeader,
+  });
 
-        final slotWidth = compact ? 30.0 : 34.0;
-        final slotHeight = compact ? 26.0 : 28.0;
-        final iconSize = compact ? 14.0 : 15.5;
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
-        return Container(
-          height: slotHeight + 6.0,
-          padding: const EdgeInsets.all(3.0),
-          decoration: BoxDecoration(
-            color: surface,
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: line, width: 1.0),
-          ),
+    final trackBg = onDarkHeader
+        ? Colors.white.withValues(alpha: isDark ? 0.08 : 0.12)
+        : (isDark ? AppColors.darkSurface : AppColors.lightSurface);
+
+    final trackBorder = onDarkHeader
+        ? (isDark
+            ? AppColors.darkAccentText.withValues(alpha: 0.28)
+            : Colors.white.withValues(alpha: 0.22))
+        : (isDark ? AppColors.darkLine : AppColors.lightLine);
+
+    final thumbGradient = onDarkHeader
+        ? null
+        : LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: isDark
+                ? const [AppColors.darkAccent, AppColors.emeraldDeep]
+                : const [AppColors.emerald, AppColors.emeraldDeep],
+          );
+
+    final thumbColor = onDarkHeader ? AppColors.onAccentLight : null;
+    final thumbBorderColor = onDarkHeader
+        ? AppColors.leafHighlight
+        : AppColors.leafHighlight.withValues(alpha: 0.55);
+
+    final activeIconColor =
+        onDarkHeader ? AppColors.emerald : AppColors.onAccentLight;
+    final inactiveIconColor = onDarkHeader
+        ? AppColors.onAccentLight.withValues(alpha: 0.72)
+        : (isDark ? AppColors.darkSubtext : AppColors.lightSubtext);
+
+    const modes = [
+      (ThemeMode.system, HugeIcons.strokeRoundedLaptop, 'System'),
+      (ThemeMode.light, HugeIcons.strokeRoundedSun02, 'Light'),
+      (ThemeMode.dark, HugeIcons.strokeRoundedMoon02, 'Dark'),
+    ];
+
+    final idx = modes.indexWhere((m) => m.$1 == currentMode);
+    final activeIndex = idx >= 0 ? idx : 0;
+
+    final slotWidth = compact ? 34.0 : 36.0;
+    final slotHeight = compact ? 28.0 : 32.0;
+    const trackPadding = 3.0;
+    const borderWidth = 1.2;
+
+    // SizedBox sits inside border + padding so the inner 3-slot grid never clips.
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: trackBg,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: trackBorder, width: borderWidth),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(trackPadding),
+        child: SizedBox(
+          width: slotWidth * modes.length,
+          height: slotHeight,
           child: Stack(
             children: [
-              // Sliding Animated Glider Pill
               AnimatedPositioned(
-                duration: const Duration(milliseconds: 250),
+                duration: const Duration(milliseconds: 300),
                 curve: Curves.easeOutCubic,
                 left: activeIndex * slotWidth,
                 top: 0,
                 width: slotWidth,
                 height: slotHeight,
-                child: Container(
+                child: DecoratedBox(
                   decoration: BoxDecoration(
-                    gradient: onDarkHeader
-                        ? const LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [Color(0xFF0D9657), Color(0xFF036D3D)],
-                          )
-                        : null,
-                    color: onDarkHeader
-                        ? null
-                        : (isDark
-                              ? AppColors.darkAccentSoft
-                              : AppColors.lightAccentSoft),
+                    color: thumbColor,
+                    gradient: thumbGradient,
                     borderRadius: BorderRadius.circular(999),
-                    border: Border.all(
-                      color: onDarkHeader
-                          ? AppColors.limeHighlight.withValues(alpha: 0.45)
-                          : accent.withValues(alpha: 0.5),
-                      width: 1.0,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: (onDarkHeader ? AppColors.darkAccent : accent)
-                            .withValues(
-                              alpha: onDarkHeader
-                                  ? 0.45
-                                  : (isDark ? 0.25 : 0.12),
-                            ),
-                        blurRadius: onDarkHeader ? 10 : 6,
-                        offset: const Offset(0, 1),
-                      ),
-                    ],
+                    border: Border.all(color: thumbBorderColor, width: 1.2),
                   ),
                 ),
               ),
-
-              // Interactive Icon Buttons Row
               Row(
-                mainAxisSize: MainAxisSize.min,
-                children: List.generate(modes.length, (index) {
-                  final mode = modes[index].$1;
-                  final icon = modes[index].$2;
-                  final tooltip = modes[index].$3;
-                  final isSelected = activeIndex == index;
+                children: List.generate(modes.length, (i) {
+                  final mode = modes[i].$1;
+                  final icon = modes[i].$2;
+                  final tooltip = modes[i].$3;
+                  final isSelected = activeIndex == i;
+
+                  final double targetAngle = switch (mode) {
+                    ThemeMode.light when isSelected => math.pi / 4,
+                    ThemeMode.dark when isSelected => -math.pi / 11,
+                    _ => 0.0,
+                  };
 
                   return Tooltip(
                     message: tooltip,
                     child: AcedexBounceable(
-                      scaleFactor: 0.90,
+                      scaleFactor: 0.88,
                       onTap: () {
                         HapticFeedback.selectionClick();
                         AcedexApp.setThemeMode(mode);
@@ -132,12 +171,26 @@ class AcedexThemeToggle extends StatelessWidget {
                         width: slotWidth,
                         height: slotHeight,
                         child: Center(
-                          child: HugeIcon(
-                            icon: icon,
-                            size: iconSize,
-                            color: isSelected
-                                ? (onDarkHeader ? Colors.white : accentText)
-                                : subtext,
+                          child: AnimatedScale(
+                            duration: const Duration(milliseconds: 260),
+                            curve: Curves.easeOutCubic,
+                            scale: isSelected ? 1.08 : 1.0,
+                            child: TweenAnimationBuilder<double>(
+                              tween: Tween<double>(end: targetAngle),
+                              duration: const Duration(milliseconds: 280),
+                              curve: Curves.easeOutCubic,
+                              builder: (_, angle, child) => Transform.rotate(
+                                angle: angle,
+                                child: child,
+                              ),
+                              child: HugeIcon(
+                                icon: icon,
+                                size: compact ? 14.5 : 15.5,
+                                color: isSelected
+                                    ? activeIconColor
+                                    : inactiveIconColor,
+                              ),
+                            ),
                           ),
                         ),
                       ),
@@ -147,8 +200,274 @@ class AcedexThemeToggle extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Style 02: Expanding Labeled Segment Pill (Auto / Light / Dark)
+class _LabeledThemeToggle extends StatelessWidget {
+  final ThemeMode currentMode;
+
+  const _LabeledThemeToggle({required this.currentMode});
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final trackBg = isDark ? AppColors.darkSurface : AppColors.lightSurface;
+    final trackBorder = isDark ? AppColors.darkLine : AppColors.lightLine;
+    final raisedPillBg = isDark ? AppColors.darkRaised : AppColors.lightRaised;
+    final pillBorder = isDark ? AppColors.leafHighlight : AppColors.emerald;
+    final activeText = isDark ? AppColors.darkAccentText : AppColors.emerald;
+    final inactiveText = isDark ? AppColors.darkSubtext : AppColors.lightSubtext;
+
+    const modes = [
+      (ThemeMode.system, HugeIcons.strokeRoundedLaptop, 'Auto', 'System'),
+      (ThemeMode.light, HugeIcons.strokeRoundedSun02, 'Light', 'Light'),
+      (ThemeMode.dark, HugeIcons.strokeRoundedMoon02, 'Dark', 'Dark'),
+    ];
+
+    final idx = modes.indexWhere((m) => m.$1 == currentMode);
+    final activeIndex = idx >= 0 ? idx : 0;
+
+    const slotHeight = 36.0;
+    const trackPadding = 4.0;
+    const borderWidth = 1.2;
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final maxAvailable = constraints.hasBoundedWidth
+            ? constraints.maxWidth
+            : 292.0;
+        final totalWidth = maxAvailable.clamp(210.0, 310.0);
+        final innerWidth = totalWidth - (trackPadding * 2) - (borderWidth * 2);
+        final slotWidth = innerWidth / modes.length;
+
+        return SizedBox(
+          width: totalWidth,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: trackBg,
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: trackBorder, width: borderWidth),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(trackPadding),
+              child: SizedBox(
+                width: innerWidth,
+                height: slotHeight,
+                child: Stack(
+                  children: [
+                    AnimatedPositioned(
+                      duration: const Duration(milliseconds: 300),
+                      curve: Curves.easeOutCubic,
+                      left: activeIndex * slotWidth,
+                      top: 0,
+                      width: slotWidth,
+                      height: slotHeight,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: raisedPillBg,
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(color: pillBorder, width: 1.4),
+                        ),
+                      ),
+                    ),
+                    Row(
+                      children: List.generate(modes.length, (i) {
+                        final mode = modes[i].$1;
+                        final icon = modes[i].$2;
+                        final label = modes[i].$3;
+                        final tooltip = modes[i].$4;
+                        final isSelected = activeIndex == i;
+
+                        return Tooltip(
+                          message: tooltip,
+                          child: AcedexBounceable(
+                            scaleFactor: 0.94,
+                            onTap: () {
+                              HapticFeedback.selectionClick();
+                              AcedexApp.setThemeMode(mode);
+                            },
+                            child: SizedBox(
+                              width: slotWidth,
+                              height: slotHeight,
+                              child: Center(
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        HugeIcon(
+                                          icon: icon,
+                                          size: 14,
+                                          color: isSelected
+                                              ? activeText
+                                              : inactiveText,
+                                        ),
+                                        const SizedBox(width: 5),
+                                        Text(
+                                          label,
+                                          style: TextStyle(
+                                            fontSize: 12.5,
+                                            fontWeight: FontWeight.w700,
+                                            letterSpacing: -0.1,
+                                            color: isSelected
+                                                ? activeText
+                                                : inactiveText,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        );
+                      }),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
         );
       },
+    );
+  }
+}
+
+/// Style 03: Single-Tap Binary Orbit Switch (Light <-> Dark)
+class _OrbitThemeToggle extends StatelessWidget {
+  final ThemeMode currentMode;
+
+  const _OrbitThemeToggle({required this.currentMode});
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final activeThemeDark = switch (currentMode) {
+      ThemeMode.dark => true,
+      ThemeMode.light => false,
+      ThemeMode.system => isDark,
+    };
+
+    final trackBg = isDark ? AppColors.darkAccentSoft : AppColors.lightAccentSoft;
+    final trackBorder = isDark ? AppColors.darkLine : AppColors.lightLine;
+    final trackIconColor =
+        isDark ? AppColors.darkAccentText : AppColors.emerald;
+
+    const innerWidth = 68.0;
+    const knobSize = 32.0;
+    const trackPadding = 3.0;
+    const borderWidth = 1.4;
+
+    return Tooltip(
+      message: activeThemeDark ? 'Switch to Light Mode' : 'Switch to Dark Mode',
+      child: AcedexBounceable(
+        scaleFactor: 0.93,
+        onTap: () {
+          HapticFeedback.lightImpact();
+          AcedexApp.setThemeMode(
+            activeThemeDark ? ThemeMode.light : ThemeMode.dark,
+          );
+        },
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: trackBg,
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: trackBorder, width: borderWidth),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(trackPadding),
+            child: SizedBox(
+              width: innerWidth,
+              height: knobSize,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      SizedBox(
+                        width: 30,
+                        height: 30,
+                        child: Center(
+                          child: HugeIcon(
+                            icon: HugeIcons.strokeRoundedSun02,
+                            size: 14,
+                            color: trackIconColor.withValues(alpha: 0.55),
+                          ),
+                        ),
+                      ),
+                      SizedBox(
+                        width: 30,
+                        height: 30,
+                        child: Center(
+                          child: HugeIcon(
+                            icon: HugeIcons.strokeRoundedMoon02,
+                            size: 13.5,
+                            color: trackIconColor.withValues(alpha: 0.55),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  AnimatedPositioned(
+                    duration: const Duration(milliseconds: 300),
+                    curve: Curves.easeOutCubic,
+                    left: activeThemeDark ? innerWidth - knobSize : 0.0,
+                    top: 0,
+                    width: knobSize,
+                    height: knobSize,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: isDark
+                              ? const [
+                                  AppColors.darkAccent,
+                                  AppColors.emeraldDeep,
+                                ]
+                              : const [
+                                  AppColors.emerald,
+                                  AppColors.emeraldDeep,
+                                ],
+                        ),
+                        border: Border.all(
+                          color: AppColors.leafHighlight,
+                          width: 1.2,
+                        ),
+                      ),
+                      child: Center(
+                        child: AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 220),
+                          child: HugeIcon(
+                            key: ValueKey<bool>(activeThemeDark),
+                            icon: activeThemeDark
+                                ? HugeIcons.strokeRoundedMoon02
+                                : HugeIcons.strokeRoundedSun02,
+                            size: 15,
+                            color: AppColors.onAccentLight,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

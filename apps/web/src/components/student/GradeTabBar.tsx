@@ -29,7 +29,7 @@ export function GradeTabBar({
                 key={grade}
                 type="button"
                 onClick={() => onSelectGrade(grade)}
-                className="snap-start shrink-0 inline-flex items-center gap-2 sm:gap-2.5 min-h-[44px] px-4 py-2.5 rounded-[15px] bg-[#7E22CE] text-white font-semibold text-[13px] shadow-[0_6px_16px_-3px_rgba(126,34,206,0.42)] transition-all duration-250 cursor-pointer"
+                className="snap-start shrink-0 inline-flex items-center gap-2 sm:gap-2.5 min-h-[44px] px-4 py-2.5 rounded-[15px] bg-[#036D3D] dark:bg-[#0A874E] text-white font-semibold text-[13px] transition-all duration-250 cursor-pointer"
               >
                 <HugeiconsIcon icon={Mortarboard01Icon} size={16} strokeWidth={2} className="shrink-0" />
                 <span>Grade {grade}</span>

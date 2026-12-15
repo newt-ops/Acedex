@@ -139,7 +139,6 @@ class _ProgressScreenState extends State<ProgressScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final accentColor = isDark ? AppColors.darkAccentText : AppColors.accentLight;
     final subtextColor = isDark ? AppColors.darkSubtext : AppColors.lightSubtext;
     final lineColor = isDark ? AppColors.darkLine : AppColors.lightLine;
     final surfaceColor = isDark ? AppColors.darkSurface : AppColors.lightSurface;
@@ -175,60 +174,30 @@ class _ProgressScreenState extends State<ProgressScreen> {
       padding: EdgeInsets.only(
         left: 16,
         right: 16,
-        top: MediaQuery.paddingOf(context).top + 18,
-        bottom: 130,
+        top: MediaQuery.paddingOf(context).top + 14,
+        bottom: MediaQuery.paddingOf(context).bottom + 156,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // ==================================================================
-          // TOP SECTION HEADER & TIMEFRAME SWITCHER
-          // ==================================================================
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 6,
-                    height: 6,
-                    decoration: BoxDecoration(
-                      color: accentColor,
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                  const SizedBox(width: 5),
-                  Text(
-                    'PERFORMANCE & ANALYTICS',
-                    style: TextStyle(
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.8,
-                      color: accentColor,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'Progress',
-                style: TextStyle(
-                  fontSize: 26,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.5,
-                  color: theme.colorScheme.onSurface,
-                ),
-              ),
-            ],
+          // Top Title & Timeframe Switcher
+          Text(
+            'Progress',
+            style: TextStyle(
+              fontSize: 28,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.7,
+              height: 1.1,
+              color: theme.colorScheme.onSurface,
+            ),
           ),
 
           const SizedBox(height: 14),
 
-          // Gliding 3-Tab Segmented Timeframe Switcher
+          // 3-Tab Segmented Timeframe Switcher
           Container(
-            height: 34,
-            padding: const EdgeInsets.all(2.5),
+            height: 36,
+            padding: const EdgeInsets.all(3),
             decoration: BoxDecoration(
               color: surfaceColor,
               borderRadius: BorderRadius.circular(12),
@@ -250,28 +219,21 @@ class _ProgressScreenState extends State<ProgressScreen> {
                         }
                       },
                       child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 200),
+                        duration: const Duration(milliseconds: 180),
                         decoration: BoxDecoration(
                           color: _activeTimeframe == tf ? cardBg : Colors.transparent,
                           borderRadius: BorderRadius.circular(9),
                           border: _activeTimeframe == tf ? Border.all(color: lineColor) : null,
-                          boxShadow: _activeTimeframe == tf
-                              ? [
-                                  BoxShadow(
-                                    color: Colors.black.withValues(alpha: 0.05),
-                                    blurRadius: 4,
-                                    offset: const Offset(0, 1),
-                                  ),
-                                ]
-                              : null,
                         ),
                         alignment: Alignment.center,
                         child: Text(
                           tf.label,
                           style: TextStyle(
-                            fontSize: 11.5,
+                            fontSize: 12,
                             fontWeight: FontWeight.w700,
-                            color: _activeTimeframe == tf ? accentColor : subtextColor,
+                            color: _activeTimeframe == tf
+                                ? theme.colorScheme.onSurface
+                                : subtextColor,
                           ),
                         ),
                       ),

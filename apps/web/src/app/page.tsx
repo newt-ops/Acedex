@@ -1,450 +1,337 @@
 'use client';
 
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useAuth } from '../context/AuthContext';
-import { ThemeToggle } from '../components/ui/ThemeToggle';
+import { SiteNavbar } from '../components/layout/SiteNavbar';
+import { SiteFooter } from '../components/layout/SiteFooter';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
-  Key01Icon,
-  ViewIcon,
-  ViewOffSlashIcon,
+  QrCodeIcon,
   ArrowRight01Icon,
+  BookOpen01Icon,
   CheckmarkCircle02Icon,
+  AiSparklesIcon,
   ShieldCheckIcon,
+  Mortarboard02Icon,
+  Atom01Icon,
 } from '@hugeicons/core-free-icons';
 
-export default function LoginPage() {
-  const { login, isAuthenticated, isAdmin, loading: authLoading } = useAuth();
+const PILLARS = [
+  {
+    icon: BookOpen01Icon,
+    title: 'Grades 9–12 Curriculum',
+    body: 'Unit-by-unit quick notes, core formulas, and exam-focused summaries mapped directly to Ethiopian secondary syllabi.',
+  },
+  {
+    icon: CheckmarkCircle02Icon,
+    title: 'EUEE Practice Assessments',
+    body: 'Timed unit quizzes with instant answer explanations, accuracy analytics, and topic mastery tracking.',
+  },
+  {
+    icon: AiSparklesIcon,
+    title: 'Adaptive Study Plans',
+    body: 'Daily schedules calibrated to your remaining exam countdown, stream subjects, and study target.',
+  },
+  {
+    icon: ShieldCheckIcon,
+    title: 'Verifiable Digital Pass',
+    body: 'Every student receives a unique Candidate ID and scannable QR credential verified directly against Acedex.',
+  },
+];
+
+const NATURAL_SUBJECTS = [
+  'Physics',
+  'Mathematics',
+  'Chemistry',
+  'Biology',
+  'English',
+  'Aptitude',
+];
+
+const SOCIAL_SUBJECTS = [
+  'History',
+  'Geography',
+  'Economics',
+  'Social Mathematics',
+  'English',
+  'Aptitude',
+];
+
+export default function HomePage() {
   const router = useRouter();
+  const [candidateInput, setCandidateInput] = useState('');
 
-  const [accessId, setAccessId] = useState<string>('');
-  const [showPassword, setShowPassword] = useState<boolean>(false);
-  const [submitting, setSubmitting] = useState<boolean>(false);
-  const [error, setError] = useState<string | null>(null);
-  const [verifiedProfile, setVerifiedProfile] = useState<{ id: string; role: string } | null>(null);
-
-  // 3D Card & Parallax Refs
-  const cardRef = useRef<HTMLDivElement>(null);
-  const brandRef = useRef<HTMLDivElement>(null);
-  const keyIconRef = useRef<HTMLDivElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const isHoveringCard = useRef<boolean>(false);
-
-  // Redirect if already authenticated
-  useEffect(() => {
-    if (isAuthenticated && !verifiedProfile) {
-      if (isAdmin) {
-        router.push('/admin');
-      } else {
-        router.push('/student');
-      }
-    }
-  }, [isAuthenticated, isAdmin, router, verifiedProfile]);
-
-  // =========================================================================
-  // 3D Tilt Physics & Specular Light Tracking
-  // =========================================================================
-  useEffect(() => {
-    const handleMouseMove = (e: MouseEvent) => {
-      const card = cardRef.current;
-      const brand = brandRef.current;
-      if (!card || !brand) return;
-
-      const rect = card.getBoundingClientRect();
-      const cardCenterX = rect.left + rect.width / 2;
-      const cardCenterY = rect.top + rect.height / 2;
-
-      // Subtle parallax on brand header
-      const normWindowX = (e.clientX / window.innerWidth - 0.5) * 2;
-      const normWindowY = (e.clientY / window.innerHeight - 0.5) * 2;
-      brand.style.transform = `perspective(1000px) rotateX(${(-normWindowY * 4).toFixed(2)}deg) rotateY(${(normWindowX * 5).toFixed(2)}deg) translate3d(${(normWindowX * 4).toFixed(1)}px, ${(normWindowY * 3).toFixed(1)}px, 0)`;
-
-      // Calculate distance from card center for smooth magnetic 3D tilt
-      const relX = (e.clientX - cardCenterX) / (rect.width / 2);
-      const relY = (e.clientY - cardCenterY) / (rect.height / 2);
-
-      const maxTilt = isHoveringCard.current ? 8.5 : 3.2;
-      const clampedX = Math.max(-1.4, Math.min(1.4, relX));
-      const clampedY = Math.max(-1.4, Math.min(1.4, relY));
-
-      const rotateY = (clampedX * maxTilt).toFixed(2);
-      const rotateX = (-clampedY * maxTilt).toFixed(2);
-
-      card.classList.remove('is-resetting');
-      document.documentElement.style.setProperty('--rx', `${rotateX}deg`);
-      document.documentElement.style.setProperty('--ry', `${rotateY}deg`);
-
-      // Specular light sheen coordinates
-      const localX = ((e.clientX - rect.left) / rect.width) * 100;
-      const localY = ((e.clientY - rect.top) / rect.height) * 100;
-      document.documentElement.style.setProperty('--glare-x', `${localX.toFixed(1)}%`);
-      document.documentElement.style.setProperty('--glare-y', `${localY.toFixed(1)}%`);
-    };
-
-    const handleMouseLeave = () => {
-      const card = cardRef.current;
-      const brand = brandRef.current;
-      if (card) {
-        card.classList.add('is-resetting');
-        document.documentElement.style.setProperty('--rx', '0deg');
-        document.documentElement.style.setProperty('--ry', '0deg');
-        document.documentElement.style.setProperty('--glare-opacity', '0');
-      }
-      if (brand) {
-        brand.style.transform = 'perspective(1000px) rotateX(0deg) rotateY(0deg) translate3d(0,0,0)';
-      }
-    };
-
-    window.addEventListener('mousemove', handleMouseMove);
-    window.addEventListener('mouseleave', handleMouseLeave);
-    return () => {
-      window.removeEventListener('mousemove', handleMouseMove);
-      window.removeEventListener('mouseleave', handleMouseLeave);
-    };
-  }, []);
-
-  // =========================================================================
-  // Ambient 3D Depth Dot-Grid Canvas with Cursor Repulsion
-  // =========================================================================
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    let animId: number;
-    let pointer = { x: -1000, y: -1000 };
-
-    const resize = () => {
-      const dpr = window.devicePixelRatio || 1;
-      canvas.width = window.innerWidth * dpr;
-      canvas.height = window.innerHeight * dpr;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    };
-
-    resize();
-    window.addEventListener('resize', resize);
-
-    const onPointerMove = (e: MouseEvent) => {
-      pointer.x = e.clientX;
-      pointer.y = e.clientY;
-    };
-    const onPointerLeave = () => {
-      pointer = { x: -1000, y: -1000 };
-    };
-
-    window.addEventListener('mousemove', onPointerMove);
-    window.addEventListener('mouseleave', onPointerLeave);
-
-    const render = () => {
-      const w = window.innerWidth;
-      const h = window.innerHeight;
-      ctx.clearRect(0, 0, w, h);
-
-      const isDark = document.documentElement.classList.contains('dark');
-      const spacing = 36;
-      const influenceRadius = 155;
-
-      for (let x = spacing / 2; x < w; x += spacing) {
-        for (let y = spacing / 2; y < h; y += spacing) {
-          const dx = pointer.x - x;
-          const dy = pointer.y - y;
-          const dist = Math.sqrt(dx * dx + dy * dy);
-
-          let radius = 1;
-          let alpha = isDark ? 0.07 : 0.09;
-          let offsetX = 0;
-          let offsetY = 0;
-
-          if (dist < influenceRadius) {
-            const factor = 1 - dist / influenceRadius;
-            offsetX = -(dx / (dist || 1)) * factor * 4.5;
-            offsetY = -(dy / (dist || 1)) * factor * 4.5;
-            radius = 1 + factor * 1.45;
-            alpha += factor * 0.28;
-
-            ctx.fillStyle = isDark
-              ? `rgba(168, 85, 247, ${alpha})`
-              : `rgba(126, 34, 206, ${alpha})`;
-          } else {
-            ctx.fillStyle = isDark
-              ? `rgba(255, 255, 255, ${alpha})`
-              : `rgba(15, 23, 42, ${alpha})`;
-          }
-
-          ctx.beginPath();
-          ctx.arc(x + offsetX, y + offsetY, radius, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
-
-      animId = requestAnimationFrame(render);
-    };
-
-    render();
-
-    return () => {
-      cancelAnimationFrame(animId);
-      window.removeEventListener('resize', resize);
-      window.removeEventListener('mousemove', onPointerMove);
-      window.removeEventListener('mouseleave', onPointerLeave);
-    };
-  }, []);
-
-  // Handle Input Typing & Dynamic Key Rotation
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const val = e.target.value.toUpperCase();
-    setAccessId(val);
-    setError(null);
-
-    const keyIcon = keyIconRef.current;
-    if (keyIcon) {
-      const angle = Math.min(25, val.length * 3.5);
-      keyIcon.style.transform = `rotate(${-14 + angle}deg) scale(1.12)`;
-    }
-  };
-
-  const handleInputFocus = (focused: boolean) => {
-    const keyIcon = keyIconRef.current;
-    if (!keyIcon) return;
-    if (focused) {
-      keyIcon.style.transform = 'rotate(-14deg) scale(1.12)';
-    } else {
-      keyIcon.style.transform = 'rotate(0deg) scale(1)';
-    }
-  };
-
-  // Submit Handler
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleVerifySubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (submitting) return;
-
-    const trimmed = accessId.trim().toUpperCase();
-    if (!trimmed) {
-      setError('Please enter your private Access ID to continue.');
-      const card = cardRef.current;
-      if (card) {
-        card.classList.remove('animate-wobble-3d');
-        void card.offsetWidth;
-        card.classList.add('animate-wobble-3d');
-      }
+    const cleaned = candidateInput.trim().toUpperCase();
+    if (!cleaned) {
+      router.push('/verify');
       return;
     }
-
-    setSubmitting(true);
-    setError(null);
-
-    try {
-      const profile = await login(trimmed);
-      setVerifiedProfile({ id: trimmed, role: profile.role });
-      setTimeout(() => {
-        if (profile.role === 'admin') {
-          router.push('/admin');
-        } else {
-          router.push('/student');
-        }
-      }, 1200);
-    } catch (err: any) {
-      setError(err.message || 'Invalid Access ID or server unreachable');
-      const card = cardRef.current;
-      if (card) {
-        card.classList.remove('animate-wobble-3d');
-        void card.offsetWidth;
-        card.classList.add('animate-wobble-3d');
-      }
-      setSubmitting(false);
-    }
+    router.push(`/verify/${encodeURIComponent(cleaned)}`);
   };
 
-  if (authLoading) {
-    return (
-      <div className="flex-1 flex items-center justify-center min-h-screen">
-        <div className="w-8 h-8 rounded-full border-2 border-[#7E22CE] border-t-transparent animate-spin" />
-      </div>
-    );
-  }
-
   return (
-    <div className="relative min-h-screen flex flex-col selection:bg-purple-500/20 selection:text-purple-700 dark:selection:text-purple-300 overflow-x-hidden">
-      {/* Interactive Ambient 3D Depth Dot-Grid Canvas */}
-      <canvas ref={canvasRef} className="fixed inset-0 w-full h-full pointer-events-none z-0" />
+    <div className="min-h-screen flex flex-col">
+      <SiteNavbar />
 
-      {/* Subtle Radial Purple Ambient Glow */}
-      <div className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[620px] h-[420px] rounded-full bg-purple-600/[0.045] dark:bg-purple-500/[0.11] blur-[120px] pointer-events-none z-0" />
+      <main className="flex-1">
+        {/* Hero Section */}
+        <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-16 sm:pt-20 sm:pb-24">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+            <div className="lg:col-span-7 space-y-6">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#E5F0E7] dark:bg-[#123121] border border-[#DFE5DF] dark:border-[#1F3428] text-[12px] font-semibold text-[#036D3D] dark:text-[#4ADE80]">
+                <HugeiconsIcon icon={Mortarboard02Icon} size={15} strokeWidth={2} />
+                <span>Ethiopian Grades 9–12 &amp; EUEE Platform</span>
+              </div>
 
-      {/* Minimal Top Utility Corner (Light / Dark Mode Toggle) */}
-      <header className="relative z-20 w-full max-w-6xl mx-auto px-5 pt-5 flex items-center justify-end">
-        <ThemeToggle />
-      </header>
+              <h1 className="font-display text-[36px] sm:text-[48px] lg:text-[52px] font-extrabold tracking-[-0.035em] leading-[1.08] text-[#111C16] dark:text-[#F2F6F3]">
+                Structured mastery for the{' '}
+                <span className="text-[#036D3D] dark:text-[#4ADE80]">EUEE</span>.
+              </h1>
 
-      {/* =============================================================== */}
-      {/* CENTERED 3D AUTHENTICATION STAGE                                */}
-      {/* =============================================================== */}
-      <main className="relative z-10 flex-1 flex flex-col items-center justify-center px-4 pb-12 pt-4 perspective-stage">
-        {/* Brand Header with Subtle 3D Parallax Layer */}
-        <div
-          ref={brandRef}
-          className="text-center mb-8 animate-3d-in delay-1 transition-transform duration-200 ease-out"
-        >
-          <h1 className="font-display text-[36px] sm:text-[40px] font-extrabold tracking-[-0.035em] text-[#7E22CE] dark:text-[#9333EA] leading-none select-none drop-shadow-[0_2px_10px_rgba(126,34,206,0.12)]">
-            ACEDEX
-          </h1>
-          <p className="mt-2.5 text-[14.5px] sm:text-[15px] font-normal text-slate-500 dark:text-slate-400 tracking-[-0.01em]">
-            Question Collection &amp; Ingestion Portal (Grades 9–12)
-          </p>
-        </div>
+              <p className="text-[16px] sm:text-[17px] leading-relaxed text-[#5D665D] dark:text-[#93A89B] max-w-2xl">
+                Acedex brings together Ethiopian high school curriculum units,
+                concise quick notes, adaptive study planning, offline exam practice,
+                and verifiable digital student passes in one clean experience.
+              </p>
 
-        {/* 3D Card Wrapper with Ambient Floating Frosted Depth Accents */}
-        <div className="relative w-full max-w-[432px] animate-3d-in delay-2">
-          {/* Floating 3D Frosted Geometric Depth Accent (Top-Left) */}
-          <div className="floating-plane-a hidden sm:block absolute -top-6 -left-7 w-24 h-24 rounded-[22px] bg-gradient-to-br from-purple-500/[0.08] to-indigo-500/[0.03] dark:from-purple-500/[0.16] dark:to-indigo-500/[0.05] border border-purple-200/50 dark:border-purple-400/15 backdrop-blur-md pointer-events-none" />
-
-          {/* Floating 3D Frosted Geometric Depth Accent (Bottom-Right) */}
-          <div className="floating-plane-b hidden sm:block absolute -bottom-6 -right-7 w-28 h-20 rounded-[22px] bg-gradient-to-tl from-purple-600/[0.07] to-fuchsia-500/[0.02] dark:from-purple-500/[0.14] dark:to-fuchsia-500/[0.04] border border-purple-200/50 dark:border-purple-400/15 backdrop-blur-md pointer-events-none" />
-
-          {/* Interactive 3D Tilt Card */}
-          <div
-            ref={cardRef}
-            onMouseEnter={() => {
-              isHoveringCard.current = true;
-              document.documentElement.style.setProperty('--glare-opacity', '1');
-            }}
-            onMouseLeave={() => {
-              isHoveringCard.current = false;
-              document.documentElement.style.setProperty('--glare-opacity', '0');
-            }}
-            className="card-3d-shell is-resetting relative w-full bg-white/95 dark:bg-[#13131A]/95 backdrop-blur-xl rounded-[24px] p-7 sm:p-8 apple-3d-shadow"
-          >
-            {/* Specular Light Sheen Overlay */}
-            <div className="card-glare absolute inset-0 rounded-[24px] overflow-hidden" />
-
-            {!verifiedProfile ? (
-              /* State A: Authentication Form */
-              <form onSubmit={handleSubmit} noValidate className="relative" style={{ transformStyle: 'preserve-3d' }}>
-                {/* Label */}
-                <div className="layer-z-10 mb-2.5 flex items-center justify-between">
-                  <label
-                    htmlFor="accessIdInput"
-                    className="block text-[11px] font-bold tracking-[0.065em] uppercase text-slate-600 dark:text-slate-300"
-                  >
-                    CONTRIBUTOR / ADMIN ACCESS ID
-                  </label>
-                </div>
-
-                {/* Input Container */}
-                <div
-                  className={`layer-z-20 relative flex items-center rounded-[14px] bg-white dark:bg-[#1A1A23] border ${
-                    error
-                      ? 'border-rose-500 ring-4 ring-rose-500/15'
-                      : 'border-slate-200/90 dark:border-white/[0.1] focus-within:border-[#7E22CE] dark:focus-within:border-[#9333EA] focus-within:ring-4 focus-within:ring-purple-600/10 dark:focus-within:ring-purple-500/15'
-                  } shadow-[0_2px_8px_-2px_rgba(15,23,42,0.03)] transition-all duration-300`}
-                >
-                  {/* Dynamic Key Icon */}
-                  <div
-                    ref={keyIconRef}
-                    className="pl-3.5 pr-2.5 text-[#7E22CE] dark:text-[#A855F7] flex items-center pointer-events-none transition-transform duration-300 ease-out"
-                  >
-                    <HugeiconsIcon icon={Key01Icon} size={18} strokeWidth={2} />
-                  </div>
-
-                  {/* Single Credential Input */}
-                  <input
-                    id="accessIdInput"
-                    type={showPassword ? 'text' : 'password'}
-                    autoComplete="off"
-                    spellCheck="false"
-                    placeholder="Enter your ID"
-                    value={accessId}
-                    onChange={handleInputChange}
-                    onFocus={() => handleInputFocus(true)}
-                    onBlur={() => handleInputFocus(false)}
-                    className="w-full py-3.5 pr-12 bg-transparent text-[14.5px] font-mono font-medium text-slate-900 dark:text-white placeholder:font-sans placeholder:font-normal placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none"
+              {/* Inline Candidate Pass Quick Lookup */}
+              <form
+                onSubmit={handleVerifySubmit}
+                className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 max-w-xl pt-1"
+              >
+                <div className="flex-1 flex items-center gap-2.5 px-3.5 h-12 rounded-full bg-white dark:bg-[#0F1A14] border border-[#DFE5DF] dark:border-[#1F3428] focus-within:border-[#036D3D] dark:focus-within:border-[#4ADE80] transition-colors">
+                  <HugeiconsIcon
+                    icon={QrCodeIcon}
+                    size={17}
+                    strokeWidth={2}
+                    className="text-[#5D665D] dark:text-[#93A89B] shrink-0"
                   />
-
-                  {/* Show / Hide Credential Eye Toggle */}
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    aria-label="Toggle Access ID visibility"
-                    className="absolute right-2.5 p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100/80 dark:hover:bg-white/[0.06] transition-colors"
-                  >
-                    {showPassword ? (
-                      <HugeiconsIcon icon={ViewOffSlashIcon} size={16} strokeWidth={1.8} />
-                    ) : (
-                      <HugeiconsIcon icon={ViewIcon} size={16} strokeWidth={1.8} />
-                    )}
-                  </button>
+                  <input
+                    type="text"
+                    value={candidateInput}
+                    onChange={(e) => setCandidateInput(e.target.value.toUpperCase())}
+                    placeholder="Enter Candidate ID (e.g. ACX-26-1194)"
+                    aria-label="Candidate ID"
+                    className="w-full bg-transparent text-[14px] font-mono font-medium text-[#111C16] dark:text-[#F2F6F3] placeholder:font-sans placeholder:text-[#5D665D]/70 dark:placeholder:text-[#93A89B]/60 focus:outline-none"
+                  />
                 </div>
-
-                {/* Helper / Error Text */}
-                <p
-                  className={`layer-z-10 mt-2.5 text-[12.5px] transition-colors duration-200 ${
-                    error ? 'text-rose-500 font-medium' : 'text-slate-600 dark:text-slate-400'
-                  }`}
-                >
-                  {error || 'Enter your private credential provided by the administrator.'}
-                </p>
-
-                {/* Primary CTA Button */}
                 <button
                   type="submit"
-                  disabled={submitting}
-                  className="layer-z-30 group mt-6 w-full h-[48px] rounded-[14px] btn-3d-acedex text-white font-semibold text-[14.5px] tracking-[-0.01em] flex items-center justify-center gap-2 cursor-pointer select-none"
+                  className="h-12 px-6 rounded-full bg-[#036D3D] dark:bg-[#0A874E] hover:bg-[#02532E] dark:hover:bg-[#0C9C5B] text-[#F4FDF7] text-[14px] font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer shrink-0"
                 >
-                  {!submitting ? (
-                    <span className="inline-flex items-center gap-2">
-                      <span>Enter Workspace</span>
-                      <HugeiconsIcon
-                        icon={ArrowRight01Icon}
-                        size={16}
-                        strokeWidth={2.2}
-                        className="transition-transform duration-300 ease-out group-hover:translate-x-1"
-                      />
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center gap-1.5">
-                      <span className="loading-dot w-2 h-2 rounded-full bg-white" />
-                      <span className="loading-dot w-2 h-2 rounded-full bg-white" />
-                      <span className="loading-dot w-2 h-2 rounded-full bg-white" />
-                    </span>
-                  )}
+                  <span>Verify Pass</span>
+                  <HugeiconsIcon icon={ArrowRight01Icon} size={15} strokeWidth={2.2} />
                 </button>
               </form>
-            ) : (
-              /* State B: 3D Credential Verification Confirmation */
-              <div className="relative text-center py-3" style={{ transformStyle: 'preserve-3d' }}>
-                {/* 3D Flipping Checkmark Badge */}
-                <div className="layer-z-30 mx-auto w-14 h-14 rounded-2xl bg-emerald-500/10 dark:bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-600 dark:text-emerald-400 animate-flip-check shadow-sm">
-                  <HugeiconsIcon icon={CheckmarkCircle02Icon} size={28} strokeWidth={2.4} />
-                </div>
 
-                <h2 className="layer-z-20 mt-4 text-[16px] font-bold tracking-tight text-slate-900 dark:text-white">
-                  Credential Verified
-                </h2>
-                <p className="layer-z-10 mt-1 text-[13px] text-slate-500 dark:text-slate-400 flex items-center justify-center gap-1.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping" />
-                  <span>Redirecting to Workspace...</span>
-                </p>
+              <div className="flex flex-wrap items-center gap-5 pt-1 text-[13px] font-semibold">
+                <Link
+                  href="/about"
+                  className="text-[#111C16] dark:text-[#F2F6F3] hover:text-[#036D3D] dark:hover:text-[#4ADE80] transition-colors inline-flex items-center gap-1"
+                >
+                  <span>Explore Platform</span>
+                  <HugeiconsIcon icon={ArrowRight01Icon} size={14} strokeWidth={2} />
+                </Link>
+                <Link
+                  href="/portal"
+                  className="text-[#5D665D] dark:text-[#93A89B] hover:text-[#111C16] dark:hover:text-[#F2F6F3] transition-colors"
+                >
+                  Contributor &amp; Admin Portal
+                </Link>
+              </div>
+            </div>
 
-                {/* Masked Credential Pill */}
-                <div className="layer-z-10 mt-4 inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-100/90 dark:bg-white/[0.05] border border-slate-200/70 dark:border-white/[0.08] text-xs font-mono text-slate-600 dark:text-slate-300">
-                  <span className="w-2 h-2 rounded-full bg-[#7E22CE]" />
-                  <span>
-                    ID ••••-{verifiedProfile.id.slice(-4)}
+            {/* Platform Summary Card */}
+            <div className="lg:col-span-5">
+              <div className="rounded-[24px] bg-white dark:bg-[#0F1A14] border border-[#DFE5DF] dark:border-[#1F3428] p-6 sm:p-7 space-y-5">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2.5">
+                    <img
+                      src="/images/acedex-logo.png"
+                      alt="Acedex"
+                      className="w-8 h-8 rounded-[9px] object-contain"
+                    />
+                    <span className="font-display font-bold text-[15px] text-[#111C16] dark:text-[#F2F6F3]">
+                      Acedex Ecosystem
+                    </span>
+                  </div>
+                  <span className="px-2.5 py-1 rounded-full bg-[#E5F0E7] dark:bg-[#123121] text-[11px] font-bold text-[#036D3D] dark:text-[#4ADE80]">
+                    Grades 9–12
                   </span>
                 </div>
-              </div>
-            )}
-          </div>
-        </div>
 
-        {/* Bottom Security & Sync Badge */}
-        <div className="mt-7 flex items-center justify-center gap-2 text-[12.5px] font-medium text-slate-600 dark:text-slate-400 animate-3d-in delay-3 select-none">
-          <HugeiconsIcon icon={ShieldCheckIcon} size={17} className="text-[#10B981] shrink-0" strokeWidth={2} />
-          <span>Role-Gated Access &bull; Direct Question Bank Sync</span>
-        </div>
+                <div className="divide-y divide-[#DFE5DF] dark:divide-[#1F3428] border-y border-[#DFE5DF] dark:border-[#1F3428]">
+                  <div className="py-3.5 flex items-center justify-between">
+                    <span className="text-[13px] text-[#5D665D] dark:text-[#93A89B]">
+                      Core Subjects
+                    </span>
+                    <span className="text-[13.5px] font-bold text-[#111C16] dark:text-[#F2F6F3]">
+                      8 National Subjects
+                    </span>
+                  </div>
+                  <div className="py-3.5 flex items-center justify-between">
+                    <span className="text-[13px] text-[#5D665D] dark:text-[#93A89B]">
+                      Streams Supported
+                    </span>
+                    <span className="text-[13.5px] font-bold text-[#111C16] dark:text-[#F2F6F3]">
+                      Natural &amp; Social Science
+                    </span>
+                  </div>
+                  <div className="py-3.5 flex items-center justify-between">
+                    <span className="text-[13px] text-[#5D665D] dark:text-[#93A89B]">
+                      Offline Capability
+                    </span>
+                    <span className="text-[13.5px] font-bold text-[#111C16] dark:text-[#F2F6F3]">
+                      Cached Notes &amp; Practice
+                    </span>
+                  </div>
+                  <div className="py-3.5 flex items-center justify-between">
+                    <span className="text-[13px] text-[#5D665D] dark:text-[#93A89B]">
+                      Digital Pass QR
+                    </span>
+                    <span className="text-[13.5px] font-bold text-[#036D3D] dark:text-[#4ADE80]">
+                      Instant Web Verification
+                    </span>
+                  </div>
+                </div>
+
+                <Link
+                  href="/verify"
+                  className="w-full h-11 rounded-full border border-[#DFE5DF] dark:border-[#1F3428] bg-[#EEF1EC]/60 dark:bg-[#16261E] hover:bg-[#E5F0E7] dark:hover:bg-[#123121] text-[13px] font-semibold text-[#111C16] dark:text-[#F2F6F3] flex items-center justify-center gap-2 transition-colors"
+                >
+                  <HugeiconsIcon icon={QrCodeIcon} size={15} strokeWidth={2} />
+                  <span>Open Credential Verifier</span>
+                </Link>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Core Platform Pillars */}
+        <section className="border-t border-[#DFE5DF] dark:border-[#1F3428] bg-[#EEF1EC]/45 dark:bg-[#0F1A14]/45 py-16 sm:py-20">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="max-w-2xl mb-10">
+              <h2 className="font-display text-[26px] sm:text-[32px] font-extrabold tracking-[-0.025em] text-[#111C16] dark:text-[#F2F6F3]">
+                Built around how students actually revise
+              </h2>
+              <p className="mt-2.5 text-[15px] text-[#5D665D] dark:text-[#93A89B]">
+                Every module focuses on clarity, speed on low-bandwidth connections,
+                and measurable EUEE readiness.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+              {PILLARS.map((item) => (
+                <div
+                  key={item.title}
+                  className="rounded-[20px] bg-white dark:bg-[#0F1A14] border border-[#DFE5DF] dark:border-[#1F3428] p-5 flex flex-col gap-3"
+                >
+                  <div className="w-10 h-10 rounded-[12px] bg-[#E5F0E7] dark:bg-[#123121] border border-[#DFE5DF] dark:border-[#1F3428] flex items-center justify-center text-[#036D3D] dark:text-[#4ADE80]">
+                    <HugeiconsIcon icon={item.icon} size={20} strokeWidth={1.9} />
+                  </div>
+                  <h3 className="text-[15.5px] font-bold text-[#111C16] dark:text-[#F2F6F3]">
+                    {item.title}
+                  </h3>
+                  <p className="text-[13.5px] leading-relaxed text-[#5D665D] dark:text-[#93A89B]">
+                    {item.body}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Curriculum Streams Coverage */}
+        <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
+          <div className="max-w-2xl mb-10">
+            <h2 className="font-display text-[26px] sm:text-[32px] font-extrabold tracking-[-0.025em] text-[#111C16] dark:text-[#F2F6F3]">
+              Complete stream alignment
+            </h2>
+            <p className="mt-2.5 text-[15px] text-[#5D665D] dark:text-[#93A89B]">
+              Students select their grade (9–12) and academic stream during onboarding
+              to receive tailored units, notes, and mock assessments.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="rounded-[22px] bg-white dark:bg-[#0F1A14] border border-[#DFE5DF] dark:border-[#1F3428] p-6">
+              <div className="flex items-center gap-2.5 mb-4">
+                <div className="w-9 h-9 rounded-[10px] bg-[#E5F0E7] dark:bg-[#123121] flex items-center justify-center text-[#036D3D] dark:text-[#4ADE80]">
+                  <HugeiconsIcon icon={Atom01Icon} size={18} strokeWidth={2} />
+                </div>
+                <h3 className="text-[17px] font-bold text-[#111C16] dark:text-[#F2F6F3]">
+                  Natural Science Stream
+                </h3>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {NATURAL_SUBJECTS.map((subj) => (
+                  <span
+                    key={subj}
+                    className="px-3 py-1.5 rounded-full bg-[#EEF1EC] dark:bg-[#16261E] border border-[#DFE5DF] dark:border-[#1F3428] text-[13px] font-semibold text-[#111C16] dark:text-[#F2F6F3]"
+                  >
+                    {subj}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            <div className="rounded-[22px] bg-white dark:bg-[#0F1A14] border border-[#DFE5DF] dark:border-[#1F3428] p-6">
+              <div className="flex items-center gap-2.5 mb-4">
+                <div className="w-9 h-9 rounded-[10px] bg-[#E5F0E7] dark:bg-[#123121] flex items-center justify-center text-[#036D3D] dark:text-[#4ADE80]">
+                  <HugeiconsIcon icon={BookOpen01Icon} size={18} strokeWidth={2} />
+                </div>
+                <h3 className="text-[17px] font-bold text-[#111C16] dark:text-[#F2F6F3]">
+                  Social Science Stream
+                </h3>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {SOCIAL_SUBJECTS.map((subj) => (
+                  <span
+                    key={subj}
+                    className="px-3 py-1.5 rounded-full bg-[#EEF1EC] dark:bg-[#16261E] border border-[#DFE5DF] dark:border-[#1F3428] text-[13px] font-semibold text-[#111C16] dark:text-[#F2F6F3]"
+                  >
+                    {subj}
+                  </span>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Bottom CTA Band */}
+        <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pb-20">
+          <div className="rounded-[24px] bg-[#E5F0E7] dark:bg-[#123121] border border-[#DFE5DF] dark:border-[#1F3428] p-7 sm:p-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+            <div className="max-w-xl">
+              <h2 className="font-display text-[22px] sm:text-[26px] font-extrabold text-[#111C16] dark:text-[#F2F6F3]">
+                Educator, contributor, or school partner?
+              </h2>
+              <p className="mt-2 text-[14.5px] text-[#5D665D] dark:text-[#93A89B]">
+                Access the Curriculum Ingestion Portal to review questions and notes,
+                or reach out to partner with Acedex for your students.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-3 shrink-0">
+              <Link
+                href="/portal"
+                className="px-5 py-2.5 rounded-full bg-[#036D3D] dark:bg-[#0A874E] hover:bg-[#02532E] dark:hover:bg-[#0C9C5B] text-[#F4FDF7] text-[13.5px] font-semibold transition-colors"
+              >
+                Contributor Portal
+              </Link>
+              <Link
+                href="/contact"
+                className="px-5 py-2.5 rounded-full bg-white dark:bg-[#0F1A14] border border-[#DFE5DF] dark:border-[#1F3428] text-[#111C16] dark:text-[#F2F6F3] text-[13.5px] font-semibold hover:bg-[#FCFBF8] dark:hover:bg-[#16261E] transition-colors"
+              >
+                Contact Team
+              </Link>
+            </div>
+          </div>
+        </section>
       </main>
+
+      <SiteFooter />
     </div>
   );
 }

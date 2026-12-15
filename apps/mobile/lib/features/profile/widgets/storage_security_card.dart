@@ -67,264 +67,234 @@ class _StorageSecurityCardState extends State<StorageSecurityCard> {
     final surfaceColor = isDark ? AppColors.darkSurface : AppColors.lightSurface;
     final cardBg = isDark ? AppColors.darkRaised : AppColors.lightRaised;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: surfaceColor,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: lineColor),
-      ),
-      padding: const EdgeInsets.all(15),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            'STORAGE & SECURITY',
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(left: 4, bottom: 8),
+          child: Text(
+            'Storage & Security',
             style: TextStyle(
-              fontSize: 10.5,
+              fontSize: 15,
               fontWeight: FontWeight.w800,
-              letterSpacing: 0.8,
-              color: subtextColor,
+              color: theme.colorScheme.onSurface,
             ),
           ),
-          const SizedBox(height: 10),
+        ),
 
-          // Grouped Settings Container
-          Container(
-            decoration: BoxDecoration(
-              color: cardBg,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: lineColor),
-            ),
-            child: Column(
-              children: [
-                // Row 1: Offline Study Pack
-                Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 32,
-                        height: 32,
-                        decoration: BoxDecoration(
-                          color: accentSoftColor,
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        alignment: Alignment.center,
-                        child: HugeIcon(
-                          icon: HugeIcons.strokeRoundedDownload04,
-                          color: accentColor,
-                          size: 16,
-                        ),
+        // Unified Grouped Settings Card (zero box-inside-box)
+        Container(
+          decoration: BoxDecoration(
+            color: surfaceColor,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: lineColor),
+          ),
+          child: Column(
+            children: [
+              // Row 1: Offline Study Pack
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 32,
+                      height: 32,
+                      decoration: BoxDecoration(
+                        color: cardBg,
+                        borderRadius: BorderRadius.circular(10),
                       ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Offline Study Pack',
-                              style: TextStyle(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w800,
-                                color: theme.colorScheme.onSurface,
-                              ),
-                            ),
-                            const SizedBox(height: 1),
-                            Text(
-                              _isSynced
-                                  ? '142 MB cached • Synced just now'
-                                  : '142 MB cached • Works offline',
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w500,
-                                color: subtextColor,
-                              ),
-                            ),
-                          ],
-                        ),
+                      alignment: Alignment.center,
+                      child: HugeIcon(
+                        icon: HugeIcons.strokeRoundedDownload04,
+                        color: theme.colorScheme.onSurface,
+                        size: 16,
                       ),
-                      AcedexBounceable(
-                        onTap: _isSyncing ? null : _handleSync,
-                        child: Container(
-                          height: 30,
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                          decoration: BoxDecoration(
-                            color: _isSynced
-                                ? (isDark
-                                    ? const Color(0xFF4ADE80).withValues(alpha: 0.16)
-                                    : const Color(0xFFDCFCE7))
-                                : accentSoftColor,
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          alignment: Alignment.center,
-                          child: _isSyncing
-                              ? AcedexDotsLoader(
-                                  color: accentColor,
-                                  dotSize: 3.5,
-                                  gap: 2.5,
-                                )
-                              : Text(
-                                  _isSynced ? 'Synced ✓' : 'Sync',
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w800,
-                                    color: _isSynced
-                                        ? (isDark
-                                            ? const Color(0xFF4ADE80)
-                                            : const Color(0xFF16A34A))
-                                        : accentColor,
-                                  ),
-                                ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-
-                Divider(height: 1, color: lineColor),
-
-                // Row 2: 6-Digit PIN & App Lock Toggle
-                Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 32,
-                        height: 32,
-                        decoration: BoxDecoration(
-                          color: accentSoftColor,
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        alignment: Alignment.center,
-                        child: HugeIcon(
-                          icon: HugeIcons.strokeRoundedLockPassword,
-                          color: accentColor,
-                          size: 16,
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '6-Digit PIN & App Lock',
-                              style: TextStyle(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w800,
-                                color: theme.colorScheme.onSurface,
-                              ),
-                            ),
-                            const SizedBox(height: 1),
-                            Text(
-                              _isPinLockEnabled
-                                  ? 'Enabled • Protects candidate pass'
-                                  : 'Disabled • Tap to enable PIN lock',
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w500,
-                                color: subtextColor,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      AcedexToggle(
-                        value: _isPinLockEnabled,
-                        onChanged: (val) {
-                          setState(() => _isPinLockEnabled = val);
-                          widget.onShowToast(
-                            val ? 'App PIN Lock enabled' : 'App PIN Lock disabled',
-                          );
-                        },
-                      ),
-                    ],
-                  ),
-                ),
-
-                Divider(height: 1, color: lineColor),
-
-                // Row 3: Change 6-Digit PIN
-                AcedexBounceable(
-                  onTap: _openPinSheet,
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 32,
-                          height: 32,
-                          decoration: BoxDecoration(
-                            color: surfaceColor,
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          alignment: Alignment.center,
-                          child: HugeIcon(
-                            icon: HugeIcons.strokeRoundedSecurity,
-                            color: subtextColor,
-                            size: 16,
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            'Change 6-Digit PIN',
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Offline Study Pack',
                             style: TextStyle(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w800,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
                               color: theme.colorScheme.onSurface,
                             ),
                           ),
-                        ),
-                        HugeIcon(
-                          icon: HugeIcons.strokeRoundedArrowRight01,
-                          color: subtextColor,
-                          size: 14,
-                        ),
-                      ],
+                          const SizedBox(height: 1),
+                          Text(
+                            _isSynced ? '142 MB • Synced' : '142 MB',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w500,
+                              color: subtextColor,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
+                    AcedexBounceable(
+                      onTap: _isSyncing ? null : _handleSync,
+                      child: Container(
+                        height: 30,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        decoration: BoxDecoration(
+                          color: _isSynced ? accentSoftColor : cardBg,
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(
+                            color: _isSynced ? accentColor : lineColor,
+                          ),
+                        ),
+                        alignment: Alignment.center,
+                        child: _isSyncing
+                            ? AcedexDotsLoader(
+                                color: accentColor,
+                                dotSize: 3.5,
+                                gap: 2.5,
+                              )
+                            : Text(
+                                _isSynced ? 'Synced' : 'Sync',
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: _isSynced ? accentColor : theme.colorScheme.onSurface,
+                                ),
+                              ),
+                      ),
+                    ),
+                  ],
                 ),
+              ),
 
-                Divider(height: 1, color: lineColor),
+              Divider(height: 1, color: lineColor),
 
-                // Row 4: Daily Study Reminders Toggle
-                Padding(
-                  padding: const EdgeInsets.all(12),
+              // Row 2: App PIN Lock Toggle
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 32,
+                      height: 32,
+                      decoration: BoxDecoration(
+                        color: cardBg,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      alignment: Alignment.center,
+                      child: HugeIcon(
+                        icon: HugeIcons.strokeRoundedLockPassword,
+                        color: theme.colorScheme.onSurface,
+                        size: 16,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'App PIN Lock',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: theme.colorScheme.onSurface,
+                        ),
+                      ),
+                    ),
+                    AcedexToggle(
+                      value: _isPinLockEnabled,
+                      onChanged: (val) {
+                        setState(() => _isPinLockEnabled = val);
+                        widget.onShowToast(
+                          val ? 'App PIN Lock enabled' : 'App PIN Lock disabled',
+                        );
+                      },
+                    ),
+                  ],
+                ),
+              ),
+
+              Divider(height: 1, color: lineColor),
+
+              // Row 3: Change PIN
+              AcedexBounceable(
+                onTap: _openPinSheet,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                   child: Row(
                     children: [
                       Container(
                         width: 32,
                         height: 32,
                         decoration: BoxDecoration(
-                          color: accentSoftColor,
+                          color: cardBg,
                           borderRadius: BorderRadius.circular(10),
                         ),
                         alignment: Alignment.center,
                         child: HugeIcon(
-                          icon: HugeIcons.strokeRoundedNotification01,
-                          color: accentColor,
+                          icon: HugeIcons.strokeRoundedSecurity,
+                          color: theme.colorScheme.onSurface,
                           size: 16,
                         ),
                       ),
                       const SizedBox(width: 10),
                       Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Daily Study Reminders',
-                              style: TextStyle(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w800,
-                                color: theme.colorScheme.onSurface,
-                              ),
+                        child: Text(
+                          'Change PIN',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: theme.colorScheme.onSurface,
+                          ),
+                        ),
+                      ),
+                      HugeIcon(
+                        icon: HugeIcons.strokeRoundedArrowRight01,
+                        color: subtextColor,
+                        size: 14,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+              Divider(height: 1, color: lineColor),
+
+              // Row 4: Daily Reminders Toggle
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 32,
+                      height: 32,
+                      decoration: BoxDecoration(
+                        color: cardBg,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      alignment: Alignment.center,
+                      child: HugeIcon(
+                        icon: HugeIcons.strokeRoundedNotification01,
+                        color: theme.colorScheme.onSurface,
+                        size: 16,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Daily Reminders',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: theme.colorScheme.onSurface,
                             ),
+                          ),
+                          if (_isRemindersEnabled) ...[
                             const SizedBox(height: 1),
                             Text(
-                              _isRemindersEnabled
-                                  ? '07:30 PM • Evening EUEE Review'
-                                  : 'Off • Study notifications paused',
+                              '07:30 PM',
                               style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w500,
@@ -332,25 +302,25 @@ class _StorageSecurityCardState extends State<StorageSecurityCard> {
                               ),
                             ),
                           ],
-                        ),
+                        ],
                       ),
-                      AcedexToggle(
-                        value: _isRemindersEnabled,
-                        onChanged: (val) {
-                          setState(() => _isRemindersEnabled = val);
-                          widget.onShowToast(
-                            val ? 'Daily study reminders on' : 'Daily study reminders off',
-                          );
-                        },
-                      ),
-                    ],
-                  ),
+                    ),
+                    AcedexToggle(
+                      value: _isRemindersEnabled,
+                      onChanged: (val) {
+                        setState(() => _isRemindersEnabled = val);
+                        widget.onShowToast(
+                          val ? 'Daily study reminders on' : 'Daily study reminders off',
+                        );
+                      },
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

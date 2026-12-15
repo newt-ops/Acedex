@@ -15,9 +15,9 @@ class EueeSubjectRegistration {
 
 /// Export format metadata
 enum ExportFormat {
-  pdf('pdf', 'Official PDF', 'OFFICIAL PDF • A4 VERIFIED CERTIFICATE', '318 KB', 'pdf'),
-  png('png', 'High-Res PNG', 'HIGH-RES PASS PNG • 2160×1350 PX', '642 KB', 'png'),
-  wallet('wallet', 'Wallet Pass', 'APPLE WALLET PASS • .PKPASS', '124 KB', 'pkpass');
+  pdf('pdf', 'PDF', 'PDF · A4', '318 KB', 'pdf'),
+  png('png', 'PNG', 'PNG · 2160×1350', '642 KB', 'png'),
+  wallet('wallet', 'Wallet', 'Wallet · .pkpass', '124 KB', 'pkpass');
 
   final String key;
   final String label;
@@ -62,6 +62,7 @@ class ProfileCandidateRecord {
     String? gender,
     String? grade,
     String? stream,
+    String? candidateId,
   }) {
     return ProfileCandidateRecord(
       name: name ?? this.name,
@@ -69,7 +70,7 @@ class ProfileCandidateRecord {
       gender: gender ?? this.gender,
       grade: grade ?? this.grade,
       stream: stream ?? this.stream,
-      candidateId: candidateId,
+      candidateId: candidateId ?? this.candidateId,
       admissionNo: admissionNo,
       examCenter: examCenter,
       hall: hall,

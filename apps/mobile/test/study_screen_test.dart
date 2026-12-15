@@ -160,23 +160,31 @@ void main() {
       await tester.pumpWidget(createStudyHarness());
       await tester.pump();
 
-      // Component 1: Subject Pill Rail & Search / Filter
+      // Component 1: Subject Switcher & Search / Filter (single progress indicator, no duplicate %)
       expect(find.byType(SubjectPillRailAndSearch), findsOneWidget);
-      expect(find.text('Physics'), findsWidgets);
+      expect(find.text('Physics'), findsOneWidget);
       expect(find.text('Mathematics'), findsOneWidget);
       expect(find.text('Chemistry'), findsOneWidget);
       expect(find.text('Biology'), findsOneWidget);
+      expect(find.text('0% Mastered'), findsNothing);
       expect(find.text('All Units'), findsOneWidget);
       expect(find.text('In Progress'), findsOneWidget);
 
-      // Component 2: Curriculum Hero Card (no grade badge pill)
+      // Component 2: Compact Next Action Bar (replaces duplicate hero card & mastery ring)
       expect(find.byType(CurriculumHeroCard), findsOneWidget);
+      expect(find.text('Explore'), findsOneWidget);
       expect(find.text('G12 • NATIONAL CURRICULUM'), findsNothing);
+      expect(find.text('MASTERY'), findsNothing);
+      expect(find.text('UP NEXT'), findsNothing);
 
-      // Component 3: Syllabus Unit Accordion (no "Tap to expand" hint)
+      // Component 3: Syllabus Unit Rows (simplified rows, zero "Tap to expand" or Completed badge)
       expect(find.byType(SyllabusUnitAccordion), findsOneWidget);
+      expect(find.text('Syllabus Units'), findsOneWidget);
+      expect(find.text('2 of 2'), findsOneWidget);
+      expect(find.text('15 Qs'), findsWidgets);
       expect(find.text('Application of Physics in Other Fields'), findsOneWidget);
       expect(find.textContaining('Tap to expand'), findsNothing);
+      expect(find.text('• Completed'), findsNothing);
     });
 
     testWidgets('switching to Mathematics shows all 5 Grade 12 units', (tester) async {
@@ -221,8 +229,9 @@ void main() {
       await tester.tap(u1Header);
       await tester.pumpAndSettle();
 
-      // Complete prompt shown
-      expect(find.textContaining('Check mark this unit'), findsWidgets);
+      // Concise actions shown without explanatory sentence
+      expect(find.textContaining('Check mark this unit'), findsNothing);
+      expect(find.text('Quick Notes'), findsWidgets);
       expect(find.text('Complete Unit'), findsWidgets);
 
       // Tap "Complete Unit" to mark U1 done
@@ -231,7 +240,7 @@ void main() {
 
       // Now "Unit Assessment" card is visible with "Unlock" CTA and no "10 AC" label
       expect(find.text('Unit Assessment'), findsWidgets);
-      expect(find.text('15 Questions • Ethiopian Curriculum Bank'), findsWidgets);
+      expect(find.text('15 Qs'), findsWidgets);
       expect(find.text('10 AC'), findsNothing);
       expect(find.text('Unlock'), findsWidgets);
 

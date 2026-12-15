@@ -203,15 +203,6 @@ class _AnimatedStreamCard extends StatelessWidget {
                   color: isSelected ? accent : line,
                   width: isSelected ? 2.0 : 1.2,
                 ),
-                boxShadow: isSelected
-                    ? [
-                        BoxShadow(
-                          color: accent.withValues(alpha: 0.18),
-                          blurRadius: 18,
-                          offset: const Offset(0, 6),
-                        ),
-                      ]
-                    : [],
               ),
               child: Row(
                 children: [

@@ -89,13 +89,6 @@ class RegistrationSuccessDialog extends StatelessWidget {
                       : AppColors.lightPrimary.withValues(alpha: 0.2),
                   width: 1.5,
                 ),
-                boxShadow: [
-                  BoxShadow(
-                    color: accent.withValues(alpha: isDark ? 0.35 : 0.2),
-                    blurRadius: 32,
-                    offset: const Offset(0, 12),
-                  ),
-                ],
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -111,13 +104,6 @@ class RegistrationSuccessDialog extends StatelessWidget {
                         color: accent.withValues(alpha: 0.4),
                         width: 1.5,
                       ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: accent.withValues(alpha: 0.25),
-                          blurRadius: 18,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
                     ),
                     alignment: Alignment.center,
                     child: HugeIcon(

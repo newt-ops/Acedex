@@ -29,7 +29,7 @@ export function UnitCard({ unit, onOpenSubmit }: UnitCardProps) {
       <div>
         {/* Top Code & Status Pill */}
         <div className="flex items-center justify-between gap-2 mb-4">
-          <span className="px-2.5 py-1 rounded-lg bg-purple-50/90 border border-purple-200/70 font-mono text-[11px] font-bold text-[#7E22CE]">
+          <span className="px-2.5 py-1 rounded-lg bg-[#E5F0E7] dark:bg-[#123121] border border-[#036D3D]/20 font-mono text-[11px] font-bold text-[#036D3D] dark:text-[#4ADE80]">
             {unit.unitCode}
           </span>
 

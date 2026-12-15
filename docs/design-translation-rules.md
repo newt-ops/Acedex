@@ -27,11 +27,11 @@ When the user provides a hand-drawn diagram, low-fidelity wireframe, or whiteboa
    - **Zero Emojis:** Never use unicode emojis (e.g., 🇪🇹, 🔬, 📚, 👋) in user-facing production UI.
    - **Zero Material Icons:** Never use generic `Icons.*` from standard Material.
    - **Always HugeIcons:** Use exclusively `HugeIcons.strokeRounded*` from the `hugeicons: ^4.4.0` Flutter package and `@hugeicons/react` on web.
-2. **Royal Purple Theme Token Adherence:**
-   - **Light Mode Accent:** `#8A2BA3` (contrast 7.1:1 AAA on `#FFFFFF`).
-   - **Dark Mode Accent:** `#B866CF` (contrast 5.4:1 AA on `#0E0E11`).
-   - **Soft Tints:** `#EFE1F2` (14% light tint) and `#271A2C` (14% dark tint).
-   - **On-Accent:** `#FFFFFF` on Light Accent; `#0B0B0F` on Dark Accent.
+2. **Forest Emerald Theme Token Adherence:**
+   - **Light Mode Accent:** `#036D3D` (Deep Forest Emerald; background `#FCFBF8`, surface `#EEF1EC`, text `#111C16`).
+   - **Dark Mode Accent:** `#0A874E` fill / `#4ADE80` text accent (background `#080F0B`, surface `#0F1A14`, raised `#16261E`).
+   - **Soft Tints:** `#E5F0E7` (Light) and `#123121` (Dark).
+   - **On-Accent:** `#F4FDF7`.
 3. **Zero Developer / Technical Bleed-Through:**
    - Production screens must NEVER display backend hostnames, database connection strings, uptime counters, status codes, or stack traces.
    - All errors must be student-friendly and contextual (e.g. *"We couldn't verify this phone number. Please double-check and try again."*).
@@ -65,3 +65,10 @@ When presenting final user registration details for review:
   - Academic level & stream pill (`Grade 12 • Natural Science`).
   - Stylized digital exam hall ticket barcode graphic.
   - Interactive tap-to-edit capability on card chips to quickly adjust details.
+
+---
+
+## 5. Strictly Zero Glow Effects (Mobile & Web)
+
+1. **No Glows Anywhere:** Never use colored `BoxShadow` glows, ambient blurred backdrop halos (`blur-[...]`), radial glow orbs behind UI elements, `spreadRadius > 0` color rings, or `drop-shadow` color tints on any card, button, toggle, avatar, pill, badge, input, modal, or typography across `apps/mobile` and `apps/web`.
+2. **Permitted Elevation Only:** Rely on crisp `1px–1.5px` borders (`lightLine` / `darkLine`) for cards, buttons, and toggles. When floating overlays (dialogs, popovers, modal sheets) need separation, use only subtle neutral black shadows (`Colors.black` / `rgba(15, 23, 42, ...)` at low opacity, `spreadRadius <= 0`).

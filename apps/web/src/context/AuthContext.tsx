@@ -54,7 +54,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setProfile(null);
     setStoredContributorId(null);
     localStorage.removeItem(STORAGE_PROFILE_KEY);
-    router.push('/');
+    router.push('/portal');
   };
 
   return (

@@ -4,6 +4,7 @@ import 'package:hugeicons/hugeicons.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/ui/buttons/acedex_button.dart';
 import '../../../../core/ui/inputs/acedex_text_field.dart';
+import '../../../../core/ui/inputs/ethiopian_phone_input_formatter.dart';
 import '../../../../core/ui/progress/acedex_dots_loader.dart';
 import '../../../auth/services/auth_service.dart';
 
@@ -53,7 +54,9 @@ class _StepPhoneState extends State<StepPhone> {
     } else if (display.startsWith('0')) {
       display = display.substring(1);
     }
-    _controller = TextEditingController(text: display);
+    _controller = TextEditingController(
+      text: EthiopianPhoneInputFormatter.format(display),
+    );
 
     _controller.addListener(_onInputChanged);
     if (display.isNotEmpty) {
@@ -250,6 +253,7 @@ class _StepPhoneState extends State<StepPhone> {
                   hint: '912 345 678',
                   keyboardType: TextInputType.phone,
                   textInputAction: TextInputAction.done,
+                  inputFormatters: [EthiopianPhoneInputFormatter()],
                   onSubmitted: (_) => _submit(),
                 ),
               ),

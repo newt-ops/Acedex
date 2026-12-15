@@ -97,7 +97,8 @@ void main() {
       expect(find.byType(HeroCountdownCard), findsOneWidget);
       expect(find.text('G12 • NATURAL SCIENCE'), findsNothing);
       expect(find.text('STUDY TIME REMAINING'), findsOneWidget);
-      expect(find.text('Until EUEE Exam'), findsOneWidget);
+      expect(find.text('Until EUEE Exam'), findsNothing);
+      expect(find.text('EUEE'), findsOneWidget);
       expect(find.text('Countdown'), findsNothing);
       expect(find.text('Readiness'), findsNothing);
       expect(find.text('Continue Unit 4'), findsNothing);
@@ -105,6 +106,9 @@ void main() {
       // Section 2: Live Curriculum Bento Grid starts at 0 / 0m
       expect(find.byType(CurriculumBentoGrid), findsOneWidget);
       expect(find.text('Curriculum Pulse'), findsOneWidget);
+      expect(find.text('Live Metrics'), findsNothing);
+      expect(find.text('Last 120 questions'), findsNothing);
+      expect(find.text('Today'), findsNothing);
       expect(find.text('0 / 237'), findsOneWidget);
       expect(find.text('0.0%'), findsOneWidget);
       expect(find.text('0 / 0m'), findsOneWidget);
@@ -115,7 +119,9 @@ void main() {
       expect(find.byType(StudyPlanSection), findsOneWidget);
       expect(find.text("Today's Study Plan"), findsOneWidget);
       expect(find.text('0 planned'), findsOneWidget);
-      expect(find.text('No Tasks Planned Yet'), findsOneWidget);
+      expect(find.text('No Tasks Planned Yet'), findsNothing);
+      expect(find.text('No tasks yet'), findsOneWidget);
+      expect(find.text('Add task'), findsOneWidget);
       expect(find.text('Add'), findsOneWidget);
 
       // Section 5: Formula Flashcards (When enabled)
@@ -151,8 +157,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('60 / 90m'), findsOneWidget);
 
-      // Tap Stream Standing card to toggle Weekly -> All-Time
-      expect(find.text('WEEKLY'), findsOneWidget);
+      // Tap Stream Standing card to toggle Weekly -> All-Time via icon/tooltip state
+      expect(find.text('WEEKLY'), findsNothing);
+      expect(find.byTooltip('Weekly Standing'), findsOneWidget);
       expect(find.text('Top 5%'), findsOneWidget);
       expect(find.text('2,480 XP'), findsOneWidget);
 
@@ -160,7 +167,8 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 350));
 
-      expect(find.text('ALL-TIME'), findsOneWidget);
+      expect(find.text('ALL-TIME'), findsNothing);
+      expect(find.byTooltip('All-Time Standing'), findsOneWidget);
       expect(find.text('Top 3%'), findsOneWidget);
       expect(find.text('18,940 XP'), findsOneWidget);
     });
@@ -202,12 +210,46 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(AddStudyPlanSheet), findsOneWidget);
+      // Removed uppercase section labels, mode controls, slider, and helper text stay absent
+      expect(find.text('SUBJECT'), findsNothing);
+      expect(find.text('TOPIC'), findsNothing);
+      expect(find.text('TIME RANGE'), findsNothing);
+      expect(find.text('MODE'), findsNothing);
+      expect(find.text('START'), findsNothing);
+      expect(find.text('END'), findsNothing);
+      expect(find.text('Deep Focus'), findsNothing);
+      expect(find.text('Past Paper'), findsNothing);
+      expect(find.text('Quick Review'), findsNothing);
+      expect(find.text('Customize your session & time block'), findsNothing);
+      expect(find.text('Natural Science • 100 pts'), findsNothing);
+      expect(find.text('Tap chip or type custom'), findsNothing);
+      expect(find.byType(RangeSlider), findsNothing);
+
+      // Suggestion chips appear when empty, hide upon selection without duplicating entered topic
+      expect(find.text('Electromagnetism • Unit 4'), findsOneWidget);
+      expect(find.text('Optics Formulas'), findsOneWidget);
+      await tester.tap(find.text('Optics Formulas'));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).controller?.text,
+        'Optics Formulas',
+      );
+      expect(find.text('Electromagnetism • Unit 4'), findsNothing);
+      expect(find.text('Optics Formulas'), findsOneWidget); // only inside TextField
+
+      // Time row + duration shortcut keeps range consistent (04:30 PM + 2h = 06:30 PM)
+      expect(find.byKey(const Key('start_time_picker_button')), findsOneWidget);
+      expect(find.byKey(const Key('end_time_picker_button')), findsOneWidget);
+      await tester.tap(find.text('2h'));
+      await tester.pumpAndSettle();
+      expect(find.text('06:30 PM'), findsOneWidget);
+
       final inputFinder = find.byType(TextField);
       expect(inputFinder, findsOneWidget);
       await tester.enterText(inputFinder, 'Physics: Wave Optics Review');
       await tester.pump();
 
-      await tester.tap(find.text("Add to Today's Plan"));
+      await tester.tap(find.text('Add to Plan'));
       await tester.pump(const Duration(milliseconds: 700));
       await tester.pumpAndSettle();
 

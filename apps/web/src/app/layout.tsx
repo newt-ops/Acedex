@@ -3,16 +3,16 @@ import './globals.css';
 import { AuthProvider } from '../context/AuthContext';
 
 export const metadata: Metadata = {
-  title: 'ACEDEX — Question Collector & Admin Review Portal',
+  title: 'Acedex — Ethiopian Grades 9–12 & EUEE Study Platform',
   description:
-    'Dedicated question ingestion, auto-sanitization, and curriculum management platform for Grades 9–12.',
+    'Official platform for Ethiopian Grades 9–12 students preparing for the EUEE with interactive unit assessments, quick notes, AI study plans, and verifiable digital credentials.',
 };
 
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   maximumScale: 1,
-  themeColor: '#FAFAF9',
+  themeColor: '#036D3D',
 };
 
 export default function RootLayout({
@@ -30,7 +30,7 @@ export default function RootLayout({
                 try {
                   const stored = localStorage.getItem('acedex_theme');
                   const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-                  if (stored === 'dark' || (!stored && prefersDark)) {
+                  if (stored === 'dark' || ((stored === 'system' || !stored) && prefersDark)) {
                     document.documentElement.classList.add('dark');
                     document.documentElement.classList.remove('light');
                   } else {
@@ -42,6 +42,7 @@ export default function RootLayout({
             `,
           }}
         />
+        <link rel="icon" href="/images/acedex-logo.png" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
@@ -49,7 +50,7 @@ export default function RootLayout({
           rel="stylesheet"
         />
       </head>
-      <body className="bg-[#FBFBFD] dark:bg-[#0E0E11] text-[#0F172A] dark:text-[#F1F5F9] min-h-screen antialiased flex flex-col font-sans selection:bg-purple-500/15 selection:text-purple-700 transition-colors duration-200">
+      <body className="bg-[#FCFBF8] dark:bg-[#080F0B] text-[#111C16] dark:text-[#F2F6F3] min-h-screen antialiased flex flex-col font-sans selection:bg-[#036D3D]/15 selection:text-[#036D3D] dark:selection:bg-[#4ADE80]/20 dark:selection:text-[#4ADE80] transition-colors duration-200">
         <AuthProvider>
           <div className="flex-1 flex flex-col">{children}</div>
         </AuthProvider>

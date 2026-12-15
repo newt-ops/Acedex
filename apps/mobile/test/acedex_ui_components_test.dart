@@ -263,13 +263,17 @@ void main() {
       expect(tileValue, isFalse);
     });
 
-    testWidgets('AcedexThemeToggle renders 3 modes and allows selection',
+    testWidgets('AcedexThemeToggle capsule renders 3 modes and allows selection',
         (WidgetTester tester) async {
+      AcedexApp.themeModeNotifier.value = ThemeMode.light;
       await tester.pumpWidget(
         const MaterialApp(
           home: Scaffold(
             body: Center(
-              child: AcedexThemeToggle(compact: false),
+              child: AcedexThemeToggle(
+                style: AcedexThemeToggleStyle.capsule,
+                compact: false,
+              ),
             ),
           ),
         ),
@@ -284,6 +288,57 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(AcedexApp.themeModeNotifier.value, ThemeMode.dark);
+    });
+
+    testWidgets('AcedexThemeToggle labeled renders Auto/Light/Dark tabs cleanly',
+        (WidgetTester tester) async {
+      AcedexApp.themeModeNotifier.value = ThemeMode.light;
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: AcedexThemeToggle(
+                style: AcedexThemeToggleStyle.labeled,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Auto'), findsOneWidget);
+      expect(find.text('Light'), findsOneWidget);
+      expect(find.text('Dark'), findsOneWidget);
+
+      await tester.tap(find.text('Auto'));
+      await tester.pumpAndSettle();
+
+      expect(AcedexApp.themeModeNotifier.value, ThemeMode.system);
+    });
+
+    testWidgets('AcedexThemeToggle orbit flips between Light and Dark on tap',
+        (WidgetTester tester) async {
+      AcedexApp.themeModeNotifier.value = ThemeMode.light;
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: AcedexThemeToggle(
+                style: AcedexThemeToggleStyle.orbit,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byType(AcedexThemeToggle));
+      await tester.pumpAndSettle();
+      expect(AcedexApp.themeModeNotifier.value, ThemeMode.dark);
+
+      await tester.tap(find.byType(AcedexThemeToggle));
+      await tester.pumpAndSettle();
+      expect(AcedexApp.themeModeNotifier.value, ThemeMode.light);
     });
   });
 }

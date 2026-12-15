@@ -28,10 +28,7 @@ class ShareQrSheet extends StatefulWidget {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       barrierColor: Colors.black.withValues(alpha: 0.55),
-      builder: (ctx) => ShareQrSheet(
-        record: record,
-        onShowToast: onShowToast,
-      ),
+      builder: (ctx) => ShareQrSheet(record: record, onShowToast: onShowToast),
     );
   }
 
@@ -49,10 +46,12 @@ class _ShareQrSheetState extends State<ShareQrSheet> {
     super.dispose();
   }
 
+  String get _verificationUrl =>
+      'https://acedex.vercel.app/verify/${Uri.encodeComponent(widget.record.candidateId)}';
+
   void _handleCopyLink() {
     _copyTimer?.cancel();
-    final link = 'https://acedex.edu.et/verify/${widget.record.candidateId}';
-    Clipboard.setData(ClipboardData(text: link));
+    Clipboard.setData(ClipboardData(text: _verificationUrl));
     setState(() => _isCopiedLink = true);
     widget.onShowToast('Verification link copied');
 
@@ -66,9 +65,10 @@ class _ShareQrSheetState extends State<ShareQrSheet> {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final accentColor = isDark ? AppColors.accentDark : AppColors.accentLight;
-    final subtextColor = isDark ? AppColors.darkSubtext : AppColors.lightSubtext;
     final lineColor = isDark ? AppColors.darkLine : AppColors.lightLine;
-    final surfaceColor = isDark ? AppColors.darkSurface : AppColors.lightSurface;
+    final surfaceColor = isDark
+        ? AppColors.darkSurface
+        : AppColors.lightSurface;
     final sheetBg = isDark ? AppColors.darkRaised : AppColors.lightRaised;
 
     return Container(
@@ -87,7 +87,12 @@ class _ShareQrSheetState extends State<ShareQrSheet> {
           children: [
             // Drag Handle & Header
             Padding(
-              padding: const EdgeInsets.only(top: 10, left: 16, right: 16, bottom: 8),
+              padding: const EdgeInsets.only(
+                top: 10,
+                left: 16,
+                right: 16,
+                bottom: 8,
+              ),
               child: Column(
                 children: [
                   Container(
@@ -102,28 +107,14 @@ class _ShareQrSheetState extends State<ShareQrSheet> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'INSTANT VERIFICATION',
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 0.8,
-                              color: accentColor,
-                            ),
-                          ),
-                          Text(
-                            'Share Candidate QR',
-                            style: TextStyle(
-                              fontSize: 17,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: -0.3,
-                              color: theme.colorScheme.onSurface,
-                            ),
-                          ),
-                        ],
+                      Text(
+                        'Share QR',
+                        style: TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.3,
+                          color: theme.colorScheme.onSurface,
+                        ),
                       ),
                       AcedexBounceable(
                         onTap: () => Navigator.of(context).pop(),
@@ -163,16 +154,9 @@ class _ShareQrSheetState extends State<ShareQrSheet> {
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(24),
                       border: Border.all(color: lineColor),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.08),
-                          blurRadius: 18,
-                          offset: const Offset(0, 6),
-                        ),
-                      ],
                     ),
                     child: QrImageView(
-                      data: 'https://acedex.edu.et/verify/${widget.record.candidateId}',
+                      data: _verificationUrl,
                       version: QrVersions.auto,
                       size: 128,
                       eyeStyle: const QrEyeStyle(
@@ -186,23 +170,14 @@ class _ShareQrSheetState extends State<ShareQrSheet> {
                     ),
                   ),
 
-                  const SizedBox(height: 14),
-
-                  Text(
-                    'Exam supervisors can scan this QR code to verify ${widget.record.candidateId} offline or online.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w500,
-                      color: subtextColor,
-                    ),
-                  ),
-
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 18),
 
                   // Copyable Verification Link Box
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 8,
+                    ),
                     decoration: BoxDecoration(
                       color: surfaceColor,
                       borderRadius: BorderRadius.circular(16),
@@ -213,7 +188,7 @@ class _ShareQrSheetState extends State<ShareQrSheet> {
                       children: [
                         Expanded(
                           child: Text(
-                            'acedex.edu.et/verify/${widget.record.candidateId}',
+                            'acedex.vercel.app/verify/${widget.record.candidateId}',
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
@@ -227,18 +202,23 @@ class _ShareQrSheetState extends State<ShareQrSheet> {
                         AcedexBounceable(
                           onTap: _handleCopyLink,
                           child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 6,
+                            ),
                             decoration: BoxDecoration(
                               color: _isCopiedLink
-                                  ? (isDark ? const Color(0xFF4ADE80) : const Color(0xFF16A34A))
+                                  ? (isDark
+                                        ? const Color(0xFF4ADE80)
+                                        : const Color(0xFF16A34A))
                                   : accentColor,
                               borderRadius: BorderRadius.circular(999),
                             ),
                             child: Text(
-                              _isCopiedLink ? 'Copied ✓' : 'Copy Link',
+                              _isCopiedLink ? 'Copied' : 'Copy',
                               style: const TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w800,
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
                                 color: Colors.white,
                               ),
                             ),

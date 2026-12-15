@@ -474,10 +474,8 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Grade 12 • Natural Science'), findsOneWidget);
-    expect(
-      find.text('Generates once per day • Unlocks with 1 rewarded ad'),
-      findsOneWidget,
-    );
+    expect(find.text('ACEDEX AI TOPICS'), findsNothing);
+    expect(find.text('1 ad · once daily'), findsOneWidget);
 
     // Enter full-screen Calibration route -> header & footer MUST disappear
     await tester.ensureVisible(find.text('Generate Study Program'));
@@ -546,25 +544,36 @@ void main() {
     expect(find.byType(AiTopicWorkspaceView), findsOneWidget);
     expect(find.byType(AcedexBottomNavBar), findsOneWidget);
 
-    // Level 1: Study Program Overview with Countdown & Big Subject Cards
+    // Level 1: Study Program Overview with Hero, Up Next & Priority/Grouped Subjects
     expect(find.text('Study Program'), findsOneWidget);
-    expect(find.textContaining('DAYS LEFT'), findsOneWidget);
-    expect(find.text('Program Subjects'), findsOneWidget);
+    expect(find.textContaining('days left'), findsOneWidget);
+    expect(find.text('ADAPTIVE STUDY PROGRAM'), findsNothing);
+    expect(find.text('Subjects'), findsOneWidget);
+    expect(find.text('Timeline'), findsOneWidget);
+    expect(find.text('Priority'), findsOneWidget);
     expect(find.text('Physics'), findsOneWidget);
-    expect(find.text('0/10 modules • 0% mastered'), findsWidgets);
 
-    // Tap Big Subject Card -> Level 2: Subject Modules & Inline Topics
+    // Switching to Timeline tab surfaces roadmap phases cleanly
+    await tester.tap(find.text('Timeline'));
+    await tester.pumpAndSettle();
+    expect(find.text('Roadmap'), findsOneWidget);
+
+    await tester.tap(find.text('Subjects'));
+    await tester.pumpAndSettle();
+
+    // Tap Priority Subject Tile -> Level 2: Subject Modules & Inline Topics
     await tester.ensureVisible(find.text('Physics'));
     await tester.tap(find.text('Physics'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Physics Modules'), findsOneWidget);
-    expect(find.text('0/10 modules mastered (0%)'), findsOneWidget);
+    expect(find.text('Physics'), findsOneWidget);
+    expect(find.text('0/10 modules'), findsOneWidget);
+    expect(find.text('G9–12 Modules'), findsNothing);
     expect(
       find.text('Measurement Standards, Precision & Vector Analysis'),
       findsOneWidget,
     );
-    expect(find.text('Topics under Module 1 (2)'), findsOneWidget);
+    expect(find.text('Topics under Module 1 (2)'), findsNothing);
     expect(
       find.text('Review SI base and derived units with dimensional checks.'),
       findsOneWidget,
@@ -716,13 +725,13 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Level 1 shows Big Subject Cards; open Physics -> pushes full-screen route
+    // Level 1 shows Subject Hierarchy; open Physics -> pushes full-screen route
     expect(find.byType(AiSubjectModulesScreen), findsNothing);
     await tester.ensureVisible(find.text('Physics'));
     await tester.tap(find.text('Physics'));
     await tester.pumpAndSettle();
     expect(find.byType(AiSubjectModulesScreen), findsOneWidget);
-    expect(find.text('Focus'), findsOneWidget);
+    expect(find.byTooltip('Priority focus module'), findsOneWidget);
 
     // Navigate back to Study Program, then tap Mathematics while fetch fails -> shows Retry CTA
     await tester.tap(find.byTooltip('Back to Study Program'));
@@ -732,7 +741,7 @@ void main() {
     await tester.tap(find.text('Mathematics'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Mathematics Modules'), findsOneWidget);
+    expect(find.text('Mathematics'), findsOneWidget);
     expect(find.text('Retry Loading Topics'), findsOneWidget);
 
     // Recover and retry -> serves Mathematics modules
@@ -948,6 +957,7 @@ void main() {
     // Verify StudyScreen initially has 0/1 completed
     await tester.tap(find.text('Switch To Study'));
     await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('U1 completed'), findsNothing);
     expect(find.text('• Completed'), findsNothing);
 
     // Switch back to AI Study tab, tap Physics subject card, open PHY-M01, and mark referenced unit PHY-G09-U01 mastered
@@ -990,6 +1000,7 @@ void main() {
       AuthStorage.instance.completedUnitsNotifier.value.contains('PHY-G09-U01'),
       isTrue,
     );
-    expect(find.text('• Completed'), findsOneWidget);
+    expect(find.bySemanticsLabel('U1 completed'), findsOneWidget);
+    expect(find.text('• Completed'), findsNothing);
   });
 }

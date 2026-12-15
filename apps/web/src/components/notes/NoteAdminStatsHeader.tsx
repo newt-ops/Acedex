@@ -33,7 +33,7 @@ export function NoteAdminStatsHeader({ submissions }: NoteAdminStatsHeaderProps)
           </div>
           <div className="mt-1.5 text-[12px] text-slate-400">across curriculum</div>
         </div>
-        <div className="w-11 h-11 rounded-[14px] bg-purple-50 border border-purple-200/70 flex items-center justify-center text-[#7E22CE] shrink-0">
+        <div className="w-11 h-11 rounded-[14px] bg-[#E5F0E7] border border-[#036D3D]/20 flex items-center justify-center text-[#036D3D] dark:text-[#4ADE80] shrink-0">
           <HugeiconsIcon icon={BookOpen01Icon} size={20} strokeWidth={1.9} />
         </div>
       </div>

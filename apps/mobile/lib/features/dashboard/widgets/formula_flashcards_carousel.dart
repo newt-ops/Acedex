@@ -283,13 +283,6 @@ class _FlippableFlashcardState extends State<_FlippableFlashcard>
         border: Border.all(
           color: Colors.white.withValues(alpha: 0.16),
         ),
-        boxShadow: [
-          BoxShadow(
-            color: primaryColor.withValues(alpha: 0.35),
-            blurRadius: 18,
-            offset: const Offset(0, 6),
-          ),
-        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

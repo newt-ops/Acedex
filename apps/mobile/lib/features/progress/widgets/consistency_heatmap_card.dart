@@ -74,11 +74,9 @@ class _ConsistencyHeatmapCardState extends State<ConsistencyHeatmapCard> {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final accentColor = isDark ? AppColors.accentDark : AppColors.accentLight;
-    final accentSoftColor = isDark ? AppColors.accentSoftDark : AppColors.accentSoftLight;
     final subtextColor = isDark ? AppColors.darkSubtext : AppColors.lightSubtext;
     final lineColor = isDark ? AppColors.darkLine : AppColors.lightLine;
     final surfaceColor = isDark ? AppColors.darkSurface : AppColors.lightSurface;
-    final cardBg = isDark ? AppColors.darkRaised : AppColors.lightRaised;
 
     final selectedDay = widget.days.isEmpty
         ? const HeatmapDay(date: 'Today', hours: 0, acc: 0, level: 0)
@@ -90,10 +88,10 @@ class _ConsistencyHeatmapCardState extends State<ConsistencyHeatmapCard> {
           ? '${selectedDay.hours.toStringAsFixed(1)}h'
           : '${selectedDay.minutes}m';
       selectedInfoText = selectedDay.qs > 0
-          ? '${selectedDay.date}: $durationText • ${selectedDay.acc}% acc'
-          : '${selectedDay.date}: $durationText studied';
+          ? '${selectedDay.date} · $durationText · ${selectedDay.acc}%'
+          : '${selectedDay.date} · $durationText';
     } else {
-      selectedInfoText = '${selectedDay.date}: No study logged';
+      selectedInfoText = '${selectedDay.date} · 0m';
     }
 
     final weekdays = widget.days.length >= 7
@@ -110,9 +108,10 @@ class _ConsistencyHeatmapCardState extends State<ConsistencyHeatmapCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Header: Title & Badges
+          // Header: Title + Inline Streak Readout (Zero pill soup)
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
                 child: Column(
@@ -121,9 +120,9 @@ class _ConsistencyHeatmapCardState extends State<ConsistencyHeatmapCard> {
                     Text(
                       '28-Day Consistency',
                       style: TextStyle(
-                        fontSize: 14.5,
+                        fontSize: 15,
                         fontWeight: FontWeight.w800,
-                        letterSpacing: -0.2,
+                        letterSpacing: -0.25,
                         color: theme.colorScheme.onSurface,
                       ),
                     ),
@@ -131,9 +130,10 @@ class _ConsistencyHeatmapCardState extends State<ConsistencyHeatmapCard> {
                     Text(
                       selectedInfoText,
                       style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color: accentColor,
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                        color: subtextColor,
                       ),
                     ),
                   ],
@@ -142,36 +142,24 @@ class _ConsistencyHeatmapCardState extends State<ConsistencyHeatmapCard> {
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: accentSoftColor,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Text(
-                      '${widget.currentStreak}d Streak',
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w800,
-                        color: accentColor,
-                      ),
+                  Text(
+                    '${widget.currentStreak}d Streak',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      color: widget.currentStreak > 0 ? accentColor : subtextColor,
                     ),
                   ),
-                  const SizedBox(width: 5),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: cardBg,
-                      borderRadius: BorderRadius.circular(999),
-                      border: Border.all(color: lineColor),
-                    ),
-                    child: Text(
-                      'Best ${widget.longestStreak}d',
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w800,
-                        color: subtextColor,
-                      ),
+                  Text(
+                    ' · ',
+                    style: TextStyle(fontSize: 11.5, color: subtextColor),
+                  ),
+                  Text(
+                    'Best ${widget.longestStreak}d',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      color: subtextColor,
                     ),
                   ),
                 ],
@@ -231,15 +219,6 @@ class _ConsistencyHeatmapCardState extends State<ConsistencyHeatmapCard> {
                       color: isSelected ? theme.colorScheme.onSurface : Colors.transparent,
                       width: isSelected ? 1.8 : 0,
                     ),
-                    boxShadow: isSelected
-                        ? [
-                            BoxShadow(
-                              color: accentColor.withValues(alpha: 0.35),
-                              blurRadius: 8,
-                              offset: const Offset(0, 2),
-                            ),
-                          ]
-                        : null,
                   ),
                 ),
               );
@@ -250,16 +229,8 @@ class _ConsistencyHeatmapCardState extends State<ConsistencyHeatmapCard> {
 
           // Intensity Legend Strip
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            mainAxisAlignment: MainAxisAlignment.end,
             children: [
-              Text(
-                'Tap any day to inspect',
-                style: TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w600,
-                  color: subtextColor,
-                ),
-              ),
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [

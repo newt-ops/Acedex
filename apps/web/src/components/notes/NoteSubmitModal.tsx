@@ -213,7 +213,7 @@ Exact JSON Schema:
               onClick={handleSubmit}
               loading={submitting}
               disabled={!rawText.trim() || submitting || submitSuccess}
-              className="bg-acedex-primary hover:bg-acedex-primary-hover text-white shadow-md shadow-purple-500/20"
+              className="bg-acedex-primary hover:bg-acedex-primary-hover text-white"
               icon={
                 <HugeiconsIcon
                   icon={SentIcon}
@@ -281,7 +281,7 @@ Exact JSON Schema:
               disabled={!report?.note}
               className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 ${
                 activeTab === 'preview'
-                  ? 'bg-acedex-primary text-white shadow-md shadow-purple-500/20'
+                  ? 'bg-acedex-primary text-white'
                   : report?.note
                   ? 'text-acedex-muted hover:text-acedex-text'
                   : 'opacity-40 cursor-not-allowed text-acedex-muted'

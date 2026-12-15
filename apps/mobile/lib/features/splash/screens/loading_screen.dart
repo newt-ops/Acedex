@@ -441,15 +441,6 @@ class _LoadingScreenState extends State<LoadingScreen>
                           decoration: BoxDecoration(
                             color: accent,
                             borderRadius: BorderRadius.circular(999),
-                            boxShadow: [
-                              BoxShadow(
-                                color: accent.withValues(
-                                  alpha: isDark ? 0.40 : 0.32,
-                                ),
-                                blurRadius: 24,
-                                offset: const Offset(0, 10),
-                              ),
-                            ],
                           ),
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,

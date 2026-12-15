@@ -76,15 +76,15 @@ class _SubjectPillRailAndSearchState extends State<SubjectPillRailAndSearch> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         // =====================================================================
-        // 1. SPACIOUS APPLE BENTO SUBJECT SWITCHER RAIL (144px Cards, 22px Radius)
+        // 1. SUBJECT SWITCHER RAIL (Single Progress Indicator per Subject)
         // =====================================================================
         SizedBox(
-          height: 122,
+          height: 92,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             physics: const BouncingScrollPhysics(),
             itemCount: widget.subjects.length,
-            separatorBuilder: (_, i) => const SizedBox(width: 10),
+            separatorBuilder: (_, i) => const SizedBox(width: 8),
             itemBuilder: (context, index) {
               final subject = widget.subjects[index];
               final isActive = subject.id == widget.activeSubjectId;
@@ -95,70 +95,63 @@ class _SubjectPillRailAndSearchState extends State<SubjectPillRailAndSearch> {
               return AcedexBounceable(
                 onTap: () => widget.onSelectSubject(subject.id),
                 child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 250),
+                  duration: const Duration(milliseconds: 220),
                   curve: Curves.easeOutCubic,
-                  width: 144,
-                  padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 10),
+                  width: 132,
+                  padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
                     color: isActive ? primaryColor : surfaceColor,
-                    borderRadius: BorderRadius.circular(22),
+                    borderRadius: BorderRadius.circular(18),
                     border: Border.all(
                       color: isActive ? primaryColor : lineBorder,
-                      width: 1.2,
+                      width: 1.0,
                     ),
-                    boxShadow: isActive
-                        ? [
-                            BoxShadow(
-                              color: primaryColor.withValues(alpha: isDark ? 0.42 : 0.28),
-                              blurRadius: 16,
-                              offset: const Offset(0, 6),
-                            ),
-                          ]
-                        : null,
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      // Top Row: Icon Squircle + Mastery Percentage
+                      // Top Row: Icon + single muted fraction (if units loaded)
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Container(
-                            width: 32,
-                            height: 32,
+                            width: 28,
+                            height: 28,
                             decoration: BoxDecoration(
                               color: isActive
-                                  ? Colors.white.withValues(alpha: 0.22)
+                                  ? Colors.white.withValues(alpha: 0.20)
                                   : raisedBg,
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(
-                                color: isActive
-                                    ? Colors.white.withValues(alpha: 0.25)
-                                    : lineBorder,
-                              ),
+                              borderRadius: BorderRadius.circular(8),
+                              border: isActive
+                                  ? null
+                                  : Border.all(color: lineBorder),
                             ),
                             alignment: Alignment.center,
                             child: HugeIcon(
                               icon: subject.iconData,
-                              color: isActive ? Colors.white : primaryColor,
-                              size: 16,
+                              color: isActive ? Colors.white : subtextColor,
+                              size: 14,
                             ),
                           ),
-                          Text(
-                            '${subject.mastery}%',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: -0.2,
-                              color: isActive ? Colors.white : primaryColor,
-                              fontFeatures: const [FontFeature.tabularFigures()],
+                          if (totalUnits > 0)
+                            Text(
+                              '$doneUnits/$totalUnits',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: isActive
+                                    ? Colors.white.withValues(alpha: 0.85)
+                                    : subtextColor,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
                             ),
-                          ),
                         ],
                       ),
 
-                      // Bottom Group: Subject Name + Mini Progress Bar + Subtitle
+                      // Bottom Group: Subject Name + Single Progress Bar
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min,
@@ -169,45 +162,37 @@ class _SubjectPillRailAndSearchState extends State<SubjectPillRailAndSearch> {
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontSize: 13,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w700,
                               letterSpacing: -0.2,
-                              color: isActive ? Colors.white : theme.colorScheme.onSurface,
+                              color: isActive
+                                  ? Colors.white
+                                  : theme.colorScheme.onSurface,
                             ),
                           ),
-                          const SizedBox(height: 4),
+                          const SizedBox(height: 5),
                           ClipRRect(
                             borderRadius: BorderRadius.circular(999),
                             child: Container(
-                              height: 4,
+                              height: 3.5,
                               width: double.infinity,
                               color: isActive
                                   ? Colors.white.withValues(alpha: 0.25)
-                                  : primaryColor.withValues(alpha: 0.12),
+                                  : lineBorder,
                               child: Align(
                                 alignment: Alignment.centerLeft,
                                 child: FractionallySizedBox(
-                                  widthFactor: (subject.mastery / 100).clamp(0.0, 1.0),
+                                  widthFactor:
+                                      (subject.mastery / 100).clamp(0.0, 1.0),
                                   child: Container(
                                     decoration: BoxDecoration(
-                                      color: isActive ? Colors.white : primaryColor,
+                                      color: isActive
+                                          ? Colors.white
+                                          : primaryColor,
                                       borderRadius: BorderRadius.circular(999),
                                     ),
                                   ),
                                 ),
                               ),
-                            ),
-                          ),
-                          const SizedBox(height: 3.5),
-                          Text(
-                            totalUnits > 0
-                                ? '$doneUnits/$totalUnits Units Done'
-                                : '${subject.mastery}% Mastered',
-                            style: TextStyle(
-                              fontSize: 9.5,
-                              fontWeight: FontWeight.w600,
-                              color: isActive
-                                  ? Colors.white.withValues(alpha: 0.85)
-                                  : subtextColor,
                             ),
                           ),
                         ],
@@ -220,14 +205,14 @@ class _SubjectPillRailAndSearchState extends State<SubjectPillRailAndSearch> {
           ),
         ),
 
-        const SizedBox(height: 12),
+        const SizedBox(height: 10),
 
         // =====================================================================
-        // 2. INSTANT APPLE SEARCH BAR (Single-Layer Squircle, Zero Double-Borders)
+        // 2. INSTANT APPLE SEARCH BAR
         // =====================================================================
         AnimatedContainer(
           duration: const Duration(milliseconds: 180),
-          height: 40,
+          height: 38,
           padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: BoxDecoration(
             color: isSearchFocused ? raisedBg : surfaceColor,
@@ -236,15 +221,6 @@ class _SubjectPillRailAndSearchState extends State<SubjectPillRailAndSearch> {
               color: isSearchFocused ? primaryColor : lineBorder,
               width: isSearchFocused ? 1.4 : 1.0,
             ),
-            boxShadow: isSearchFocused
-                ? [
-                    BoxShadow(
-                      color: primaryColor.withValues(alpha: 0.12),
-                      blurRadius: 10,
-                      offset: const Offset(0, 2),
-                    ),
-                  ]
-                : null,
           ),
           child: Row(
             children: [
@@ -338,13 +314,6 @@ class _SubjectPillRailAndSearchState extends State<SubjectPillRailAndSearch> {
                       color: raisedBg,
                       borderRadius: BorderRadius.circular(9.5),
                       border: Border.all(color: lineBorder),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.08),
-                          blurRadius: 6,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
                     ),
                   ),
                 ),
@@ -396,6 +365,7 @@ class _SubjectPillRailAndSearchState extends State<SubjectPillRailAndSearch> {
     required Color subtextColor,
     int? badgeCount,
   }) {
+    final theme = Theme.of(context);
     return GestureDetector(
       onTap: () => widget.onFilterChanged(filterKey),
       behavior: HitTestBehavior.opaque,
@@ -407,25 +377,19 @@ class _SubjectPillRailAndSearchState extends State<SubjectPillRailAndSearch> {
               label,
               style: TextStyle(
                 fontSize: 11.5,
-                fontWeight: isActive ? FontWeight.w800 : FontWeight.w600,
-                color: isActive ? primaryColor : subtextColor,
+                fontWeight: isActive ? FontWeight.w700 : FontWeight.w600,
+                color: isActive ? theme.colorScheme.onSurface : subtextColor,
               ),
             ),
             if (badgeCount != null && badgeCount > 0) ...[
-              const SizedBox(width: 4.5),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 5.5, vertical: 1),
-                decoration: BoxDecoration(
-                  color: primaryColor.withValues(alpha: 0.16),
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Text(
-                  '$badgeCount',
-                  style: TextStyle(
-                    fontSize: 9.5,
-                    fontWeight: FontWeight.w800,
-                    color: primaryColor,
-                  ),
+              const SizedBox(width: 4),
+              Text(
+                '$badgeCount',
+                style: TextStyle(
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w700,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                  color: subtextColor,
                 ),
               ),
             ],

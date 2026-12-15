@@ -461,13 +461,6 @@ class _UnitQuickNotesSheetState extends State<UnitQuickNotesSheet> {
                   decoration: BoxDecoration(
                     color: primaryColor,
                     borderRadius: BorderRadius.circular(999),
-                    boxShadow: [
-                      BoxShadow(
-                        color: primaryColor.withValues(alpha: 0.35),
-                        blurRadius: 14,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
                   ),
                   alignment: Alignment.center,
                   child: Row(

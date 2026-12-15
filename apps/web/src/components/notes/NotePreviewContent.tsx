@@ -55,7 +55,7 @@ export function NotePreviewContent({ note }: NotePreviewContentProps) {
       {/* Summary Points */}
       <div className="space-y-3">
         <div className="flex items-center gap-2 text-sm font-bold text-acedex-text">
-          <span className="w-2 h-2 rounded-full bg-acedex-primary shadow-sm shadow-purple-500/50" />
+          <span className="w-2 h-2 rounded-full bg-acedex-primary" />
           <span>Core Summary Points ({note.summaryPoints.length})</span>
         </div>
         <div className="grid grid-cols-1 gap-2.5">
@@ -79,7 +79,7 @@ export function NotePreviewContent({ note }: NotePreviewContentProps) {
       {note.formulas && note.formulas.length > 0 && (
         <div className="space-y-3">
           <div className="flex items-center gap-2 text-sm font-bold text-acedex-text">
-            <span className="w-2 h-2 rounded-full bg-acedex-accent shadow-sm shadow-purple-500/50" />
+            <span className="w-2 h-2 rounded-full bg-acedex-accent" />
             <span>Key Formulas & Rules ({note.formulas.length})</span>
           </div>
           <div className="grid grid-cols-1 gap-3">
@@ -123,7 +123,7 @@ export function NotePreviewContent({ note }: NotePreviewContentProps) {
 
       {/* EUEE Exam Tip */}
       {note.examTip && (
-        <div className="p-4 sm:p-5 rounded-2xl bg-amber-500/10 border border-amber-500/25 shadow-md shadow-amber-500/5 relative overflow-hidden">
+        <div className="p-4 sm:p-5 rounded-2xl bg-amber-500/10 border border-amber-500/25 relative overflow-hidden">
           <div className="flex items-start gap-3">
             <div className="w-8 h-8 rounded-xl bg-amber-500/20 border border-amber-500/30 flex items-center justify-center shrink-0 text-amber-400 mt-0.5">
               <HugeiconsIcon icon={Idea01Icon} size={18} strokeWidth={2} />
@@ -144,7 +144,7 @@ export function NotePreviewContent({ note }: NotePreviewContentProps) {
       {note.keyDefinitions && note.keyDefinitions.length > 0 && (
         <div className="space-y-3">
           <div className="flex items-center gap-2 text-sm font-bold text-acedex-text">
-            <span className="w-2 h-2 rounded-full bg-teal-500 shadow-sm shadow-teal-500/50" />
+            <span className="w-2 h-2 rounded-full bg-teal-500" />
             <span>Key Definitions & Glossary ({note.keyDefinitions.length})</span>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">

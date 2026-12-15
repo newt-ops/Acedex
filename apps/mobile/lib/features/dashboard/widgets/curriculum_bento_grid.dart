@@ -102,34 +102,23 @@ class _CurriculumBentoGridState extends State<CurriculumBentoGrid>
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         // Section Header
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              'Curriculum Pulse',
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w700,
-                letterSpacing: -0.3,
-                color: theme.colorScheme.onSurface,
-              ),
-            ),
-            Text(
-              'Live Metrics',
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-                color: subtextColor,
-              ),
-            ),
-          ],
+        Text(
+          'Curriculum Pulse',
+          style: TextStyle(
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+            letterSpacing: -0.3,
+            color: theme.colorScheme.onSurface,
+          ),
         ),
 
         const SizedBox(height: 10),
 
         // 2x2 Bento Grid
-        Row(
-          children: [
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
             // Card 1: Units Mastered
             Expanded(
               child: _buildBentoCard(
@@ -208,97 +197,115 @@ class _CurriculumBentoGridState extends State<CurriculumBentoGrid>
 
             // Card 2: EUEE Accuracy
             Expanded(
-              child: _buildBentoCard(
-                surfaceColor: surfaceColor,
-                lineBorder: lineBorder,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          'EUEE Accuracy',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: subtextColor,
-                          ),
-                        ),
-                        Container(
-                          width: 24,
-                          height: 24,
-                          decoration: BoxDecoration(
-                            color: primaryColor.withValues(alpha: 0.14),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          alignment: Alignment.center,
-                          child: HugeIcon(
-                            icon: HugeIcons.strokeRoundedTarget01,
-                            color: primaryColor,
-                            size: 13.5,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.baseline,
-                      textBaseline: TextBaseline.alphabetic,
-                      children: [
-                        Text(
-                          '${widget.accuracyPercentage.toStringAsFixed(1)}%',
-                          style: TextStyle(
-                            fontSize: 19,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -0.4,
-                            color: theme.colorScheme.onSurface,
-                            fontFeatures: const [FontFeature.tabularFigures()],
-                          ),
-                        ),
-                        if (widget.accuracyPercentage > 0) ...[
-                          const SizedBox(width: 6),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
-                            decoration: BoxDecoration(
-                              color: (isDark ? AppColors.darkSuccess : AppColors.success)
-                                  .withValues(alpha: 0.16),
-                              borderRadius: BorderRadius.circular(5),
+              child: Tooltip(
+                message: 'Accuracy across last 120 questions',
+                child: _buildBentoCard(
+                  surfaceColor: surfaceColor,
+                  lineBorder: lineBorder,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'EUEE Accuracy',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: subtextColor,
                             ),
-                            child: Text(
-                              '+2.8%',
-                              style: TextStyle(
-                                fontSize: 9.5,
-                                fontWeight: FontWeight.w800,
-                                color: isDark ? AppColors.darkSuccess : AppColors.success,
-                              ),
+                          ),
+                          Container(
+                            width: 24,
+                            height: 24,
+                            decoration: BoxDecoration(
+                              color: primaryColor.withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            alignment: Alignment.center,
+                            child: HugeIcon(
+                              icon: HugeIcons.strokeRoundedTarget01,
+                              color: primaryColor,
+                              size: 13.5,
                             ),
                           ),
                         ],
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Last 120 questions',
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w500,
-                        color: subtextColor,
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: 10),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.baseline,
+                        textBaseline: TextBaseline.alphabetic,
+                        children: [
+                          Text(
+                            '${widget.accuracyPercentage.toStringAsFixed(1)}%',
+                            style: TextStyle(
+                              fontSize: 19,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.4,
+                              color: theme.colorScheme.onSurface,
+                              fontFeatures: const [FontFeature.tabularFigures()],
+                            ),
+                          ),
+                          if (widget.accuracyPercentage > 0) ...[
+                            const SizedBox(width: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                              decoration: BoxDecoration(
+                                color: (isDark ? AppColors.darkSuccess : AppColors.success)
+                                    .withValues(alpha: 0.16),
+                                borderRadius: BorderRadius.circular(5),
+                              ),
+                              child: Text(
+                                '+2.8%',
+                                style: TextStyle(
+                                  fontSize: 9.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: isDark ? AppColors.darkSuccess : AppColors.success,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(999),
+                        child: Container(
+                          height: 6,
+                          color: lineBorder,
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: FractionallySizedBox(
+                              widthFactor:
+                                  (widget.accuracyPercentage / 100).clamp(0.0, 1.0),
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  color: primaryColor,
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
           ],
         ),
+        ),
 
         const SizedBox(height: 10),
 
-        Row(
-          children: [
-            // Card 3: Daily Focus (+15m interactive quick-log)
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+            // Card 3: Daily Focus
             Expanded(
               child: AnimatedBuilder(
                 animation: _focusScaleAnimation,
@@ -324,20 +331,20 @@ class _CurriculumBentoGridState extends State<CurriculumBentoGrid>
                               color: subtextColor,
                             ),
                           ),
-                          Container(
-                            height: 22,
-                            padding: const EdgeInsets.symmetric(horizontal: 8),
-                            decoration: BoxDecoration(
-                              color: primaryColor.withValues(alpha: 0.14),
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                            alignment: Alignment.center,
-                            child: Text(
-                              'Today',
-                              style: TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w800,
+                          Tooltip(
+                            message: 'Daily focus target',
+                            child: Container(
+                              width: 24,
+                              height: 24,
+                              decoration: BoxDecoration(
+                                color: primaryColor.withValues(alpha: 0.14),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              alignment: Alignment.center,
+                              child: HugeIcon(
+                                icon: HugeIcons.strokeRoundedClock01,
                                 color: primaryColor,
+                                size: 13.5,
                               ),
                             ),
                           ),
@@ -416,19 +423,29 @@ class _CurriculumBentoGridState extends State<CurriculumBentoGrid>
                                 color: subtextColor,
                               ),
                             ),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                              decoration: BoxDecoration(
-                                color: primaryColor.withValues(alpha: 0.14),
-                                borderRadius: BorderRadius.circular(5),
-                              ),
-                              child: Text(
-                                widget.standingIsAllTime ? 'ALL-TIME' : 'WEEKLY',
-                                style: TextStyle(
-                                  fontSize: 8.5,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: 0.4,
-                                  color: primaryColor,
+                            Tooltip(
+                              message: widget.standingIsAllTime
+                                  ? 'All-Time Standing'
+                                  : 'Weekly Standing',
+                              child: Semantics(
+                                label: widget.standingIsAllTime
+                                    ? 'All-Time Standing'
+                                    : 'Weekly Standing',
+                                child: Container(
+                                  width: 24,
+                                  height: 24,
+                                  decoration: BoxDecoration(
+                                    color: primaryColor.withValues(alpha: 0.14),
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  alignment: Alignment.center,
+                                  child: HugeIcon(
+                                    icon: widget.standingIsAllTime
+                                        ? HugeIcons.strokeRoundedAward01
+                                        : HugeIcons.strokeRoundedCalendar03,
+                                    color: primaryColor,
+                                    size: 13.5,
+                                  ),
                                 ),
                               ),
                             ),
@@ -462,6 +479,7 @@ class _CurriculumBentoGridState extends State<CurriculumBentoGrid>
               ),
             ),
           ],
+        ),
         ),
       ],
     );

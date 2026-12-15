@@ -11,6 +11,7 @@ import { economyRoutes } from '../modules/economy/economy.routes';
 import adminRoutes from '../modules/admin/admin.routes';
 import { collectorRoutes } from '../modules/collector/collector.routes';
 import notesCollectorRoutes from '../modules/notes-collector/notes-collector.routes';
+import { verifyRoutes } from '../modules/verify/verify.routes';
 
 const router = Router();
 
@@ -49,5 +50,8 @@ router.use('/collector', collectorRoutes);
 
 // Quick Notes Collector & Ingestion Portal
 router.use('/notes-collector', notesCollectorRoutes);
+
+// Public QR Candidate Verification
+router.use('/verify', verifyRoutes);
 
 export const v1Routes = router;

@@ -145,7 +145,7 @@ class _StudyPlanSectionState extends State<StudyPlanSection> {
         // =====================================================================
         if (widget.tasks.isEmpty) ...[
           Container(
-            padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
+            padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
             decoration: BoxDecoration(
               color: surfaceColor,
               borderRadius: BorderRadius.circular(20),
@@ -154,8 +154,8 @@ class _StudyPlanSectionState extends State<StudyPlanSection> {
             child: Column(
               children: [
                 Container(
-                  width: 44,
-                  height: 44,
+                  width: 40,
+                  height: 40,
                   decoration: BoxDecoration(
                     color: primaryColor.withValues(alpha: 0.12),
                     shape: BoxShape.circle,
@@ -164,29 +164,19 @@ class _StudyPlanSectionState extends State<StudyPlanSection> {
                   child: HugeIcon(
                     icon: HugeIcons.strokeRoundedCalendar03,
                     color: primaryColor,
-                    size: 20,
+                    size: 18,
                   ),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 8),
                 Text(
-                  'No Tasks Planned Yet',
+                  'No tasks yet',
                   style: TextStyle(
-                    fontSize: 14,
+                    fontSize: 13.5,
                     fontWeight: FontWeight.w700,
                     color: theme.colorScheme.onSurface,
                   ),
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  'Schedule your daily study sessions to master EUEE units.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w500,
-                    color: subtextColor,
-                  ),
-                ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 12),
                 AcedexBounceable(
                   onTap: _openAddModal,
                   child: Container(
@@ -203,7 +193,7 @@ class _StudyPlanSectionState extends State<StudyPlanSection> {
                         Icon(Icons.add_rounded, size: 14, color: Colors.white),
                         SizedBox(width: 4),
                         Text(
-                          'Add Study Plan',
+                          'Add task',
                           style: TextStyle(
                             fontSize: 11.5,
                             fontWeight: FontWeight.w700,

@@ -325,35 +325,13 @@ class AcedexBottomNavBarState extends State<AcedexBottomNavBar>
         ? const Color(0x66000000)
         : const Color(0x0A12272D);
 
-    final fabShadows = isDark
-        ? [
-            BoxShadow(
-              color: primaryAccent.withValues(alpha: 0.42),
-              offset: const Offset(0, 12),
-              blurRadius: 26,
-              spreadRadius: -4,
-            ),
-            const BoxShadow(
-              color: Color(0x85000000),
-              offset: Offset(0, 4),
-              blurRadius: 12,
-              spreadRadius: -2,
-            ),
-          ]
-        : [
-            BoxShadow(
-              color: primaryAccent.withValues(alpha: 0.36),
-              offset: const Offset(0, 10),
-              blurRadius: 22,
-              spreadRadius: -4,
-            ),
-            BoxShadow(
-              color: primaryAccent.withValues(alpha: 0.20),
-              offset: const Offset(0, 4),
-              blurRadius: 10,
-              spreadRadius: -2,
-            ),
-          ];
+    final fabShadows = [
+      BoxShadow(
+        color: Colors.black.withValues(alpha: isDark ? 0.38 : 0.14),
+        offset: const Offset(0, 6),
+        blurRadius: 14,
+      ),
+    ];
 
     return Semantics(
       container: true,
@@ -451,21 +429,6 @@ class AcedexBottomNavBarState extends State<AcedexBottomNavBar>
                             : const SizedBox.shrink(),
                       ),
                     ),
-                  ),
-                ),
-              ),
-
-              // D. Crisp 6px x 6px Active Indicator Dot at y=51px from bar top
-              // Bar top is at y=35, so y=35+51-3 = 83px from top
-              Positioned(
-                top: 35.0 + 51.0 - 3.0,
-                left: _currentX - 3.0,
-                width: 6,
-                height: 6,
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: primaryAccent,
-                    shape: BoxShape.circle,
                   ),
                 ),
               ),

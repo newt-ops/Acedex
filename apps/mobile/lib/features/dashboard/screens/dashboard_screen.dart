@@ -241,7 +241,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
           padding:
-              const EdgeInsets.only(left: 16, right: 16, top: 16, bottom: 130),
+              const EdgeInsets.only(left: 16, right: 16, top: 12, bottom: 148),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -249,7 +249,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 readinessScore: _readinessScore,
                 targetDate: _examDate,
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 16),
               ValueListenableBuilder<Set<String>>(
                 valueListenable: AuthStorage.instance.completedUnitsNotifier,
                 builder: (context, completedUnits, _) {
@@ -268,7 +268,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   );
                 },
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 16),
               StudyPlanSection(
                 tasks: _tasks,
                 onToggleTask: _onToggleTask,

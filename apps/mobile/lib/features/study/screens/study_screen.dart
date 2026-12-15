@@ -846,13 +846,12 @@ class _StudyScreenState extends State<StudyScreen> {
     final subtextColor = isDark ? AppColors.darkSubtext : AppColors.lightSubtext;
     final isNatural = _studentStream == 'natural';
     final streamLabel = isNatural ? 'Natural Science Track' : 'Social Science Track';
-    final liveDotColor = isDark ? const Color(0xFF4ADE80) : const Color(0xFF16A34A);
 
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        // Left: Editorial Title + Live Track Subtitle
+        // Left: Title + Subtle Track Subtitle
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -867,38 +866,16 @@ class _StudyScreenState extends State<StudyScreen> {
                   color: theme.colorScheme.onSurface,
                 ),
               ),
-              const SizedBox(height: 3),
-              Row(
-                children: [
-                  Container(
-                    width: 7,
-                    height: 7,
-                    decoration: BoxDecoration(
-                      color: liveDotColor,
-                      shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(
-                          color: liveDotColor.withValues(alpha: 0.45),
-                          blurRadius: 4,
-                          spreadRadius: 1,
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      streamLabel,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: subtextColor,
-                      ),
-                    ),
-                  ),
-                ],
+              const SizedBox(height: 2),
+              Text(
+                streamLabel,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: subtextColor,
+                ),
               ),
             ],
           ),
@@ -1139,18 +1116,18 @@ class _StudyScreenState extends State<StudyScreen> {
       padding: EdgeInsets.only(
         left: 16,
         right: 16,
-        top: MediaQuery.paddingOf(context).top + 14,
-        bottom: 130, // Clears floating concave bottom navigation bar
+        top: MediaQuery.paddingOf(context).top + 10,
+        bottom: MediaQuery.paddingOf(context).bottom + 156,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // 0. Editorial Header (Study Title + Live Track Subtitle + Cupertino Grade Pill)
+          // 0. Editorial Header (Title + Track Subtitle + Grade Selector)
           _buildEditorialHeader(theme, isDark, primaryColor),
 
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
 
-          // 1. Subject Pill Rail & Search / Filter Bar
+          // 1. Subject Switcher & Search / Filter Bar
           SubjectPillRailAndSearch(
             subjects: subjectsList,
             activeSubjectId: _activeSubjectId,
@@ -1180,14 +1157,14 @@ class _StudyScreenState extends State<StudyScreen> {
             bookmarkedCount: bookmarkedCount,
           ),
 
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
 
-          // 2. Active Subject Curriculum Hero Card
+          // 3. Compact Next Action Bar
           CurriculumHeroCard(
             subject: subj,
             grade: _selectedGrade,
             lastTopicLabel: lastTopicLabel,
-            ctaLabel: FeatureFlags.enableSmartNotes ? 'Resume Last Note' : 'Explore Units',
+            ctaLabel: 'Explore',
             onResumeNote: () {
               if (subj.units.isNotEmpty) {
                 final targetUnit = subj.units.firstWhere(
@@ -1199,9 +1176,9 @@ class _StudyScreenState extends State<StudyScreen> {
             },
           ),
 
-          const SizedBox(height: 18),
+          const SizedBox(height: 14),
 
-          // 3. Interactive Syllabus Unit Viewer (Expandable Accordion with 15-Q Assessments)
+          // 4. Syllabus Units List
           SyllabusUnitAccordion(
             subject: subj,
             isLoading: _loadingUnitsSubjectId == subj.id || (_isLoading && subj.units.isEmpty),

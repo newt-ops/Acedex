@@ -8,7 +8,7 @@ import '../../../core/ui/progress/acedex_dots_loader.dart';
 import '../models/study_models.dart';
 import 'unit_quick_notes_sheet.dart';
 
-/// Interactive Syllabus Unit Viewer with Soft-Surface Cupertino Accordions (Component 3)
+/// Single-surface grouped Syllabus Unit rows with clean expand-in-place assessment & notes.
 class SyllabusUnitAccordion extends StatefulWidget {
   final SubjectCurriculum subject;
   final String searchQuery;
@@ -64,6 +64,18 @@ class _SyllabusUnitAccordionState extends State<SyllabusUnitAccordion> {
     return haystack.contains(q);
   }
 
+  String _formatUnitMeta(StudyUnit unit, int doneCount, int totalCount) {
+    final qMatch = RegExp(
+      r'(\d+)\s*Questions?',
+      caseSensitive: false,
+    ).firstMatch(unit.examWeight);
+    final qsLabel = qMatch != null ? '${qMatch.group(1)} Qs' : '15 Qs';
+    if (unit.topics.isNotEmpty) {
+      return '$qsLabel · $doneCount/$totalCount';
+    }
+    return qsLabel;
+  }
+
   void _handleNotesTap(String topicId) {
     if (_loadingNotesTopicId != null || _loadingUnitAssessmentId != null) {
       return;
@@ -113,16 +125,14 @@ class _SyllabusUnitAccordionState extends State<SyllabusUnitAccordion> {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final primaryColor = theme.colorScheme.primary;
-    final surfaceColor = isDark
-        ? AppColors.darkSurface
-        : AppColors.lightSurface;
+    final successColor = isDark ? AppColors.darkSuccess : AppColors.success;
+    final surfaceColor =
+        isDark ? AppColors.darkSurface : AppColors.lightSurface;
     final raisedBg = isDark ? AppColors.darkRaised : Colors.white;
     final lineBorder = isDark ? AppColors.darkLine : AppColors.lightLine;
-    final subtextColor = isDark
-        ? AppColors.darkSubtext
-        : AppColors.lightSubtext;
+    final subtextColor =
+        isDark ? AppColors.darkSubtext : AppColors.lightSubtext;
 
-    // Filter units & topics
     final visibleUnits = <Map<String, dynamic>>[];
 
     for (final unit in widget.subject.units) {
@@ -132,7 +142,6 @@ class _SyllabusUnitAccordionState extends State<SyllabusUnitAccordion> {
           unit.isCompleted ||
           (unitDoneCount == unitTotalCount && unitTotalCount > 0);
 
-      // Filter out completed units if 'progress' filter is active
       if (widget.activeFilter == 'progress' && isUnitComplete) continue;
 
       final unitMatchesSearch =
@@ -174,9 +183,7 @@ class _SyllabusUnitAccordionState extends State<SyllabusUnitAccordion> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // =====================================================================
-        // Section Header Row: "Syllabus Units" + Count / Hint
-        // =====================================================================
+        // Section Header: Title + subtle muted count
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           crossAxisAlignment: CrossAxisAlignment.baseline,
@@ -185,26 +192,20 @@ class _SyllabusUnitAccordionState extends State<SyllabusUnitAccordion> {
             Text(
               'Syllabus Units',
               style: TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -0.35,
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                letterSpacing: -0.3,
                 color: theme.colorScheme.onSurface,
               ),
             ),
             const SizedBox(width: 8),
-            Flexible(
-              child: Text(
-                visibleUnits.isNotEmpty
-                    ? '${visibleUnits.length} of ${widget.subject.units.length} Units'
-                    : '0 Units Found',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.right,
-                style: TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w600,
-                  color: subtextColor,
-                ),
+            Text(
+              '${visibleUnits.length} of ${widget.subject.units.length}',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                fontFeatures: const [FontFeature.tabularFigures()],
+                color: subtextColor,
               ),
             ),
           ],
@@ -219,52 +220,34 @@ class _SyllabusUnitAccordionState extends State<SyllabusUnitAccordion> {
               (_) => const Padding(
                 padding: EdgeInsets.only(bottom: 10),
                 child: AcedexSkeleton(
-                  child: AcedexSkeletonBox(height: 64, borderRadius: 20),
+                  child: AcedexSkeletonBox(height: 58, borderRadius: 16),
                 ),
               ),
             ),
           )
         else if (visibleUnits.isEmpty)
           Container(
-            padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 20),
+            padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 20),
             decoration: BoxDecoration(
               color: surfaceColor,
-              borderRadius: BorderRadius.circular(22),
+              borderRadius: BorderRadius.circular(18),
               border: Border.all(color: lineBorder),
             ),
             child: Column(
               children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: primaryColor.withValues(alpha: 0.12),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Center(
-                    child: HugeIcon(
-                      icon: HugeIcons.strokeRoundedSearch01,
-                      color: primaryColor,
-                      size: 20,
-                    ),
-                  ),
+                HugeIcon(
+                  icon: HugeIcons.strokeRoundedSearch01,
+                  color: subtextColor,
+                  size: 24,
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 10),
                 Text(
-                  'No units match your filter',
+                  'No matching units',
                   style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w700,
                     color: theme.colorScheme.onSurface,
                   ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  widget.searchQuery.isNotEmpty
-                      ? 'No syllabus units matched "${widget.searchQuery}".'
-                      : 'No units in this filter view.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 11.5, color: subtextColor),
                 ),
                 const SizedBox(height: 12),
                 AcedexBounceable(
@@ -279,7 +262,7 @@ class _SyllabusUnitAccordionState extends State<SyllabusUnitAccordion> {
                       borderRadius: BorderRadius.circular(999),
                     ),
                     child: const Text(
-                      'Clear Filter',
+                      'Reset filter',
                       style: TextStyle(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w700,
@@ -292,92 +275,81 @@ class _SyllabusUnitAccordionState extends State<SyllabusUnitAccordion> {
             ),
           )
         else
-          // List of Soft-Surface Unit Cards
-          ListView.separated(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: visibleUnits.length,
-            separatorBuilder: (_, i) => const SizedBox(height: 10),
-            itemBuilder: (context, index) {
-              final item = visibleUnits[index];
-              final unit = item['unit'] as StudyUnit;
-              final matchingTopics = item['matchingTopics'] as List<StudyTopic>;
-              final isUnitComplete = item['isUnitComplete'] as bool;
-              final unitDoneCount = item['unitDoneCount'] as int;
-              final unitTotalCount = item['unitTotalCount'] as int;
+          // Clean single-surface grouped list separated by thin dividers (no box soup)
+          Container(
+            decoration: BoxDecoration(
+              color: surfaceColor,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: lineBorder),
+            ),
+            child: Column(
+              children: List.generate(visibleUnits.length, (index) {
+                final item = visibleUnits[index];
+                final unit = item['unit'] as StudyUnit;
+                final matchingTopics =
+                    item['matchingTopics'] as List<StudyTopic>;
+                final isUnitComplete = item['isUnitComplete'] as bool;
+                final unitDoneCount = item['unitDoneCount'] as int;
+                final unitTotalCount = item['unitTotalCount'] as int;
 
-              final isExpanded =
-                  widget.searchQuery.isNotEmpty ||
-                      widget.activeFilter == 'bookmarked'
-                  ? true
-                  : unit.expanded;
+                final isExpanded =
+                    widget.searchQuery.isNotEmpty ||
+                        widget.activeFilter == 'bookmarked'
+                    ? true
+                    : unit.expanded;
 
-              return Container(
-                decoration: BoxDecoration(
-                  color: isExpanded
-                      ? (isDark
-                            ? const Color(0xFF231927)
-                            : const Color(0xFFF7EFF9))
-                      : surfaceColor,
-                  borderRadius: BorderRadius.circular(22),
-                  border: Border.all(
-                    color: isExpanded
-                        ? primaryColor.withValues(alpha: 0.28)
-                        : lineBorder,
-                    width: isExpanded ? 1.2 : 0.8,
-                  ),
-                  boxShadow: isExpanded
-                      ? [
-                          BoxShadow(
-                            color: primaryColor.withValues(
-                              alpha: isDark ? 0.22 : 0.08,
-                            ),
-                            blurRadius: 16,
-                            offset: const Offset(0, 4),
-                          ),
-                        ]
-                      : null,
-                ),
-                child: Column(
+                return Column(
                   children: [
-                    // Unit Header Trigger
-                    AcedexBounceable(
+                    // Primary Unit Row
+                    InkWell(
                       onTap: () => widget.onToggleUnitExpand(unit.id),
+                      borderRadius: BorderRadius.vertical(
+                        top: index == 0
+                            ? const Radius.circular(18)
+                            : Radius.zero,
+                        bottom: index == visibleUnits.length - 1 && !isExpanded
+                            ? const Radius.circular(18)
+                            : Radius.zero,
+                      ),
                       child: Padding(
-                        padding: const EdgeInsets.all(12),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
+                        ),
                         child: Row(
                           children: [
-                            // 42x42 Rounded-Square Unit Code Badge
+                            // Compact leading Unit Index
                             Container(
-                              width: 42,
-                              height: 42,
+                              width: 34,
+                              height: 34,
                               decoration: BoxDecoration(
                                 color: isUnitComplete
-                                    ? (isDark
-                                          ? const Color(0xFF16291C)
-                                          : const Color(0xFFEAF8EF))
-                                    : primaryColor.withValues(alpha: 0.12),
-                                borderRadius: BorderRadius.circular(14),
+                                    ? successColor.withValues(alpha: 0.14)
+                                    : raisedBg,
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
+                                  color: isUnitComplete
+                                      ? successColor.withValues(alpha: 0.35)
+                                      : lineBorder,
+                                ),
                               ),
                               alignment: Alignment.center,
                               child: Text(
                                 unit.code,
                                 style: TextStyle(
-                                  fontSize: 13,
+                                  fontSize: 12,
                                   fontWeight: FontWeight.w800,
                                   letterSpacing: -0.2,
                                   color: isUnitComplete
-                                      ? (isDark
-                                            ? const Color(0xFF4ADE80)
-                                            : const Color(0xFF16A34A))
-                                      : primaryColor,
+                                      ? successColor
+                                      : theme.colorScheme.onSurface,
                                 ),
                               ),
                             ),
 
-                            const SizedBox(width: 11),
+                            const SizedBox(width: 12),
 
-                            // Unit Title, Weight & Progress Chips
+                            // Unit Title + Muted "15 Qs" Metadata
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -388,83 +360,27 @@ class _SyllabusUnitAccordionState extends State<SyllabusUnitAccordion> {
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
                                       fontSize: 13.5,
-                                      fontWeight: FontWeight.w700,
-                                      letterSpacing: -0.2,
+                                      fontWeight: FontWeight.w600,
+                                      letterSpacing: -0.15,
                                       height: 1.25,
                                       color: theme.colorScheme.onSurface,
                                     ),
                                   ),
-                                  const SizedBox(height: 4),
-                                  Wrap(
-                                    spacing: 5,
-                                    runSpacing: 3,
-                                    crossAxisAlignment:
-                                        WrapCrossAlignment.center,
-                                    children: [
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 7,
-                                          vertical: 1.5,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: raisedBg,
-                                          borderRadius: BorderRadius.circular(
-                                            999,
-                                          ),
-                                          border: Border.all(color: lineBorder),
-                                        ),
-                                        child: Text(
-                                          unit.examWeight,
-                                          style: TextStyle(
-                                            fontSize: 9.5,
-                                            fontWeight: FontWeight.w700,
-                                            color: primaryColor,
-                                          ),
-                                        ),
-                                      ),
-                                      if (unit.topics.isNotEmpty)
-                                        Container(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 7,
-                                            vertical: 1.5,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            color: raisedBg,
-                                            borderRadius: BorderRadius.circular(
-                                              999,
-                                            ),
-                                            border: Border.all(
-                                              color: lineBorder,
-                                            ),
-                                          ),
-                                          child: Text(
-                                            '$unitDoneCount/$unitTotalCount Topics',
-                                            style: TextStyle(
-                                              fontSize: 9.5,
-                                              fontWeight: FontWeight.w700,
-                                              color: isUnitComplete
-                                                  ? (isDark
-                                                        ? AppColors.darkSuccess
-                                                        : AppColors.success)
-                                                  : subtextColor,
-                                              fontFeatures: const [
-                                                FontFeature.tabularFigures(),
-                                              ],
-                                            ),
-                                          ),
-                                        ),
-                                      if (isUnitComplete)
-                                        Text(
-                                          '• Completed',
-                                          style: TextStyle(
-                                            fontSize: 10,
-                                            fontWeight: FontWeight.w800,
-                                            color: isDark
-                                                ? const Color(0xFF4ADE80)
-                                                : const Color(0xFF16A34A),
-                                          ),
-                                        ),
-                                    ],
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    _formatUnitMeta(
+                                      unit,
+                                      unitDoneCount,
+                                      unitTotalCount,
+                                    ),
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w500,
+                                      fontFeatures: const [
+                                        FontFeature.tabularFigures(),
+                                      ],
+                                      color: subtextColor,
+                                    ),
                                   ),
                                 ],
                               ),
@@ -472,68 +388,55 @@ class _SyllabusUnitAccordionState extends State<SyllabusUnitAccordion> {
 
                             const SizedBox(width: 8),
 
-                            // Right Controls: Quick Notes Action Icon
-                            AcedexBounceable(
-                              onTap: () => _openQuickNotesForUnit(unit),
-                              child: Container(
-                                width: 28,
-                                height: 28,
-                                decoration: BoxDecoration(
-                                  color: surfaceColor,
-                                  shape: BoxShape.circle,
-                                  border: Border.all(color: lineBorder),
-                                ),
-                                alignment: Alignment.center,
-                                child: HugeIcon(
-                                  icon: HugeIcons.strokeRoundedNote01,
-                                  color: subtextColor,
-                                  size: 13,
-                                ),
-                              ),
-                            ),
-
-                            const SizedBox(width: 6),
-
-                            // Unit Completion Spring Check Circle
-                            AcedexBounceable(
-                              onTap: () =>
-                                  widget.onToggleUnitComplete?.call(unit.id),
-                              child: Container(
-                                width: 26,
-                                height: 26,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: isUnitComplete
-                                      ? (isDark
-                                            ? const Color(0xFF4ADE80)
-                                            : const Color(0xFF16A34A))
-                                      : raisedBg,
-                                  border: Border.all(
-                                    color: isUnitComplete
-                                        ? (isDark
-                                              ? const Color(0xFF4ADE80)
-                                              : const Color(0xFF16A34A))
-                                        : subtextColor,
-                                    width: 1.8,
+                            // Single Completion Check Circle
+                            Tooltip(
+                              message: isUnitComplete
+                                  ? 'Completed'
+                                  : 'Mark unit complete',
+                              child: Semantics(
+                                button: true,
+                                label: isUnitComplete
+                                    ? '${unit.code} completed'
+                                    : 'Mark ${unit.code} complete',
+                                child: AcedexBounceable(
+                                  onTap: () => widget.onToggleUnitComplete
+                                      ?.call(unit.id),
+                                  child: Container(
+                                    width: 24,
+                                    height: 24,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: isUnitComplete
+                                          ? successColor
+                                          : Colors.transparent,
+                                      border: Border.all(
+                                        color: isUnitComplete
+                                            ? successColor
+                                            : subtextColor.withValues(
+                                                alpha: 0.7,
+                                              ),
+                                        width: 1.6,
+                                      ),
+                                    ),
+                                    alignment: Alignment.center,
+                                    child: isUnitComplete
+                                        ? const Icon(
+                                            Icons.check_rounded,
+                                            size: 14,
+                                            color: Colors.white,
+                                          )
+                                        : null,
                                   ),
                                 ),
-                                alignment: Alignment.center,
-                                child: isUnitComplete
-                                    ? const Icon(
-                                        Icons.check_rounded,
-                                        size: 16,
-                                        color: Colors.white,
-                                      )
-                                    : null,
                               ),
                             ),
 
-                            const SizedBox(width: 6),
+                            const SizedBox(width: 8),
 
-                            // Rotating Chevron Icon
+                            // Expand Chevron
                             AnimatedRotation(
                               turns: isExpanded ? 0.5 : 0.0,
-                              duration: const Duration(milliseconds: 280),
+                              duration: const Duration(milliseconds: 220),
                               curve: Curves.easeOutCubic,
                               child: Icon(
                                 Icons.keyboard_arrow_down_rounded,
@@ -546,416 +449,48 @@ class _SyllabusUnitAccordionState extends State<SyllabusUnitAccordion> {
                       ),
                     ),
 
-                    // Expandable Accordion Content
+                    // Expanded Detail Section (Single-surface divider separation)
                     AnimatedSize(
-                      duration: const Duration(milliseconds: 280),
+                      duration: const Duration(milliseconds: 240),
                       curve: Curves.easeOutCubic,
                       child: isExpanded
-                          ? Container(
-                              decoration: BoxDecoration(
-                                color: raisedBg,
-                                borderRadius: const BorderRadius.vertical(
-                                  bottom: Radius.circular(21),
+                          ? Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Divider(
+                                  height: 1,
+                                  thickness: 1,
+                                  indent: 14,
+                                  endIndent: 14,
+                                  color: lineBorder,
                                 ),
-                              ),
-                              child: Column(
-                                children: [
-                                  // 1. UNLOCKED ASSESSMENT CARD WHEN COMPLETED
-                                  if (isUnitComplete) ...[
-                                    Container(
-                                      margin: const EdgeInsets.fromLTRB(
-                                        12,
-                                        10,
-                                        12,
-                                        10,
-                                      ),
-                                      padding: const EdgeInsets.all(12),
-                                      decoration: BoxDecoration(
-                                        color: surfaceColor,
-                                        borderRadius: BorderRadius.circular(16),
-                                        border: Border.all(
-                                          color: primaryColor.withValues(
-                                            alpha: 0.28,
-                                          ),
-                                          width: 1.0,
+                                Padding(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    14,
+                                    10,
+                                    14,
+                                    12,
+                                  ),
+                                  child: isUnitComplete
+                                      ? _buildUnlockedAssessmentBar(
+                                          context: context,
+                                          unit: unit,
+                                          primaryColor: primaryColor,
+                                          successColor: successColor,
+                                          raisedBg: raisedBg,
+                                          lineBorder: lineBorder,
+                                          subtextColor: subtextColor,
+                                        )
+                                      : _buildIncompleteActionsRow(
+                                          context: context,
+                                          unit: unit,
+                                          primaryColor: primaryColor,
+                                          raisedBg: raisedBg,
+                                          lineBorder: lineBorder,
                                         ),
-                                      ),
-                                      child: Row(
-                                        children: [
-                                          Container(
-                                            width: 36,
-                                            height: 36,
-                                            decoration: BoxDecoration(
-                                              color: primaryColor,
-                                              borderRadius:
-                                                  BorderRadius.circular(12),
-                                            ),
-                                            alignment: Alignment.center,
-                                            child: const HugeIcon(
-                                              icon: HugeIcons
-                                                  .strokeRoundedAward01,
-                                              color: Colors.white,
-                                              size: 18,
-                                            ),
-                                          ),
-                                          const SizedBox(width: 8),
-                                          Expanded(
-                                            child: Column(
-                                              crossAxisAlignment:
-                                                  CrossAxisAlignment.start,
-                                              children: [
-                                                Row(
-                                                  children: [
-                                                    Flexible(
-                                                      child: Text(
-                                                        'Unit Assessment',
-                                                        maxLines: 1,
-                                                        overflow: TextOverflow
-                                                            .ellipsis,
-                                                        style: TextStyle(
-                                                          fontSize: 12.5,
-                                                          fontWeight:
-                                                              FontWeight.w800,
-                                                          letterSpacing: -0.1,
-                                                          color: theme
-                                                              .colorScheme
-                                                              .onSurface,
-                                                        ),
-                                                      ),
-                                                    ),
-                                                    if (unit.assessmentScore !=
-                                                        null) ...[
-                                                      const SizedBox(width: 5),
-                                                      Container(
-                                                        padding:
-                                                            const EdgeInsets.symmetric(
-                                                              horizontal: 5,
-                                                              vertical: 1.5,
-                                                            ),
-                                                        decoration: BoxDecoration(
-                                                          color:
-                                                              (isDark
-                                                                      ? AppColors
-                                                                            .darkSuccess
-                                                                      : AppColors
-                                                                            .success)
-                                                                  .withValues(
-                                                                    alpha: 0.18,
-                                                                  ),
-                                                          borderRadius:
-                                                              BorderRadius.circular(
-                                                                4,
-                                                              ),
-                                                        ),
-                                                        child: Text(
-                                                          '${unit.assessmentScore}/15',
-                                                          style: TextStyle(
-                                                            fontSize: 9.5,
-                                                            fontWeight:
-                                                                FontWeight.w800,
-                                                            color: isDark
-                                                                ? AppColors
-                                                                      .darkSuccess
-                                                                : AppColors
-                                                                      .success,
-                                                          ),
-                                                        ),
-                                                      ),
-                                                    ],
-                                                  ],
-                                                ),
-                                                const SizedBox(height: 2),
-                                                Text(
-                                                  '15 Questions',
-                                                  maxLines: 1,
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                  style: TextStyle(
-                                                    fontSize: 10,
-                                                    color: subtextColor,
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                          const SizedBox(width: 6),
+                                ),
 
-                                          ValueListenableBuilder<Set<String>>(
-                                            valueListenable: EconomyService
-                                                .instance
-                                                .unlockedAssessmentUnitsNotifier,
-                                            builder: (context, unlockedCodes, _) {
-                                              final resolvedCode = unit
-                                                  .resolvedUnitCode(
-                                                    widget.subject.subjectCode,
-                                                  )
-                                                  .toUpperCase()
-                                                  .trim();
-                                              final isAssessmentUnlocked =
-                                                  unit.assessmentScore != null ||
-                                                  unlockedCodes.contains(
-                                                    resolvedCode,
-                                                  );
-
-                                              return AcedexBounceable(
-                                                onTap: () {
-                                                  if (!isAssessmentUnlocked) {
-                                                    if (widget
-                                                            .onUnlockUnitAssessment !=
-                                                        null) {
-                                                      widget
-                                                          .onUnlockUnitAssessment!(
-                                                        unit,
-                                                      );
-                                                    } else {
-                                                      _handleUnitAssessmentTap(
-                                                        unit,
-                                                      );
-                                                    }
-                                                  } else {
-                                                    _handleUnitAssessmentTap(
-                                                      unit,
-                                                    );
-                                                  }
-                                                },
-                                                child: Container(
-                                                  height: 32,
-                                                  padding:
-                                                      const EdgeInsets.symmetric(
-                                                        horizontal: 10,
-                                                      ),
-                                                  decoration: BoxDecoration(
-                                                    color: primaryColor,
-                                                    borderRadius:
-                                                        BorderRadius.circular(
-                                                          999,
-                                                        ),
-                                                  ),
-                                                  alignment: Alignment.center,
-                                                  child:
-                                                      _loadingUnitAssessmentId ==
-                                                          unit.id
-                                                      ? const AcedexDotsLoader(
-                                                          color: Colors.white,
-                                                          dotSize: 3.5,
-                                                          gap: 2.5,
-                                                        )
-                                                      : !isAssessmentUnlocked
-                                                      ? const Row(
-                                                          mainAxisSize:
-                                                              MainAxisSize.min,
-                                                          children: [
-                                                            HugeIcon(
-                                                              icon: HugeIcons
-                                                                  .strokeRoundedLockKey,
-                                                              color:
-                                                                  Colors.white,
-                                                              size: 13,
-                                                            ),
-                                                            SizedBox(width: 4),
-                                                            Text(
-                                                              'Unlock',
-                                                              style: TextStyle(
-                                                                fontSize: 11,
-                                                                fontWeight:
-                                                                    FontWeight
-                                                                        .w700,
-                                                                color: Colors
-                                                                    .white,
-                                                              ),
-                                                            ),
-                                                          ],
-                                                        )
-                                                      : Text(
-                                                          unit.assessmentScore !=
-                                                                  null
-                                                              ? 'Retake'
-                                                              : 'Take Assessment',
-                                                          style:
-                                                              const TextStyle(
-                                                                fontSize: 11,
-                                                                fontWeight:
-                                                                    FontWeight
-                                                                        .w700,
-                                                                color: Colors
-                                                                    .white,
-                                                              ),
-                                                        ),
-                                                ),
-                                              );
-                                            },
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ] else ...[
-                                    // 2. UNLOCK PROMPT WHEN INCOMPLETE
-                                    Container(
-                                      margin: const EdgeInsets.fromLTRB(
-                                        12,
-                                        10,
-                                        12,
-                                        8,
-                                      ),
-                                      padding: const EdgeInsets.all(12),
-                                      decoration: BoxDecoration(
-                                        color: surfaceColor,
-                                        borderRadius: BorderRadius.circular(16),
-                                        border: Border.all(color: lineBorder),
-                                      ),
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.stretch,
-                                        children: [
-                                          Row(
-                                            children: [
-                                              HugeIcon(
-                                                icon: HugeIcons
-                                                    .strokeRoundedLockKey,
-                                                color: primaryColor,
-                                                size: 15,
-                                              ),
-                                              const SizedBox(width: 8),
-                                              Expanded(
-                                                child: Text(
-                                                  'Check mark this unit as complete to unlock your 15-question EUEE Unit Assessment.',
-                                                  style: TextStyle(
-                                                    fontSize: 11,
-                                                    height: 1.35,
-                                                    fontWeight: FontWeight.w500,
-                                                    color: subtextColor,
-                                                  ),
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                          const SizedBox(height: 10),
-                                          Row(
-                                            children: [
-                                              Expanded(
-                                                child: AcedexBounceable(
-                                                  onTap: () =>
-                                                      _openQuickNotesForUnit(
-                                                        unit,
-                                                      ),
-                                                  child: Container(
-                                                    height: 34,
-                                                    decoration: BoxDecoration(
-                                                      color: raisedBg,
-                                                      borderRadius:
-                                                          BorderRadius.circular(
-                                                            999,
-                                                          ),
-                                                      border: Border.all(
-                                                        color: lineBorder,
-                                                      ),
-                                                    ),
-                                                    alignment: Alignment.center,
-                                                    child: Row(
-                                                      mainAxisAlignment:
-                                                          MainAxisAlignment
-                                                              .center,
-                                                      children: [
-                                                        HugeIcon(
-                                                          icon: HugeIcons
-                                                              .strokeRoundedBookOpen01,
-                                                          color: primaryColor,
-                                                          size: 13,
-                                                        ),
-                                                        const SizedBox(
-                                                          width: 5,
-                                                        ),
-                                                        Flexible(
-                                                          child: Text(
-                                                            'Quick Notes',
-                                                            maxLines: 1,
-                                                            overflow:
-                                                                TextOverflow
-                                                                    .ellipsis,
-                                                            style: TextStyle(
-                                                              fontSize: 11.5,
-                                                              fontWeight:
-                                                                  FontWeight
-                                                                      .w700,
-                                                              color: theme
-                                                                  .colorScheme
-                                                                  .onSurface,
-                                                            ),
-                                                          ),
-                                                        ),
-                                                      ],
-                                                    ),
-                                                  ),
-                                                ),
-                                              ),
-                                              const SizedBox(width: 8),
-                                              Expanded(
-                                                child: AcedexBounceable(
-                                                  onTap: () => widget
-                                                      .onToggleUnitComplete
-                                                      ?.call(unit.id),
-                                                  child: Container(
-                                                    height: 34,
-                                                    decoration: BoxDecoration(
-                                                      color: primaryColor
-                                                          .withValues(
-                                                            alpha: 0.14,
-                                                          ),
-                                                      borderRadius:
-                                                          BorderRadius.circular(
-                                                            999,
-                                                          ),
-                                                      border: Border.all(
-                                                        color: primaryColor
-                                                            .withValues(
-                                                              alpha: 0.25,
-                                                            ),
-                                                      ),
-                                                    ),
-                                                    alignment: Alignment.center,
-                                                    child: Row(
-                                                      mainAxisAlignment:
-                                                          MainAxisAlignment
-                                                              .center,
-                                                      children: [
-                                                        Icon(
-                                                          Icons.check_rounded,
-                                                          color: primaryColor,
-                                                          size: 15,
-                                                        ),
-                                                        const SizedBox(
-                                                          width: 5,
-                                                        ),
-                                                        Flexible(
-                                                          child: Text(
-                                                            'Complete Unit',
-                                                            maxLines: 1,
-                                                            overflow:
-                                                                TextOverflow
-                                                                    .ellipsis,
-                                                            style: TextStyle(
-                                                              fontSize: 11.5,
-                                                              fontWeight:
-                                                                  FontWeight
-                                                                      .w700,
-                                                              color:
-                                                                  primaryColor,
-                                                            ),
-                                                          ),
-                                                        ),
-                                                      ],
-                                                    ),
-                                                  ),
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
-
-                                  // Sub-Topic items if present
+                                if (matchingTopics.isNotEmpty)
                                   ...matchingTopics.map((topic) {
                                     final isLoadingNotes =
                                         _loadingNotesTopicId == topic.id;
@@ -963,37 +498,34 @@ class _SyllabusUnitAccordionState extends State<SyllabusUnitAccordion> {
                                     return Container(
                                       padding: const EdgeInsets.symmetric(
                                         horizontal: 14,
-                                        vertical: 10,
+                                        vertical: 9,
                                       ),
                                       decoration: BoxDecoration(
                                         border: Border(
-                                          top: BorderSide(color: lineBorder),
+                                          top: BorderSide(
+                                            color: lineBorder,
+                                            width: 0.8,
+                                          ),
                                         ),
                                       ),
                                       child: Row(
                                         children: [
                                           AcedexBounceable(
-                                            onTap: () =>
-                                                widget.onToggleTopicComplete(
+                                            onTap: () => widget
+                                                .onToggleTopicComplete(
                                                   topic.id,
                                                 ),
                                             child: Container(
-                                              width: 22,
-                                              height: 22,
+                                              width: 20,
+                                              height: 20,
                                               decoration: BoxDecoration(
                                                 shape: BoxShape.circle,
                                                 color: topic.completed
-                                                    ? (isDark
-                                                          ? AppColors
-                                                                .darkSuccess
-                                                          : AppColors.success)
-                                                    : raisedBg,
+                                                    ? successColor
+                                                    : Colors.transparent,
                                                 border: Border.all(
                                                   color: topic.completed
-                                                      ? (isDark
-                                                            ? AppColors
-                                                                  .darkSuccess
-                                                            : AppColors.success)
+                                                      ? successColor
                                                       : subtextColor,
                                                   width: 1.5,
                                                 ),
@@ -1002,7 +534,7 @@ class _SyllabusUnitAccordionState extends State<SyllabusUnitAccordion> {
                                               child: topic.completed
                                                   ? const Icon(
                                                       Icons.check_rounded,
-                                                      size: 14,
+                                                      size: 13,
                                                       color: Colors.white,
                                                     )
                                                   : null,
@@ -1015,12 +547,12 @@ class _SyllabusUnitAccordionState extends State<SyllabusUnitAccordion> {
                                                   CrossAxisAlignment.start,
                                               children: [
                                                 Text(
-                                                  '${topic.code} • ${topic.title}',
+                                                  '${topic.code} · ${topic.title}',
                                                   maxLines: 1,
                                                   overflow:
                                                       TextOverflow.ellipsis,
                                                   style: TextStyle(
-                                                    fontSize: 12,
+                                                    fontSize: 12.5,
                                                     fontWeight: FontWeight.w600,
                                                     color: topic.completed
                                                         ? subtextColor
@@ -1034,9 +566,9 @@ class _SyllabusUnitAccordionState extends State<SyllabusUnitAccordion> {
                                                   ),
                                                 ),
                                                 Text(
-                                                  '${topic.duration} • ${topic.questionCount} Questions',
+                                                  '${topic.duration} · ${topic.questionCount} Qs',
                                                   style: TextStyle(
-                                                    fontSize: 10,
+                                                    fontSize: 11,
                                                     color: subtextColor,
                                                   ),
                                                 ),
@@ -1054,9 +586,9 @@ class _SyllabusUnitAccordionState extends State<SyllabusUnitAccordion> {
                                                       vertical: 4,
                                                     ),
                                                 decoration: BoxDecoration(
-                                                  color: surfaceColor,
+                                                  color: raisedBg,
                                                   borderRadius:
-                                                      BorderRadius.circular(6),
+                                                      BorderRadius.circular(8),
                                                   border: Border.all(
                                                     color: lineBorder,
                                                   ),
@@ -1070,10 +602,12 @@ class _SyllabusUnitAccordionState extends State<SyllabusUnitAccordion> {
                                                     : Text(
                                                         'Notes',
                                                         style: TextStyle(
-                                                          fontSize: 10,
+                                                          fontSize: 10.5,
                                                           fontWeight:
                                                               FontWeight.w700,
-                                                          color: primaryColor,
+                                                          color: theme
+                                                              .colorScheme
+                                                              .onSurface,
                                                         ),
                                                       ),
                                               ),
@@ -1082,16 +616,257 @@ class _SyllabusUnitAccordionState extends State<SyllabusUnitAccordion> {
                                       ),
                                     );
                                   }),
-                                ],
-                              ),
+                              ],
                             )
                           : const SizedBox.shrink(),
                     ),
+
+                    if (index < visibleUnits.length - 1)
+                      Divider(
+                        height: 1,
+                        thickness: 1,
+                        color: lineBorder,
+                      ),
                   ],
-                ),
-              );
-            },
+                );
+              }),
+            ),
           ),
+      ],
+    );
+  }
+
+  Widget _buildUnlockedAssessmentBar({
+    required BuildContext context,
+    required StudyUnit unit,
+    required Color primaryColor,
+    required Color successColor,
+    required Color raisedBg,
+    required Color lineBorder,
+    required Color subtextColor,
+  }) {
+    final theme = Theme.of(context);
+    return Row(
+      children: [
+        HugeIcon(
+          icon: HugeIcons.strokeRoundedAward01,
+          color: primaryColor,
+          size: 18,
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Unit Assessment',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  color: theme.colorScheme.onSurface,
+                ),
+              ),
+              Text(
+                unit.assessmentScore != null
+                    ? '${unit.assessmentScore}/15 score'
+                    : '15 Qs',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: unit.assessmentScore != null
+                      ? successColor
+                      : subtextColor,
+                ),
+              ),
+            ],
+          ),
+        ),
+        Tooltip(
+          message: 'Quick Notes',
+          child: Semantics(
+            button: true,
+            label: 'Quick Notes',
+            child: AcedexBounceable(
+              onTap: () => _openQuickNotesForUnit(unit),
+              child: Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: raisedBg,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: lineBorder),
+                ),
+                alignment: Alignment.center,
+                child: HugeIcon(
+                  icon: HugeIcons.strokeRoundedNote01,
+                  color: theme.colorScheme.onSurface,
+                  size: 14,
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        ValueListenableBuilder<Set<String>>(
+          valueListenable: EconomyService.instance.unlockedAssessmentUnitsNotifier,
+          builder: (context, unlockedCodes, _) {
+            final resolvedCode = unit
+                .resolvedUnitCode(widget.subject.subjectCode)
+                .toUpperCase()
+                .trim();
+            final isAssessmentUnlocked =
+                unit.assessmentScore != null ||
+                unlockedCodes.contains(resolvedCode);
+
+            return AcedexBounceable(
+              onTap: () {
+                if (!isAssessmentUnlocked) {
+                  if (widget.onUnlockUnitAssessment != null) {
+                    widget.onUnlockUnitAssessment!(unit);
+                  } else {
+                    _handleUnitAssessmentTap(unit);
+                  }
+                } else {
+                  _handleUnitAssessmentTap(unit);
+                }
+              },
+              child: Container(
+                height: 32,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                decoration: BoxDecoration(
+                  color: primaryColor,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                alignment: Alignment.center,
+                child: _loadingUnitAssessmentId == unit.id
+                    ? const AcedexDotsLoader(
+                        color: Colors.white,
+                        dotSize: 3.5,
+                        gap: 2.5,
+                      )
+                    : !isAssessmentUnlocked
+                    ? const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          HugeIcon(
+                            icon: HugeIcons.strokeRoundedLockKey,
+                            color: Colors.white,
+                            size: 13,
+                          ),
+                          SizedBox(width: 4),
+                          Text(
+                            'Unlock',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ],
+                      )
+                    : Text(
+                        unit.assessmentScore != null
+                            ? 'Retake'
+                            : 'Take Assessment',
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
+                      ),
+              ),
+            );
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _buildIncompleteActionsRow({
+    required BuildContext context,
+    required StudyUnit unit,
+    required Color primaryColor,
+    required Color raisedBg,
+    required Color lineBorder,
+  }) {
+    final theme = Theme.of(context);
+    return Row(
+      children: [
+        Expanded(
+          child: AcedexBounceable(
+            onTap: () => _openQuickNotesForUnit(unit),
+            child: Container(
+              height: 34,
+              decoration: BoxDecoration(
+                color: raisedBg,
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(color: lineBorder),
+              ),
+              alignment: Alignment.center,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  HugeIcon(
+                    icon: HugeIcons.strokeRoundedBookOpen01,
+                    color: theme.colorScheme.onSurface,
+                    size: 13.5,
+                  ),
+                  const SizedBox(width: 5),
+                  Flexible(
+                    child: Text(
+                      'Quick Notes',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: theme.colorScheme.onSurface,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: AcedexBounceable(
+            onTap: () => widget.onToggleUnitComplete?.call(unit.id),
+            child: Container(
+              height: 34,
+              decoration: BoxDecoration(
+                color: primaryColor.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(
+                  color: primaryColor.withValues(alpha: 0.28),
+                ),
+              ),
+              alignment: Alignment.center,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.check_rounded, color: primaryColor, size: 15),
+                  const SizedBox(width: 5),
+                  Flexible(
+                    child: Text(
+                      'Complete Unit',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: primaryColor,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
       ],
     );
   }

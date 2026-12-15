@@ -47,7 +47,7 @@ export function GradeNoteCard({
       <div>
         {/* Top Badges Row */}
         <div className="flex items-center justify-between gap-2 mb-5">
-          <span className="px-3 py-1 rounded-full bg-purple-50/90 dark:bg-purple-950/40 border border-purple-200/70 dark:border-purple-800/50 font-mono text-[11.5px] font-bold text-[#7E22CE] dark:text-purple-300">
+          <span className="px-3 py-1 rounded-full bg-[#E5F0E7] dark:bg-[#123121] dark:bg-[#123121] border border-[#036D3D]/20 dark:border-[#1F3428] font-mono text-[11.5px] font-bold text-[#036D3D] dark:text-[#4ADE80] dark:text-[#4ADE80]">
             Grade {grade}
           </span>
 
@@ -74,7 +74,7 @@ export function GradeNoteCard({
         </div>
 
         {/* Title & Subtitle */}
-        <h3 className="font-display text-[17.5px] font-extrabold tracking-[-0.02em] text-slate-900 dark:text-white group-hover:text-[#7E22CE] dark:group-hover:text-purple-400 transition-colors">
+        <h3 className="font-display text-[17.5px] font-extrabold tracking-[-0.02em] text-slate-900 dark:text-white group-hover:text-[#036D3D] dark:text-[#4ADE80] dark:group-hover:text-[#4ADE80] transition-colors">
           Grade {grade} {subjectName}
         </h3>
         <p className="mt-1 text-[12.5px] text-slate-500 dark:text-slate-400">
@@ -117,8 +117,8 @@ export function GradeNoteCard({
                 isAllApproved
                   ? 'bg-emerald-500'
                   : hasInReview && approvedUnits === 0
-                  ? 'bg-gradient-to-r from-[#7E22CE] to-amber-500'
-                  : 'bg-gradient-to-r from-[#7E22CE] to-[#10B981]'
+                  ? 'bg-gradient-to-r from-[#036D3D] to-amber-500'
+                  : 'bg-gradient-to-r from-[#036D3D] to-[#4ADE80]'
               }`}
             />
           </div>
@@ -126,7 +126,7 @@ export function GradeNoteCard({
 
         {/* 3 Stat Mini-Boxes */}
         <div className="grid grid-cols-3 gap-2.5 mb-5">
-          <div className="rounded-[14px] bg-[#FBFBFD] dark:bg-slate-900/60 border border-slate-200/70 dark:border-slate-800 py-3 px-2 text-center transition-colors">
+          <div className="rounded-[14px] bg-[#FCFBF8] dark:bg-[#0F1A14] dark:bg-slate-900/60 border border-slate-200/70 dark:border-slate-800 py-3 px-2 text-center transition-colors">
             <div className="text-[15px] font-extrabold tabular-nums text-slate-900 dark:text-white">
               {totalUnits}
             </div>
@@ -139,7 +139,7 @@ export function GradeNoteCard({
             className={`rounded-[14px] py-3 px-2 text-center border transition-all ${
               approvedUnits > 0
                 ? 'bg-emerald-50/70 dark:bg-emerald-950/25 border-emerald-300 dark:border-emerald-800/60'
-                : 'bg-[#FBFBFD] dark:bg-slate-900/60 border-slate-200/70 dark:border-slate-800'
+                : 'bg-[#FCFBF8] dark:bg-[#0F1A14] dark:bg-slate-900/60 border-slate-200/70 dark:border-slate-800'
             }`}
           >
             <div className="text-[15px] font-extrabold tabular-nums text-emerald-500">
@@ -153,8 +153,8 @@ export function GradeNoteCard({
           <div
             className={`rounded-[14px] py-3 px-2 text-center border transition-all ${
               inReviewUnits > 0
-                ? 'bg-amber-50/80 dark:bg-amber-950/30 border-amber-300 dark:border-amber-700/60 shadow-[0_2px_8px_rgba(245,158,11,0.12)]'
-                : 'bg-[#FBFBFD] dark:bg-slate-900/60 border-slate-200/70 dark:border-slate-800'
+                ? 'bg-amber-50/80 dark:bg-amber-950/30 border-amber-300 dark:border-amber-700/60'
+                : 'bg-[#FCFBF8] dark:bg-[#0F1A14] dark:bg-slate-900/60 border-slate-200/70 dark:border-slate-800'
             }`}
           >
             <div className="text-[15px] font-extrabold tabular-nums text-amber-500">
@@ -177,11 +177,11 @@ export function GradeNoteCard({
           }}
           className={`group w-full min-h-[44px] rounded-[13px] text-white font-semibold text-[13px] inline-flex items-center justify-center gap-2 cursor-pointer transition-all duration-200 ${
             isAllApproved
-              ? 'bg-emerald-600 hover:bg-emerald-700 shadow-[0_4px_14px_rgba(16,185,129,0.3)]'
+              ? 'bg-emerald-600 hover:bg-emerald-700'
               : hasInReview
-              ? 'btn-acedex-primary shadow-[0_4px_14px_rgba(126,34,206,0.3)]'
+              ? 'btn-acedex-primary'
               : hasRejected
-              ? 'bg-rose-600 hover:bg-rose-700 shadow-[0_4px_14px_rgba(225,29,72,0.3)]'
+              ? 'bg-rose-600 hover:bg-rose-700'
               : 'btn-acedex-primary'
           }`}
         >

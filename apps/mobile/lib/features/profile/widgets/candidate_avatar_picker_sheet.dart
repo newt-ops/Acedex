@@ -7,7 +7,7 @@ import '../../../../core/storage/auth_storage.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/ui/ui.dart';
 
-/// Cupertino Bottom Sheet: Candidate Avatar Picker (Device Upload + 5 Studio Presets)
+/// Minimalist Bottom Sheet: Profile Photo Picker (Device Upload + 5 Circular Presets)
 class CandidateAvatarPickerSheet extends StatefulWidget {
   final String studentName;
   final ValueChanged<String> onShowToast;
@@ -26,6 +26,7 @@ class CandidateAvatarPickerSheet extends StatefulWidget {
     return showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      isDismissible: true,
       backgroundColor: Colors.transparent,
       barrierColor: Colors.black.withValues(alpha: 0.55),
       builder: (ctx) => CandidateAvatarPickerSheet(
@@ -36,19 +37,21 @@ class CandidateAvatarPickerSheet extends StatefulWidget {
   }
 
   @override
-  State<CandidateAvatarPickerSheet> createState() => _CandidateAvatarPickerSheetState();
+  State<CandidateAvatarPickerSheet> createState() =>
+      _CandidateAvatarPickerSheetState();
 }
 
-class _CandidateAvatarPickerSheetState extends State<CandidateAvatarPickerSheet> {
+class _CandidateAvatarPickerSheetState
+    extends State<CandidateAvatarPickerSheet> {
   late StudentAvatar _stagedAvatar;
   bool _isSaving = false;
 
-  final List<(String id, String label, dynamic icon)> _presets = const [
-    ('default', 'Student', HugeIcons.strokeRoundedUser),
-    ('monogram', 'AM Crest', null),
-    ('scholar', 'Grad Cap', HugeIcons.strokeRoundedMortarboard02),
-    ('atom', 'Science', HugeIcons.strokeRoundedAtom01),
-    ('crest', 'Honor', HugeIcons.strokeRoundedShield02),
+  static const List<(String id, String label)> _presets = [
+    ('default', 'Student'),
+    ('monogram', 'Initials'),
+    ('scholar', 'Scholar'),
+    ('atom', 'Science'),
+    ('crest', 'Honor'),
   ];
 
   @override
@@ -66,7 +69,7 @@ class _CandidateAvatarPickerSheetState extends State<CandidateAvatarPickerSheet>
         maxHeight: 600,
         imageQuality: 85,
       );
-      if (image != null) {
+      if (image != null && mounted) {
         final bytes = await image.readAsBytes();
         final base64Str = base64Encode(bytes);
         setState(() {
@@ -74,14 +77,14 @@ class _CandidateAvatarPickerSheetState extends State<CandidateAvatarPickerSheet>
         });
       }
     } catch (_) {
-      // Fallback
+      // Fallback gracefully if image picker cancels or fails
     }
   }
 
   Future<void> _saveAvatar() async {
     if (_isSaving) return;
     setState(() => _isSaving = true);
-    await Future.delayed(const Duration(milliseconds: 620));
+    await Future.delayed(const Duration(milliseconds: 420));
     await AuthStorage.instance.saveAvatar(_stagedAvatar);
     if (mounted) {
       setState(() => _isSaving = false);
@@ -95,7 +98,6 @@ class _CandidateAvatarPickerSheetState extends State<CandidateAvatarPickerSheet>
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final accentColor = isDark ? AppColors.accentDark : AppColors.accentLight;
-    final accentSoftColor = isDark ? AppColors.accentSoftDark : AppColors.accentSoftLight;
     final subtextColor = isDark ? AppColors.darkSubtext : AppColors.lightSubtext;
     final lineColor = isDark ? AppColors.darkLine : AppColors.lightLine;
     final surfaceColor = isDark ? AppColors.darkSurface : AppColors.lightSurface;
@@ -112,127 +114,79 @@ class _CandidateAvatarPickerSheetState extends State<CandidateAvatarPickerSheet>
       ),
       child: SafeArea(
         top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Drag Handle & Header
-            Padding(
-              padding: const EdgeInsets.only(top: 10, left: 16, right: 16, bottom: 8),
-              child: Column(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Drag Handle
+              Center(
+                child: Container(
+                  width: 36,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: lineColor,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+
+              // Header Row
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Container(
-                    width: 36,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: lineColor,
-                      borderRadius: BorderRadius.circular(999),
+                  Text(
+                    'Profile Photo',
+                    style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.3,
+                      color: theme.colorScheme.onSurface,
                     ),
                   ),
-                  const SizedBox(height: 10),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'CANDIDATE PHOTO',
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 0.8,
-                              color: accentColor,
-                            ),
-                          ),
-                          Text(
-                            'Update Profile Avatar',
-                            style: TextStyle(
-                              fontSize: 17,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: -0.3,
-                              color: theme.colorScheme.onSurface,
-                            ),
-                          ),
-                        ],
-                      ),
-                      AcedexBounceable(
-                        onTap: () => Navigator.of(context).pop(),
-                        child: Container(
-                          width: 32,
-                          height: 32,
-                          decoration: BoxDecoration(
-                            color: surfaceColor,
-                            shape: BoxShape.circle,
-                            border: Border.all(color: lineColor),
-                          ),
-                          alignment: Alignment.center,
-                          child: HugeIcon(
-                            icon: HugeIcons.strokeRoundedCancel01,
-                            color: theme.colorScheme.onSurface,
-                            size: 16,
-                          ),
+                  Semantics(
+                    label: 'Close',
+                    button: true,
+                    child: AcedexBounceable(
+                      key: const Key('avatar_picker_close'),
+                      onTap: () => Navigator.of(context).pop(),
+                      child: Container(
+                        width: 32,
+                        height: 32,
+                        decoration: BoxDecoration(
+                          color: surfaceColor,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: lineColor),
+                        ),
+                        alignment: Alignment.center,
+                        child: HugeIcon(
+                          icon: HugeIcons.strokeRoundedCancel01,
+                          color: theme.colorScheme.onSurface,
+                          size: 16,
                         ),
                       ),
-                    ],
+                    ),
                   ),
                 ],
               ),
-            ),
 
-            // Content
-            Flexible(
-              child: SingleChildScrollView(
-                physics: const BouncingScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    // Staged Preview Stage
-                    Center(
-                      child: Column(
-                        children: [
-                          Container(
-                            width: 84,
-                            height: 84,
-                            decoration: BoxDecoration(
-                              color: accentSoftColor,
-                              borderRadius: BorderRadius.circular(24),
-                              border: Border.all(color: accentColor, width: 2),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: accentColor.withValues(alpha: 0.2),
-                                  blurRadius: 16,
-                                  offset: const Offset(0, 6),
-                                ),
-                              ],
-                            ),
-                            alignment: Alignment.center,
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(22),
-                              child: StudentAvatarWidget(
-                                avatar: _stagedAvatar,
-                                size: 80,
-                                initials: widget.studentName,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            'Appears on Official Candidate Pass',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w500,
-                              color: subtextColor,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+              const SizedBox(height: 16),
 
-                    const SizedBox(height: 16),
-
-                    // Upload from Device Button
-                    AcedexBounceable(
+              // Compact Preview + Monochrome Secondary Upload Row
+              Row(
+                children: [
+                  StudentAvatarWidget(
+                    key: const Key('avatar_staged_preview'),
+                    avatar: _stagedAvatar,
+                    size: 72,
+                    initials: widget.studentName,
+                    border: Border.all(color: lineColor, width: 1.5),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: AcedexBounceable(
                       onTap: _pickDeviceImage,
                       child: Container(
                         height: 42,
@@ -247,149 +201,189 @@ class _CandidateAvatarPickerSheetState extends State<CandidateAvatarPickerSheet>
                           children: [
                             HugeIcon(
                               icon: HugeIcons.strokeRoundedUpload01,
-                              color: accentColor,
+                              color: theme.colorScheme.onSurface,
                               size: 15,
                             ),
                             const SizedBox(width: 6),
                             Text(
-                              'Upload Photo from Device',
+                              'Upload Photo',
                               style: TextStyle(
-                                fontSize: 12,
+                                fontSize: 12.5,
                                 fontWeight: FontWeight.w700,
-                                color: accentColor,
+                                color: theme.colorScheme.onSurface,
                               ),
                             ),
                           ],
                         ),
                       ),
                     ),
+                  ),
+                ],
+              ),
 
-                    const SizedBox(height: 16),
+              const SizedBox(height: 18),
 
-                    // 5 Studio Presets
-                    Text(
-                      'STUDIO STUDENT PRESETS',
-                      style: TextStyle(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.7,
-                        color: subtextColor,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
+              // Unified Circular Avatar Presets
+              Text(
+                'Presets',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: subtextColor,
+                ),
+              ),
+              const SizedBox(height: 10),
 
-                    Row(
-                      children: [
-                        for (final p in _presets) ...[
-                          Expanded(
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 3),
-                              child: AcedexBounceable(
-                                onTap: () {
-                                  setState(() {
-                                    _stagedAvatar = StudentAvatar.preset(p.$1);
-                                  });
-                                },
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(vertical: 8),
-                                  decoration: BoxDecoration(
-                                    color: (_stagedAvatar.type == StudentAvatarType.preset &&
-                                            _stagedAvatar.presetId == p.$1)
-                                        ? accentSoftColor
-                                        : surfaceColor,
-                                    borderRadius: BorderRadius.circular(16),
-                                    border: Border.all(
-                                      color: (_stagedAvatar.type == StudentAvatarType.preset &&
-                                              _stagedAvatar.presetId == p.$1)
-                                          ? accentColor
-                                          : lineColor,
-                                      width: 1.5,
-                                    ),
-                                  ),
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      SizedBox(
-                                        height: 24,
-                                        child: p.$3 != null
-                                            ? HugeIcon(
-                                                icon: p.$3,
-                                                color: (_stagedAvatar.type == StudentAvatarType.preset &&
-                                                        _stagedAvatar.presetId == p.$1)
-                                                    ? accentColor
-                                                    : subtextColor,
-                                                size: 20,
-                                              )
-                                            : Text(
-                                                'AM',
-                                                style: TextStyle(
-                                                  fontSize: 15,
-                                                  fontWeight: FontWeight.w800,
-                                                  color: (_stagedAvatar.type == StudentAvatarType.preset &&
-                                                          _stagedAvatar.presetId == p.$1)
-                                                      ? accentColor
-                                                      : subtextColor,
-                                                ),
-                                              ),
-                                      ),
-                                      const SizedBox(height: 4),
-                                      Text(
-                                        p.$2,
-                                        style: TextStyle(
-                                          fontSize: 9,
-                                          fontWeight: FontWeight.w700,
-                                          color: (_stagedAvatar.type == StudentAvatarType.preset &&
-                                                  _stagedAvatar.presetId == p.$1)
-                                              ? accentColor
-                                              : subtextColor,
-                                        ),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-
-                    const SizedBox(height: 18),
-
-                    // Save Photo CTA
-                    AcedexBounceable(
-                      onTap: _isSaving ? null : _saveAvatar,
-                      child: Container(
-                        height: 44,
-                        decoration: BoxDecoration(
-                          color: accentColor,
-                          borderRadius: BorderRadius.circular(999),
-                          boxShadow: [
-                            BoxShadow(
-                              color: accentColor.withValues(alpha: 0.38),
-                              blurRadius: 12,
-                              offset: const Offset(0, 4),
-                            ),
-                          ],
-                        ),
-                        alignment: Alignment.center,
-                        child: _isSaving
-                            ? const AcedexDotsLoader(color: Colors.white, dotSize: 5, gap: 4)
-                            : const Text(
-                                'Save Photo',
-                                style: TextStyle(
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: Colors.white,
-                                ),
-                              ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  for (final p in _presets) ...[
+                    Expanded(
+                      child: _PresetAvatarOption(
+                        presetId: p.$1,
+                        label: p.$2,
+                        studentName: widget.studentName,
+                        isSelected:
+                            _stagedAvatar.type == StudentAvatarType.preset &&
+                            _stagedAvatar.presetId == p.$1,
+                        accentColor: accentColor,
+                        lineColor: lineColor,
+                        sheetBg: sheetBg,
+                        subtextColor: subtextColor,
+                        textColor: theme.colorScheme.onSurface,
+                        onTap: () {
+                          setState(() {
+                            _stagedAvatar = StudentAvatar.preset(p.$1);
+                          });
+                        },
                       ),
                     ),
                   ],
+                ],
+              ),
+
+              const SizedBox(height: 20),
+
+              // Single Primary Save CTA
+              AcedexBounceable(
+                onTap: _isSaving ? null : _saveAvatar,
+                child: Container(
+                  height: 46,
+                  decoration: BoxDecoration(
+                    color: accentColor,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  alignment: Alignment.center,
+                  child: _isSaving
+                      ? const AcedexDotsLoader(
+                          color: Colors.white,
+                          dotSize: 5,
+                          gap: 4,
+                        )
+                      : const Text(
+                          'Save Photo',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                          ),
+                        ),
                 ),
               ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PresetAvatarOption extends StatelessWidget {
+  final String presetId;
+  final String label;
+  final String studentName;
+  final bool isSelected;
+  final Color accentColor;
+  final Color lineColor;
+  final Color sheetBg;
+  final Color subtextColor;
+  final Color textColor;
+  final VoidCallback onTap;
+
+  const _PresetAvatarOption({
+    required this.presetId,
+    required this.label,
+    required this.studentName,
+    required this.isSelected,
+    required this.accentColor,
+    required this.lineColor,
+    required this.sheetBg,
+    required this.subtextColor,
+    required this.textColor,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: '$label preset',
+      selected: isSelected,
+      button: true,
+      child: AcedexBounceable(
+        onTap: onTap,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  padding: const EdgeInsets.all(2.5),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: isSelected ? accentColor : lineColor,
+                      width: isSelected ? 2 : 1,
+                    ),
+                  ),
+                  child: StudentAvatarWidget(
+                    avatar: StudentAvatar.preset(presetId),
+                    size: 46,
+                    initials: studentName,
+                  ),
+                ),
+                if (isSelected)
+                  Positioned(
+                    right: -2,
+                    bottom: -2,
+                    child: Container(
+                      width: 18,
+                      height: 18,
+                      decoration: BoxDecoration(
+                        color: sheetBg,
+                        shape: BoxShape.circle,
+                      ),
+                      alignment: Alignment.center,
+                      child: Icon(
+                        Icons.check_circle_rounded,
+                        size: 16,
+                        color: accentColor,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                color: isSelected ? textColor : subtextColor,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
           ],
         ),

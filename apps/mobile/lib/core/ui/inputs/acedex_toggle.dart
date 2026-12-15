@@ -5,8 +5,9 @@ import '../animations/bounceable.dart';
 
 /// Apple-Style Fluid Toggle Switch
 ///
-/// Features iOS-native pill dimensions (50x30), sliding thumb with spring physics,
-/// light tactile haptic feedback, and Forest Emerald active state styling.
+/// Uses border-safe inner track sizing (44x24 interior inside 3px uniform
+/// padding) so borders never compress the sliding thumb, crisp Forest Emerald
+/// active styling, and zero glow effects.
 class AcedexToggle extends StatelessWidget {
   final bool value;
   final ValueChanged<bool>? onChanged;
@@ -24,12 +25,21 @@ class AcedexToggle extends StatelessWidget {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
 
-    final activeTrackColor =
-        isDark ? AppColors.darkAccent : AppColors.lightAccent;
-    final inactiveTrackColor =
-        isDark ? AppColors.darkLine : AppColors.lightLine;
+    final activeTrackColor = isDark
+        ? AppColors.darkAccent
+        : AppColors.lightAccent;
+    final inactiveTrackColor = isDark ? AppColors.darkLine : AppColors.lightLine;
+    final borderColor = value
+        ? activeTrackColor
+        : (isDark
+            ? Colors.white.withValues(alpha: 0.10)
+            : Colors.black.withValues(alpha: 0.08));
 
     final isInteractive = enabled && onChanged != null;
+
+    const thumbSize = 24.0;
+    const innerWidth = 44.0;
+    const trackPadding = 3.0;
 
     return AcedexBounceable(
       scaleFactor: 0.94,
@@ -44,45 +54,33 @@ class AcedexToggle extends StatelessWidget {
         opacity: enabled ? 1.0 : 0.45,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 240),
-          curve: Curves.easeInOutCubic,
-          width: 50.0,
-          height: 30.0,
-          padding: const EdgeInsets.all(3.0),
+          curve: Curves.easeOutCubic,
+          padding: const EdgeInsets.all(trackPadding),
           decoration: BoxDecoration(
             color: value ? activeTrackColor : inactiveTrackColor,
-            borderRadius: BorderRadius.circular(16.0),
-            border: Border.all(
-              color: value
-                  ? activeTrackColor
-                  : (isDark
-                      ? Colors.white.withValues(alpha: 0.08)
-                      : Colors.black.withValues(alpha: 0.06)),
-              width: 1.0,
-            ),
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: borderColor, width: 1.0),
           ),
-          child: AnimatedAlign(
-            duration: const Duration(milliseconds: 240),
-            curve: Curves.easeOutCubic,
-            alignment: value ? Alignment.centerRight : Alignment.centerLeft,
-            child: Container(
-              width: 24.0,
-              height: 24.0,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: Colors.white,
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.16),
-                    blurRadius: 4,
-                    offset: const Offset(0, 2),
+          child: SizedBox(
+            width: innerWidth,
+            height: thumbSize,
+            child: Stack(
+              children: [
+                AnimatedPositioned(
+                  duration: const Duration(milliseconds: 240),
+                  curve: Curves.easeOutCubic,
+                  left: value ? innerWidth - thumbSize : 0.0,
+                  top: 0,
+                  width: thumbSize,
+                  height: thumbSize,
+                  child: const DecoratedBox(
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Colors.white,
+                    ),
                   ),
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.06),
-                    blurRadius: 1,
-                    offset: const Offset(0, 1),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),

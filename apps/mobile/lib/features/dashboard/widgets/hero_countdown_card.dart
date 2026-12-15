@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
 import '../../../core/theme/app_colors.dart';
 
 /// EUEE 2026 Remaining Study Time Countdown Hero Card (Section 1)
@@ -142,12 +143,30 @@ class _HeroCountdownCardState extends State<HeroCountdownCard> {
                   ),
                 ),
               ),
-              Text(
-                'Until EUEE Exam',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: subtextColor,
+              Tooltip(
+                message: 'Until EUEE Exam',
+                child: Semantics(
+                  label: 'Until EUEE Exam',
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      HugeIcon(
+                        icon: HugeIcons.strokeRoundedTarget01,
+                        color: subtextColor,
+                        size: 12,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        'EUEE',
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.4,
+                          color: subtextColor,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],

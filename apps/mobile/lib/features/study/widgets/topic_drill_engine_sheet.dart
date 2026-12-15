@@ -644,16 +644,6 @@ class _TopicDrillEngineSheetState extends State<TopicDrillEngineSheet>
                                         borderRadius: BorderRadius.circular(
                                           999,
                                         ),
-                                        boxShadow: (!_isCompleted &&
-                                                i == _currentIndex)
-                                            ? [
-                                                BoxShadow(
-                                                  color: AppColors.limeHighlight
-                                                      .withValues(alpha: 0.7),
-                                                  blurRadius: 8,
-                                                ),
-                                              ]
-                                            : null,
                                       ),
                                     ),
                                   ),
@@ -1146,23 +1136,6 @@ class _TopicDrillEngineSheetState extends State<TopicDrillEngineSheet>
           color: bg,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(color: border, width: borderWidth),
-          boxShadow: isSelected && !isSubmitted
-              ? [
-                  BoxShadow(
-                    color: accentFill.withValues(alpha: 0.16),
-                    blurRadius: 14,
-                    offset: const Offset(0, 6),
-                  ),
-                ]
-              : isRightShown
-                  ? [
-                      BoxShadow(
-                        color: successColor.withValues(alpha: 0.22),
-                        blurRadius: 14,
-                        offset: const Offset(0, 6),
-                      ),
-                    ]
-                  : null,
         ),
         child: Row(
           children: [
@@ -1319,15 +1292,6 @@ class _TopicDrillEngineSheetState extends State<TopicDrillEngineSheet>
                   decoration: BoxDecoration(
                     color: accentFill,
                     borderRadius: BorderRadius.circular(999),
-                    boxShadow: isEnabled
-                        ? [
-                            BoxShadow(
-                              color: accentFill.withValues(alpha: 0.28),
-                              blurRadius: 14,
-                              offset: const Offset(0, 5),
-                            ),
-                          ]
-                        : null,
                   ),
                   alignment: Alignment.center,
                   child: Row(
@@ -1527,13 +1491,6 @@ class _TopicDrillEngineSheetState extends State<TopicDrillEngineSheet>
                           decoration: BoxDecoration(
                             color: accentFill,
                             borderRadius: BorderRadius.circular(999),
-                            boxShadow: [
-                              BoxShadow(
-                                color: accentFill.withValues(alpha: 0.30),
-                                blurRadius: 14,
-                                offset: const Offset(0, 4),
-                              ),
-                            ],
                           ),
                           alignment: Alignment.center,
                           child: const Text(

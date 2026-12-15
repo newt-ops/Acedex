@@ -71,7 +71,7 @@ class _CredentialExportSheetState extends State<CredentialExportSheet> {
         : const LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xFFFFFFFF), Color(0xFFFAF3FC), Color(0xFFF1E1F7)],
+            colors: AppColors.lightHeroGradient,
           );
 
     return Container(
@@ -105,28 +105,14 @@ class _CredentialExportSheetState extends State<CredentialExportSheet> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'OFFICIAL EXPORT',
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 0.8,
-                              color: accentColor,
-                            ),
-                          ),
-                          Text(
-                            'Export Credential',
-                            style: TextStyle(
-                              fontSize: 17,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: -0.3,
-                              color: theme.colorScheme.onSurface,
-                            ),
-                          ),
-                        ],
+                      Text(
+                        'Export Credential',
+                        style: TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.3,
+                          color: theme.colorScheme.onSurface,
+                        ),
                       ),
                       AcedexBounceable(
                         onTap: () => Navigator.of(context).pop(),
@@ -161,17 +147,6 @@ class _CredentialExportSheetState extends State<CredentialExportSheet> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     // Format Selector Pills
-                    Text(
-                      'SELECT EXPORT FORMAT',
-                      style: TextStyle(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.7,
-                        color: subtextColor,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-
                     Row(
                       children: [
                         for (final fmt in ExportFormat.values) ...[
@@ -302,13 +277,6 @@ class _CredentialExportSheetState extends State<CredentialExportSheet> {
                         decoration: BoxDecoration(
                           color: accentColor,
                           borderRadius: BorderRadius.circular(999),
-                          boxShadow: [
-                            BoxShadow(
-                              color: accentColor.withValues(alpha: 0.38),
-                              blurRadius: 14,
-                              offset: const Offset(0, 4),
-                            ),
-                          ],
                         ),
                         alignment: Alignment.center,
                         child: _isDownloading

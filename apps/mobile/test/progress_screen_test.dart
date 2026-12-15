@@ -179,8 +179,11 @@ void main() {
   testWidgets('fresh user starts at zero baseline without gradeBadgeText, reload button, or Subject Mastery', (tester) async {
     await pumpScreen(tester);
 
-    // 1. Header has no grade badge and no reload button
-    expect(find.text('PERFORMANCE & ANALYTICS'), findsOneWidget);
+    // 1. Header has no uppercase eyebrow, grade badge, or reload button
+    expect(find.text('PERFORMANCE & ANALYTICS'), findsNothing);
+    expect(find.text('READY'), findsNothing);
+    expect(find.text('EUEE READINESS'), findsNothing);
+    expect(find.text('Tap any day to inspect'), findsNothing);
     expect(find.text('Progress'), findsOneWidget);
     expect(find.text('G12 • Natural Science'), findsNothing);
 
@@ -188,7 +191,8 @@ void main() {
     expect(find.text('Est. 0 / 600 • Baseline'), findsOneWidget);
     expect(find.text('0.0 hrs'), findsOneWidget);
     expect(find.text('0.0%'), findsOneWidget);
-    expect(find.text('0 Qs'), findsNWidgets(2));
+    expect(find.text('0 Qs'), findsOneWidget);
+    expect(find.text('0.0h · 0 Qs · 0%'), findsOneWidget);
     expect(find.text('0d Streak'), findsOneWidget);
     expect(find.text('Best 0d'), findsOneWidget);
 
@@ -255,12 +259,12 @@ void main() {
     final repo = _FakeProgressAnalyticsRepository(_buildSampleLiveAnalytics());
     await pumpScreen(tester, repo: repo);
 
-    expect(find.text('Dashed line: 1.5h daily target'), findsOneWidget);
+    expect(find.text('Target: 1.5h/day'), findsOneWidget);
 
-    await tester.tap(find.text('Quiz Accuracy'));
+    await tester.tap(find.text('Accuracy').first);
     await tester.pumpAndSettle();
 
-    expect(find.text('Dashed line: 80% EUEE accuracy goal'), findsOneWidget);
+    expect(find.text('Target: 80%'), findsOneWidget);
   });
 
   testWidgets('What-If score simulator includes all 6 subjects including English and SAT', (tester) async {
@@ -271,8 +275,9 @@ void main() {
     await tester.pump(const Duration(milliseconds: 700));
     await tester.pumpAndSettle();
 
-    expect(find.text('What-If Score Simulator'), findsOneWidget);
-    expect(find.text('PROJECTED TOTAL SCORE'), findsOneWidget);
+    expect(find.text('Score Simulator'), findsOneWidget);
+    expect(find.text('PROJECTED TOTAL SCORE'), findsNothing);
+    expect(find.text('EUEE 2026 PROJECTION'), findsNothing);
     expect(find.text('English + Aptitude Baseline'), findsNothing);
 
     // All 6 sliders present including English & SAT
@@ -287,7 +292,7 @@ void main() {
     await tester.tap(find.text('Apply Target'));
     await tester.pumpAndSettle();
 
-    expect(find.text('What-If Score Simulator'), findsNothing);
+    expect(find.text('Score Simulator'), findsNothing);
     expect(find.text('Est. 422 / 600 • Top 12%'), findsOneWidget);
   });
 }

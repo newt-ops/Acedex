@@ -71,7 +71,7 @@ export default function AdminNotesPage() {
   useEffect(() => {
     if (!authLoading) {
       if (!isAuthenticated) {
-        router.push('/');
+        router.push('/portal');
       } else if (!isAdmin) {
         router.push('/notes');
       } else {
@@ -197,7 +197,7 @@ export default function AdminNotesPage() {
         <HugeiconsIcon
           icon={Loading01Icon}
           size={32}
-          className="animate-spin text-[#7E22CE]"
+          className="animate-spin text-[#036D3D] dark:text-[#4ADE80]"
           strokeWidth={2}
         />
       </div>
@@ -205,14 +205,14 @@ export default function AdminNotesPage() {
   }
 
   return (
-    <div className="flex-1 flex flex-col min-h-screen bg-[#F8F9FB] pb-16 selection:bg-purple-500/15 selection:text-purple-700">
+    <div className="flex-1 flex flex-col min-h-screen bg-[#FCFBF8] dark:bg-[#080F0B] pb-16 selection:bg-[#036D3D]/15 selection:text-[#036D3D]">
       <Navbar />
 
       <main className="flex-1 w-full max-w-[1640px] mx-auto px-4 sm:px-8 lg:px-10 py-6 sm:py-8 space-y-6">
         {/* 1. Hero Command Banner */}
         <section className="admin-surface p-6 sm:p-7 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
           <div>
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-purple-50 border border-purple-200/75 text-[#7E22CE] text-[11.5px] font-semibold mb-2.5">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E5F0E7] border border-[#036D3D]/20 text-[#036D3D] dark:text-[#4ADE80] text-[11.5px] font-semibold mb-2.5">
               <HugeiconsIcon icon={ShieldCheckIcon} size={14} className="shrink-0" strokeWidth={2} />
               <span>Curriculum Verification Hub</span>
             </div>
@@ -233,7 +233,7 @@ export default function AdminNotesPage() {
               onClick={() => setIsGradeExportOpen(true)}
               className="inline-flex items-center gap-2 px-4 py-2.5 rounded-[14px] bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200/90 dark:border-slate-800 text-[13px] font-semibold text-slate-700 dark:text-slate-200 hover:text-slate-900 shadow-sm transition-all active:scale-95 cursor-pointer"
             >
-              <HugeiconsIcon icon={Download01Icon} size={15} strokeWidth={2} className="text-[#7E22CE] dark:text-purple-400" />
+              <HugeiconsIcon icon={Download01Icon} size={15} strokeWidth={2} className="text-[#036D3D] dark:text-[#4ADE80] dark:text-[#4ADE80]" />
               <span>Download by Grade</span>
             </button>
 
@@ -288,7 +288,7 @@ export default function AdminNotesPage() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search unit code, title, ID..."
-                className="w-full pl-9 pr-8 py-2 rounded-[13px] bg-[#F8F9FB] hover:bg-slate-100/80 focus:bg-white border border-slate-200/85 focus:border-[#7E22CE] focus:ring-4 focus:ring-purple-600/10 text-[13px] text-slate-800 placeholder:text-slate-400 focus:outline-none transition-all"
+                className="w-full pl-9 pr-8 py-2 rounded-[13px] bg-[#FCFBF8] dark:bg-[#080F0B] hover:bg-slate-100/80 focus:bg-white border border-slate-200/85 focus:border-[#036D3D] dark:focus:border-[#4ADE80] focus:ring-4 focus:ring-[#036D3D]/10 text-[13px] text-slate-800 placeholder:text-slate-400 focus:outline-none transition-all"
               />
               {searchQuery && (
                 <button
@@ -310,7 +310,7 @@ export default function AdminNotesPage() {
               <select
                 value={subjectFilter}
                 onChange={(e) => setSubjectFilter(e.target.value)}
-                className="appearance-none pl-9 pr-9 py-2 rounded-[13px] bg-white hover:bg-slate-50 border border-slate-200/85 focus:border-[#7E22CE] focus:outline-none text-[13px] font-semibold text-slate-700 cursor-pointer transition-colors"
+                className="appearance-none pl-9 pr-9 py-2 rounded-[13px] bg-white hover:bg-slate-50 border border-slate-200/85 focus:border-[#036D3D] dark:focus:border-[#4ADE80] focus:outline-none text-[13px] font-semibold text-slate-700 cursor-pointer transition-colors"
               >
                 <option value="ALL">All 8 Subjects</option>
                 {Object.entries(SUBJECTS).map(([code, name]) => (
@@ -325,7 +325,7 @@ export default function AdminNotesPage() {
             </div>
 
             {/* Segmented Grade Pills */}
-            <div className="inline-flex items-center p-1 rounded-[14px] bg-[#F8F9FB] border border-slate-200/80">
+            <div className="inline-flex items-center p-1 rounded-[14px] bg-[#FCFBF8] dark:bg-[#080F0B] border border-slate-200/80">
               {gradeOptions.map((g) => {
                 const active = gradeFilter === g.val;
                 return (
@@ -335,7 +335,7 @@ export default function AdminNotesPage() {
                     onClick={() => setGradeFilter(g.val)}
                     className={`px-3 py-1.5 rounded-[10px] text-[12px] font-semibold transition-all cursor-pointer ${
                       active
-                        ? 'bg-[#7E22CE] text-white shadow-[0_2px_8px_-1px_rgba(126,34,206,0.45)]'
+                        ? 'bg-[#036D3D] dark:bg-[#0A874E] text-white'
                         : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
@@ -348,7 +348,7 @@ export default function AdminNotesPage() {
 
           {/* Right: Status Pills + Refresh Button */}
           <div className="flex flex-wrap items-center justify-between xl:justify-end gap-3">
-            <div className="inline-flex items-center p-1 rounded-[14px] bg-[#F8F9FB] border border-slate-200/80">
+            <div className="inline-flex items-center p-1 rounded-[14px] bg-[#FCFBF8] dark:bg-[#080F0B] border border-slate-200/80">
               {statusOptions.map((s) => {
                 const active = statusFilter === s.val;
                 return (
@@ -373,7 +373,7 @@ export default function AdminNotesPage() {
               <button
                 type="button"
                 onClick={() => setIsGradeExportOpen(true)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[13px] bg-purple-50 dark:bg-purple-950/40 hover:bg-purple-100/80 dark:hover:bg-purple-900/50 border border-purple-200/80 dark:border-purple-800/60 text-[12.5px] font-semibold text-[#7E22CE] dark:text-purple-300 transition-all active:scale-95 cursor-pointer shadow-sm"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[13px] bg-[#E5F0E7] dark:bg-[#123121] hover:bg-[#D7E8DA] dark:hover:bg-[#193F2B] border border-[#036D3D]/20 dark:border-[#1F3428] text-[12.5px] font-semibold text-[#036D3D] dark:text-[#4ADE80] dark:text-[#4ADE80] transition-all active:scale-95 cursor-pointer shadow-sm"
                 title={`Download Grade ${gradeFilter} Notes`}
               >
                 <HugeiconsIcon icon={Download01Icon} size={14} strokeWidth={2} />
@@ -413,7 +413,7 @@ export default function AdminNotesPage() {
         {/* 4. Table / Content Views */}
         {loading ? (
           <div className="py-20 flex flex-col items-center justify-center text-slate-400 gap-2">
-            <HugeiconsIcon icon={Loading01Icon} size={32} className="animate-spin text-[#7E22CE]" strokeWidth={2} />
+            <HugeiconsIcon icon={Loading01Icon} size={32} className="animate-spin text-[#036D3D] dark:text-[#4ADE80]" strokeWidth={2} />
             <span className="text-sm font-medium">Loading quick note queue...</span>
           </div>
         ) : (

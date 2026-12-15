@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:hugeicons/hugeicons.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/ui/animations/bounceable.dart';
 
 /// Tactile Apple-Style On-Screen Numeric Keypad
 ///
-/// 3x4 grid for seamless, distraction-free PIN input with spring depression physics.
+/// Ergonomic squircle 3x4 grid with balanced column/row gutters, crisp hairline
+/// borders, and high-contrast Forest Emerald active/pressed states (zero glow).
 class NumericKeypad extends StatelessWidget {
   final ValueChanged<String> onDigit;
   final VoidCallback onDelete;
@@ -13,6 +15,7 @@ class NumericKeypad extends StatelessWidget {
   final double keyWidth;
   final double keyHeight;
   final double keyRadius;
+  final double columnGap;
   final double rowGap;
   final double horizontalPadding;
   final double digitFontSize;
@@ -23,12 +26,13 @@ class NumericKeypad extends StatelessWidget {
     required this.onDigit,
     required this.onDelete,
     this.onClear,
-    this.keyWidth = 76.0,
-    this.keyHeight = 60.0,
-    this.keyRadius = 20.0,
-    this.rowGap = 12.0,
-    this.horizontalPadding = 24.0,
-    this.digitFontSize = 24.0,
+    this.keyWidth = 74.0,
+    this.keyHeight = 64.0,
+    this.keyRadius = 22.0,
+    this.columnGap = 16.0,
+    this.rowGap = 14.0,
+    this.horizontalPadding = 16.0,
+    this.digitFontSize = 26.0,
     this.bottomLeftWidget,
   });
 
@@ -36,18 +40,22 @@ class NumericKeypad extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final surfaceColor = isDark ? AppColors.darkSurface : AppColors.lightSurface;
+    final keySurface = isDark ? AppColors.darkRaised : AppColors.lightRaised;
     final borderColor = isDark ? AppColors.darkLine : AppColors.lightLine;
     final textColor = isDark ? AppColors.darkText : AppColors.lightText;
-    final accentSoft =
-        isDark ? AppColors.darkAccentSoft : AppColors.lightAccentSoft;
+    final accentSoft = isDark
+        ? AppColors.darkAccentSoft
+        : AppColors.lightAccentSoft;
     final accent = isDark ? AppColors.darkAccentText : AppColors.lightPrimary;
 
-    final availWidth =
-        MediaQuery.sizeOf(context).width - (horizontalPadding * 2) - 48.0;
-    final maxW = availWidth.isFinite
-        ? (availWidth / 3).clamp(62.0, keyWidth)
-        : keyWidth;
+    final usableWidth =
+        (MediaQuery.sizeOf(context).width - 40.0 - (horizontalPadding * 2))
+            .clamp(180.0, double.infinity);
+    final effectiveColGap = usableWidth < 260 ? 10.0 : columnGap;
+    final maxKeyWidth = ((usableWidth - (effectiveColGap * 2)) / 3).clamp(
+      54.0,
+      keyWidth,
+    );
 
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
@@ -56,8 +64,9 @@ class NumericKeypad extends StatelessWidget {
         children: [
           _buildRow(
             ['1', '2', '3'],
-            maxW,
-            surfaceColor,
+            maxKeyWidth,
+            effectiveColGap,
+            keySurface,
             borderColor,
             textColor,
             accentSoft,
@@ -66,8 +75,9 @@ class NumericKeypad extends StatelessWidget {
           SizedBox(height: rowGap),
           _buildRow(
             ['4', '5', '6'],
-            maxW,
-            surfaceColor,
+            maxKeyWidth,
+            effectiveColGap,
+            keySurface,
             borderColor,
             textColor,
             accentSoft,
@@ -76,8 +86,9 @@ class NumericKeypad extends StatelessWidget {
           SizedBox(height: rowGap),
           _buildRow(
             ['7', '8', '9'],
-            maxW,
-            surfaceColor,
+            maxKeyWidth,
+            effectiveColGap,
+            keySurface,
             borderColor,
             textColor,
             accentSoft,
@@ -85,8 +96,9 @@ class NumericKeypad extends StatelessWidget {
           ),
           SizedBox(height: rowGap),
           _buildBottomRow(
-            maxW,
-            surfaceColor,
+            maxKeyWidth,
+            effectiveColGap,
+            keySurface,
             borderColor,
             textColor,
             accentSoft,
@@ -100,48 +112,57 @@ class NumericKeypad extends StatelessWidget {
   Widget _buildRow(
     List<String> digits,
     double effectiveWidth,
-    Color surfaceColor,
+    double colGap,
+    Color keySurface,
     Color borderColor,
     Color textColor,
     Color accentSoft,
     Color accent,
   ) {
     return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-      children: digits.map((digit) {
-        return _KeypadButton(
-          label: digit,
-          width: effectiveWidth,
-          height: keyHeight,
-          radius: keyRadius,
-          fontSize: digitFontSize,
-          surfaceColor: surfaceColor,
-          borderColor: borderColor,
-          textColor: textColor,
-          splashColor: accentSoft,
-          onTap: () => onDigit(digit),
-        );
-      }).toList(),
+      mainAxisAlignment: MainAxisAlignment.center,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var i = 0; i < digits.length; i++) ...[
+          if (i > 0) SizedBox(width: colGap),
+          _KeypadButton(
+            label: digits[i],
+            width: effectiveWidth,
+            height: keyHeight,
+            radius: keyRadius,
+            fontSize: digitFontSize,
+            surfaceColor: keySurface,
+            borderColor: borderColor,
+            textColor: textColor,
+            activeFill: accentSoft,
+            activeAccent: accent,
+            onTap: () => onDigit(digits[i]),
+          ),
+        ],
+      ],
     );
   }
 
   Widget _buildBottomRow(
     double effectiveWidth,
-    Color surfaceColor,
+    double colGap,
+    Color keySurface,
     Color borderColor,
     Color textColor,
     Color accentSoft,
     Color accent,
   ) {
     return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+      mainAxisAlignment: MainAxisAlignment.center,
+      mainAxisSize: MainAxisSize.min,
       children: [
-        // Left Spacer / Custom Action Slot
+        // Left Spacer / Custom Action Slot (e.g. Touch ID)
         SizedBox(
           width: effectiveWidth,
           height: keyHeight,
           child: bottomLeftWidget ?? const SizedBox.shrink(),
         ),
+        SizedBox(width: colGap),
 
         // '0' Digit
         _KeypadButton(
@@ -150,19 +171,21 @@ class NumericKeypad extends StatelessWidget {
           height: keyHeight,
           radius: keyRadius,
           fontSize: digitFontSize,
-          surfaceColor: surfaceColor,
+          surfaceColor: keySurface,
           borderColor: borderColor,
           textColor: textColor,
-          splashColor: accentSoft,
+          activeFill: accentSoft,
+          activeAccent: accent,
           onTap: () => onDigit('0'),
         ),
+        SizedBox(width: colGap),
 
         // Tactile Backspace Button (Tap to delete • Long press to clear)
         SizedBox(
           width: effectiveWidth,
           height: keyHeight,
           child: AcedexBounceable(
-            scaleFactor: 0.90,
+            scaleFactor: 0.92,
             onTap: onDelete,
             child: Material(
               color: Colors.transparent,
@@ -170,15 +193,18 @@ class NumericKeypad extends StatelessWidget {
               child: InkWell(
                 borderRadius: BorderRadius.circular(keyRadius),
                 splashColor: accentSoft,
-                highlightColor: accentSoft.withValues(alpha: 0.55),
-                onTap: onDelete,
+                highlightColor: accentSoft.withValues(alpha: 0.65),
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  onDelete();
+                },
                 onLongPress: onClear,
                 child: Container(
                   alignment: Alignment.center,
                   child: HugeIcon(
                     icon: HugeIcons.strokeRoundedDelete02,
                     color: textColor.withValues(alpha: 0.85),
-                    size: 25,
+                    size: 24,
                   ),
                 ),
               ),
@@ -190,7 +216,7 @@ class NumericKeypad extends StatelessWidget {
   }
 }
 
-class _KeypadButton extends StatelessWidget {
+class _KeypadButton extends StatefulWidget {
   final String label;
   final double width;
   final double height;
@@ -199,7 +225,8 @@ class _KeypadButton extends StatelessWidget {
   final Color surfaceColor;
   final Color borderColor;
   final Color textColor;
-  final Color splashColor;
+  final Color activeFill;
+  final Color activeAccent;
   final VoidCallback onTap;
 
   const _KeypadButton({
@@ -211,53 +238,60 @@ class _KeypadButton extends StatelessWidget {
     required this.surfaceColor,
     required this.borderColor,
     required this.textColor,
-    required this.splashColor,
+    required this.activeFill,
+    required this.activeAccent,
     required this.onTap,
   });
 
   @override
+  State<_KeypadButton> createState() => _KeypadButtonState();
+}
+
+class _KeypadButtonState extends State<_KeypadButton> {
+  bool _isPressed = false;
+
+  void _setPressed(bool pressed) {
+    if (_isPressed != pressed) {
+      setState(() => _isPressed = pressed);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final bgColor = _isPressed ? widget.activeFill : widget.surfaceColor;
+    final border = _isPressed ? widget.activeAccent : widget.borderColor;
+    final fgColor = _isPressed ? widget.activeAccent : widget.textColor;
+
     return SizedBox(
-      width: width,
-      height: height,
+      width: widget.width,
+      height: widget.height,
       child: AcedexBounceable(
-        scaleFactor: 0.92,
-        onTap: onTap,
-        child: Container(
-          decoration: BoxDecoration(
-            color: surfaceColor,
-            borderRadius: BorderRadius.circular(radius),
-            border: Border.all(
-              color: borderColor,
-              width: 1,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.04),
-                blurRadius: 6,
-                offset: const Offset(0, 2),
+        scaleFactor: 0.93,
+        onTap: widget.onTap,
+        child: Listener(
+          onPointerDown: (_) => _setPressed(true),
+          onPointerUp: (_) => _setPressed(false),
+          onPointerCancel: (_) => _setPressed(false),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 90),
+            curve: Curves.easeOutCubic,
+            decoration: BoxDecoration(
+              color: bgColor,
+              borderRadius: BorderRadius.circular(widget.radius),
+              border: Border.all(
+                color: border,
+                width: _isPressed ? 1.5 : 1.2,
               ),
-            ],
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: Material(
-            color: Colors.transparent,
-            child: InkWell(
-              onTap: onTap,
-              splashFactory: InkRipple.splashFactory,
-              splashColor: splashColor.withValues(alpha: 0.75),
-              highlightColor: splashColor.withValues(alpha: 0.35),
-              child: Center(
-                child: Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: fontSize,
-                    fontWeight: FontWeight.w600,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                    color: textColor,
-                    letterSpacing: -0.5,
-                  ),
-                ),
+            ),
+            alignment: Alignment.center,
+            child: Text(
+              widget.label,
+              style: TextStyle(
+                fontSize: widget.fontSize,
+                fontWeight: FontWeight.w600,
+                fontFeatures: const [FontFeature.tabularFigures()],
+                color: fgColor,
+                letterSpacing: -0.4,
               ),
             ),
           ),
