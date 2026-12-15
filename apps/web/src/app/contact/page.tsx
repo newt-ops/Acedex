@@ -68,7 +68,7 @@ export default function ContactPage() {
                   Location
                 </h2>
                 <p className="text-[13.5px] text-[#5D665D] dark:text-[#93A89B] mt-0.5">
-                  Addis Ababa, Ethiopia
+                  Tepi, Ethiopia
                 </p>
               </div>
             </div>

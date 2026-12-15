@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { SiteNavbar } from '../../../components/layout/SiteNavbar';
 import { SiteFooter } from '../../../components/layout/SiteFooter';
+import { BrandLogo } from '../../../components/ui/BrandLogo';
 import { getBaseApiUrl } from '../../../lib/api';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
@@ -176,11 +177,7 @@ export default function VerifyCandidateDetailPage() {
               {/* Credential Header Band */}
               <div className="px-6 py-5 bg-[#E5F0E7]/65 dark:bg-[#123121]/70 border-b border-[#DFE5DF] dark:border-[#1F3428] flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5">
-                  <img
-                    src="/images/acedex-logo.png"
-                    alt="Acedex"
-                    className="w-7 h-7 rounded-[8px] object-contain"
-                  />
+                  <BrandLogo className="w-7 h-7 rounded-[8px]" />
                   <span className="font-display text-[15px] font-extrabold text-[#111C16] dark:text-[#F2F6F3]">
                     Acedex Digital Pass
                   </span>

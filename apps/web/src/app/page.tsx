@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { SiteNavbar } from '../components/layout/SiteNavbar';
 import { SiteFooter } from '../components/layout/SiteFooter';
+import { BrandLogo } from '../components/ui/BrandLogo';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
   QrCodeIcon,
@@ -149,11 +150,7 @@ export default function HomePage() {
               <div className="rounded-[24px] bg-white dark:bg-[#0F1A14] border border-[#DFE5DF] dark:border-[#1F3428] p-6 sm:p-7 space-y-5">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2.5">
-                    <img
-                      src="/images/acedex-logo.png"
-                      alt="Acedex"
-                      className="w-8 h-8 rounded-[9px] object-contain"
-                    />
+                    <BrandLogo className="w-8 h-8 rounded-[9px]" />
                     <span className="font-display font-bold text-[15px] text-[#111C16] dark:text-[#F2F6F3]">
                       Acedex Ecosystem
                     </span>

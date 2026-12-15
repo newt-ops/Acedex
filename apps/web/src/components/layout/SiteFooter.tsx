@@ -1,5 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
+import { BrandLogo } from '../ui/BrandLogo';
 
 export function SiteFooter() {
   return (
@@ -9,11 +10,7 @@ export function SiteFooter() {
           {/* Brand Summary */}
           <div className="sm:col-span-2 lg:col-span-1 space-y-3">
             <Link href="/" className="inline-flex items-center gap-2.5">
-              <img
-                src="/images/acedex-logo.png"
-                alt="Acedex"
-                className="w-7 h-7 rounded-[8px] object-contain"
-              />
+              <BrandLogo className="w-7 h-7 rounded-[8px]" />
               <span className="font-display text-[19px] font-extrabold tracking-[-0.03em] text-[#036D3D] dark:text-[#4ADE80]">
                 ACEDEX
               </span>

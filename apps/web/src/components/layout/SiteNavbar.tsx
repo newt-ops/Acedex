@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { BrandLogo } from '../ui/BrandLogo';
 import { ThemeToggle } from '../ui/ThemeToggle';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
@@ -31,11 +32,7 @@ export function SiteNavbar() {
           href="/"
           className="inline-flex items-center gap-2.5 shrink-0 hover:opacity-90 transition-opacity"
         >
-          <img
-            src="/images/acedex-logo.png"
-            alt="Acedex"
-            className="w-8 h-8 rounded-[9px] object-contain"
-          />
+          <BrandLogo className="w-8 h-8 rounded-[9px]" />
           <span className="font-display text-[21px] font-extrabold tracking-[-0.035em] text-[#036D3D] dark:text-[#4ADE80] leading-none">
             ACEDEX
           </span>

@@ -8,6 +8,7 @@ import 'package:acedex/features/onboarding/models/student_registration_draft.dar
 import 'package:acedex/features/onboarding/screens/onboarding_screen.dart';
 import 'package:acedex/features/onboarding/widgets/numeric_keypad.dart';
 import 'package:acedex/features/onboarding/widgets/steps/step_phone.dart';
+import 'package:acedex/features/onboarding/widgets/steps/step_review.dart';
 import 'package:acedex/features/onboarding/widgets/student_id_card.dart';
 
 class MockAuthService extends AuthService {
@@ -191,6 +192,56 @@ void main() {
     });
   });
 
+  group('StepReview Legal Acceptance & Links', () {
+    testWidgets('opens Terms of Service and Privacy Policy modal sheets on link tap',
+        (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(800, 1400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: StepReview(
+              draft: const StudentRegistrationDraft(
+                fullName: 'Sara Tesfaye',
+                phoneNumber: '+251911223344',
+                gender: 'female',
+                grade: 12,
+                stream: 'natural',
+              ),
+              isSubmitting: false,
+              onSubmit: () {},
+              onEditStep: (_) {},
+              onBack: () {},
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Privacy Policy'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('acedex.vercel.app/privacy'), findsOneWidget);
+
+      await tester.tap(find.bySemanticsLabel('Close'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('acedex.vercel.app/privacy'), findsNothing);
+
+      await tester.tap(find.text('Terms of Service'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('acedex.vercel.app/terms'), findsOneWidget);
+
+      await tester.tap(find.bySemanticsLabel('Close'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('acedex.vercel.app/terms'), findsNothing);
+    });
+  });
+
   group('Multi-Step Guided Onboarding Flow', () {
     testWidgets('Walks through multi-step onboarding and auto-advances PIN without button',
         (WidgetTester tester) async {
@@ -284,7 +335,17 @@ void main() {
       expect(find.byType(StudentIdCard), findsOneWidget);
       expect(find.text('Dawit Alemayehu'), findsOneWidget);
       expect(find.text('+251911223344'), findsOneWidget);
+      expect(find.byKey(const Key('signup_legal_checkbox')), findsOneWidget);
       expect(find.text('Create account'), findsOneWidget);
+
+      // Cannot submit before accepting Privacy Policy & Terms
+      await tester.tap(find.text('Create account'));
+      await tester.pumpAndSettle();
+      expect(mockAuth.registerCalled, isFalse);
+
+      // Accept Terms & Privacy checkbox
+      await tester.tap(find.byKey(const Key('signup_legal_checkbox')));
+      await tester.pumpAndSettle();
 
       // Tap Create account
       await tester.tap(find.text('Create account'));
