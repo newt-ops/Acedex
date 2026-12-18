@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
 import '../../../core/economy/economy.dart';
@@ -18,8 +19,8 @@ class SyllabusUnitAccordion extends StatefulWidget {
   final ValueChanged<String> onToggleTopicComplete;
   final ValueChanged<String> onOpenNotes;
   final ValueChanged<StudyUnit>? onOpenUnitQuickNotes;
-  final ValueChanged<StudyUnit>? onUnlockUnitAssessment;
-  final ValueChanged<StudyUnit>? onTakeUnitAssessment;
+  final FutureOr<void> Function(StudyUnit)? onUnlockUnitAssessment;
+  final FutureOr<void> Function(StudyUnit)? onTakeUnitAssessment;
   final VoidCallback onResetFilters;
   final bool showNotesButton;
   final bool isLoading;
@@ -90,18 +91,38 @@ class _SyllabusUnitAccordionState extends State<SyllabusUnitAccordion> {
     });
   }
 
-  void _handleUnitAssessmentTap(StudyUnit unit) {
+  Future<void> _handleUnitAssessmentTap(StudyUnit unit) async {
     if (_loadingNotesTopicId != null || _loadingUnitAssessmentId != null) {
       return;
     }
     setState(() => _loadingUnitAssessmentId = unit.id);
 
-    Future.delayed(const Duration(milliseconds: 400), () {
+    try {
+      await widget.onTakeUnitAssessment?.call(unit);
+    } finally {
       if (mounted) {
         setState(() => _loadingUnitAssessmentId = null);
-        widget.onTakeUnitAssessment?.call(unit);
       }
-    });
+    }
+  }
+
+  Future<void> _handleUnlockAssessmentTap(StudyUnit unit) async {
+    if (_loadingNotesTopicId != null || _loadingUnitAssessmentId != null) {
+      return;
+    }
+    setState(() => _loadingUnitAssessmentId = unit.id);
+
+    try {
+      if (widget.onUnlockUnitAssessment != null) {
+        await widget.onUnlockUnitAssessment!(unit);
+      } else {
+        await widget.onTakeUnitAssessment?.call(unit);
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _loadingUnitAssessmentId = null);
+      }
+    }
   }
 
   void _openQuickNotesForUnit(StudyUnit unit) {
@@ -113,7 +134,9 @@ class _SyllabusUnitAccordionState extends State<SyllabusUnitAccordion> {
         unit: unit,
         subject: widget.subject,
         onCompleteAndUnlockAssessment: () {
-          widget.onToggleUnitComplete?.call(unit.id);
+          if (!unit.isCompleted) {
+            widget.onToggleUnitComplete?.call(unit.id);
+          }
           widget.onTakeUnitAssessment?.call(unit);
         },
       );
@@ -324,12 +347,12 @@ class _SyllabusUnitAccordionState extends State<SyllabusUnitAccordion> {
                               height: 34,
                               decoration: BoxDecoration(
                                 color: isUnitComplete
-                                    ? successColor.withValues(alpha: 0.14)
+                                    ? primaryColor.withValues(alpha: 0.14)
                                     : raisedBg,
                                 borderRadius: BorderRadius.circular(10),
                                 border: Border.all(
                                   color: isUnitComplete
-                                      ? successColor.withValues(alpha: 0.35)
+                                      ? primaryColor.withValues(alpha: 0.35)
                                       : lineBorder,
                                 ),
                               ),
@@ -341,7 +364,7 @@ class _SyllabusUnitAccordionState extends State<SyllabusUnitAccordion> {
                                   fontWeight: FontWeight.w800,
                                   letterSpacing: -0.2,
                                   color: isUnitComplete
-                                      ? successColor
+                                      ? primaryColor
                                       : theme.colorScheme.onSurface,
                                 ),
                               ),
@@ -407,11 +430,11 @@ class _SyllabusUnitAccordionState extends State<SyllabusUnitAccordion> {
                                     decoration: BoxDecoration(
                                       shape: BoxShape.circle,
                                       color: isUnitComplete
-                                          ? successColor
+                                          ? primaryColor
                                           : Colors.transparent,
                                       border: Border.all(
                                         color: isUnitComplete
-                                            ? successColor
+                                            ? primaryColor
                                             : subtextColor.withValues(
                                                 alpha: 0.7,
                                               ),
@@ -521,11 +544,11 @@ class _SyllabusUnitAccordionState extends State<SyllabusUnitAccordion> {
                                               decoration: BoxDecoration(
                                                 shape: BoxShape.circle,
                                                 color: topic.completed
-                                                    ? successColor
+                                                    ? primaryColor
                                                     : Colors.transparent,
                                                 border: Border.all(
                                                   color: topic.completed
-                                                      ? successColor
+                                                      ? primaryColor
                                                       : subtextColor,
                                                   width: 1.5,
                                                 ),
@@ -723,11 +746,7 @@ class _SyllabusUnitAccordionState extends State<SyllabusUnitAccordion> {
             return AcedexBounceable(
               onTap: () {
                 if (!isAssessmentUnlocked) {
-                  if (widget.onUnlockUnitAssessment != null) {
-                    widget.onUnlockUnitAssessment!(unit);
-                  } else {
-                    _handleUnitAssessmentTap(unit);
-                  }
+                  _handleUnlockAssessmentTap(unit);
                 } else {
                   _handleUnitAssessmentTap(unit);
                 }

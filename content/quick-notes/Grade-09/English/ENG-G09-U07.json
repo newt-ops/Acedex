@@ -1,0 +1,42 @@
+{
+  "grade": 9,
+  "subject": "English",
+  "subjectCode": "ENG",
+  "unitNumber": 7,
+  "unitCode": "ENG-G09-U07",
+  "unitTitle": "Community Services",
+  "examWeight": "10% EUEE",
+  "summaryPoints": [
+    "Highlights the civic importance of voluntary community engagement, hospital assistance, and elderly care.",
+    "Identifies key social and environmental challenges facing Ethiopian communities.",
+    "Teaches Defining Relative Clauses to identify essential noun information.",
+    "Teaches Non-Defining Relative Clauses to add non-essential extra information using commas.",
+    "Practices phrasal verbs involving 'drop', 'call', and 'look'."
+  ],
+  "formulas": [
+    {
+      "label": "Defining Relative Clause",
+      "expr": "Noun + who / whom / whose / which / that + Rest of Clause (No Commas)"
+    },
+    {
+      "label": "Non-Defining Relative Clause",
+      "expr": "Noun, + who / whom / whose / which + Rest of Clause, + Main Verb (Commas Required; 'that' forbidden)"
+    }
+  ],
+  "examTip": "Never use the relative pronoun 'that' in non-defining relative clauses set off by commas. Use 'which' for things and 'who' for people.",
+  "keyDefinitions": [
+    {
+      "term": "Autonomy",
+      "definition": "The capacity of a rational individual or community to make an informed, un-coerced decision independently."
+    },
+    {
+      "term": "Dedication",
+      "definition": "The quality of being committed to a task, purpose, or cause."
+    }
+  ],
+  "eueeFocusTopics": [
+    "Defining vs. Non-Defining Relative Clauses",
+    "Relative pronoun selection (who, whom, whose, which, that)",
+    "Voluntary community service and civic engagement vocabulary"
+  ]
+}

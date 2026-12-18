@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { SubmissionSummary, SubmissionDetail } from '../../types/collector';
 import { api } from '../../lib/api';
+import { MathText } from '../ui/MathText';
 import { formatDate } from '../../lib/utils';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
@@ -211,9 +212,9 @@ export function ReviewDrawer({
               </div>
 
               {/* Prompt */}
-              <p className="text-[14.5px] font-bold text-foreground leading-snug">
-                {q.question}
-              </p>
+              <div className="text-[14.5px] font-bold text-foreground leading-snug">
+                <MathText text={q.question} />
+              </div>
 
               {/* Options Grid */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -238,7 +239,9 @@ export function ReviewDrawer({
                         >
                           {opt.id}
                         </span>
-                        <span className="truncate">{opt.text}</span>
+                        <span className="min-w-0 break-words">
+                          <MathText text={opt.text} />
+                        </span>
                       </div>
                       {isCorrect && (
                         <HugeiconsIcon icon={Tick02Icon} size={15} className="text-[#036D3D] dark:text-[#34D399] shrink-0" strokeWidth={2.4} />
@@ -251,7 +254,8 @@ export function ReviewDrawer({
               {/* Explanation Callout */}
               {q.explanation && (
                 <div className="rounded-[12px] bg-secondary border border-border px-3.5 py-2.5 text-[12px] leading-relaxed text-muted-foreground">
-                  <strong className="font-semibold text-foreground">Explanation:</strong> {q.explanation}
+                  <strong className="font-semibold text-foreground">Explanation:</strong>{' '}
+                  <MathText text={q.explanation} />
                 </div>
               )}
             </div>

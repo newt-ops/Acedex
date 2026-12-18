@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:hugeicons/hugeicons.dart';
+import '../../../core/math/acedex_math_formula.dart';
+import '../../../core/math/acedex_math_text.dart';
+import '../../../core/math/latex_normalizer.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/ui/animations/bounceable.dart';
 import '../../../core/ui/progress/acedex_dots_loader.dart';
@@ -178,23 +181,28 @@ class _SmartNotesReaderSheetState extends State<SmartNotesReaderSheet> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     // Breadcrumb pill
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 9, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: accentSoft,
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: Text(
-                        '${widget.subject.name} • Topic ${widget.topic.code}',
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 0.4,
-                          color: accent,
+                    Flexible(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 9, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: accentSoft,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          '${widget.subject.name} • Topic ${widget.topic.code}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.4,
+                            color: accent,
+                          ),
                         ),
                       ),
                     ),
+                    const SizedBox(width: 8),
 
                     // Controls: A-, A+, Bookmark, Close
                     Row(
@@ -447,24 +455,31 @@ class _SmartNotesReaderSheetState extends State<SmartNotesReaderSheet> {
                                 gap: 4.5,
                                 color: Colors.white,
                               )
-                            : Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: const [
-                                  Text(
-                                    'Unit Assessment',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w700,
-                                      color: Colors.white,
+                            : Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 10),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: const [
+                                    Flexible(
+                                      child: Text(
+                                        'Unit Assessment',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w700,
+                                          color: Colors.white,
+                                        ),
+                                      ),
                                     ),
-                                  ),
-                                  SizedBox(width: 5),
-                                  HugeIcon(
-                                    icon: HugeIcons.strokeRoundedArrowRight01,
-                                    color: Colors.white,
-                                    size: 14,
-                                  ),
-                                ],
+                                    SizedBox(width: 5),
+                                    HugeIcon(
+                                      icon: HugeIcons.strokeRoundedArrowRight01,
+                                      color: Colors.white,
+                                      size: 14,
+                                    ),
+                                  ],
+                                ),
                               ),
                       ),
                     ),
@@ -622,7 +637,7 @@ class _SmartNotesReaderSheetState extends State<SmartNotesReaderSheet> {
                   ),
                   const SizedBox(width: 10),
                   Expanded(
-                    child: Text(
+                    child: AcedexMathText(
                       tips[i],
                       style: TextStyle(
                         fontSize: _fontSize - 0.5,
@@ -670,7 +685,7 @@ class _SmartNotesReaderSheetState extends State<SmartNotesReaderSheet> {
                         ),
                       ),
                       Expanded(
-                        child: Text(
+                        child: AcedexMathText(
                           bullet,
                           style: TextStyle(
                             fontSize: _fontSize,
@@ -742,7 +757,10 @@ class _SmartNotesReaderSheetState extends State<SmartNotesReaderSheet> {
                 ),
               ),
               AcedexBounceable(
-                onTap: () => _copyFormula(f.expr, index),
+                onTap: () => _copyFormula(
+                  LatexNormalizer.toReadableFallback(f.expr),
+                  index,
+                ),
                 child: Container(
                   height: 24,
                   padding: const EdgeInsets.symmetric(horizontal: 9),
@@ -775,24 +793,21 @@ class _SmartNotesReaderSheetState extends State<SmartNotesReaderSheet> {
           const SizedBox(height: 8),
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             decoration: BoxDecoration(
               color: raisedBg,
               borderRadius: BorderRadius.circular(10),
               border: Border.all(color: lineColor),
             ),
-            child: Text(
-              f.expr,
-              style: TextStyle(
-                fontFamily: 'monospace',
-                fontSize: 13.5,
-                fontWeight: FontWeight.w700,
-                color: accent,
-              ),
+            child: AcedexMathFormula(
+              expr: f.expr,
+              fontSize: 14.5,
+              fontWeight: FontWeight.w700,
+              color: accent,
             ),
           ),
           const SizedBox(height: 6),
-          Text(
+          AcedexMathText(
             f.vars,
             style: TextStyle(
               fontSize: 10.5,
@@ -851,7 +866,7 @@ class _SmartNotesReaderSheetState extends State<SmartNotesReaderSheet> {
             ],
           ),
           const SizedBox(height: 8),
-          Text(
+          AcedexMathText(
             check.q,
             style: TextStyle(
               fontSize: 12.5,
@@ -890,7 +905,7 @@ class _SmartNotesReaderSheetState extends State<SmartNotesReaderSheet> {
                         : AppColors.lightErrorSoft),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: Text(
+              child: AcedexMathText(
                 _conceptCheckSelectedIdx == check.correctIdx
                     ? check.feedback
                     : 'Not quite — ${check.feedback}',
@@ -977,7 +992,7 @@ class _SmartNotesReaderSheetState extends State<SmartNotesReaderSheet> {
             ),
             const SizedBox(width: 8),
             Expanded(
-              child: Text(
+              child: AcedexMathText(
                 optionText,
                 style: TextStyle(
                   fontSize: 12,

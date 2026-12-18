@@ -4,16 +4,11 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/ui/animations/bounceable.dart';
 import '../models/study_models.dart';
 
-/// Spacious Apple Bento Subject Switcher Rail, Instant Search, and Cupertino Segmented Filter Bar
+/// Spacious Apple Bento Subject Switcher Rail and Cupertino Segmented Filter Bar
 class SubjectPillRailAndSearch extends StatefulWidget {
   final List<SubjectCurriculum> subjects;
   final String activeSubjectId;
   final ValueChanged<String> onSelectSubject;
-
-  final TextEditingController searchController;
-  final String searchQuery;
-  final ValueChanged<String> onSearchChanged;
-  final VoidCallback onClearSearch;
 
   final String activeFilter; // 'all' | 'progress' | 'bookmarked'
   final ValueChanged<String> onFilterChanged;
@@ -24,10 +19,6 @@ class SubjectPillRailAndSearch extends StatefulWidget {
     required this.subjects,
     required this.activeSubjectId,
     required this.onSelectSubject,
-    required this.searchController,
-    required this.searchQuery,
-    required this.onSearchChanged,
-    required this.onClearSearch,
     required this.activeFilter,
     required this.onFilterChanged,
     required this.bookmarkedCount,
@@ -38,28 +29,6 @@ class SubjectPillRailAndSearch extends StatefulWidget {
 }
 
 class _SubjectPillRailAndSearchState extends State<SubjectPillRailAndSearch> {
-  late final FocusNode _searchFocusNode;
-
-  @override
-  void initState() {
-    super.initState();
-    _searchFocusNode = FocusNode();
-    _searchFocusNode.addListener(_handleFocusChanged);
-  }
-
-  void _handleFocusChanged() {
-    if (mounted) {
-      setState(() {});
-    }
-  }
-
-  @override
-  void dispose() {
-    _searchFocusNode.removeListener(_handleFocusChanged);
-    _searchFocusNode.dispose();
-    super.dispose();
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -69,8 +38,6 @@ class _SubjectPillRailAndSearchState extends State<SubjectPillRailAndSearch> {
     final raisedBg = isDark ? AppColors.darkRaised : Colors.white;
     final lineBorder = isDark ? AppColors.darkLine : AppColors.lightLine;
     final subtextColor = isDark ? AppColors.darkSubtext : AppColors.lightSubtext;
-
-    final isSearchFocused = _searchFocusNode.hasFocus;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -208,86 +175,7 @@ class _SubjectPillRailAndSearchState extends State<SubjectPillRailAndSearch> {
         const SizedBox(height: 10),
 
         // =====================================================================
-        // 2. INSTANT APPLE SEARCH BAR
-        // =====================================================================
-        AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          height: 38,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          decoration: BoxDecoration(
-            color: isSearchFocused ? raisedBg : surfaceColor,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: isSearchFocused ? primaryColor : lineBorder,
-              width: isSearchFocused ? 1.4 : 1.0,
-            ),
-          ),
-          child: Row(
-            children: [
-              HugeIcon(
-                icon: HugeIcons.strokeRoundedSearch01,
-                color: isSearchFocused ? primaryColor : subtextColor,
-                size: 16,
-              ),
-              const SizedBox(width: 9),
-              Expanded(
-                child: TextField(
-                  focusNode: _searchFocusNode,
-                  controller: widget.searchController,
-                  cursorColor: primaryColor,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                    color: theme.colorScheme.onSurface,
-                  ),
-                  decoration: InputDecoration(
-                    isDense: true,
-                    filled: false,
-                    fillColor: Colors.transparent,
-                    border: InputBorder.none,
-                    enabledBorder: InputBorder.none,
-                    focusedBorder: InputBorder.none,
-                    disabledBorder: InputBorder.none,
-                    errorBorder: InputBorder.none,
-                    focusedErrorBorder: InputBorder.none,
-                    contentPadding: EdgeInsets.zero,
-                    hintText: 'Search units, topics, formulas...',
-                    hintStyle: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w500,
-                      color: subtextColor,
-                    ),
-                  ),
-                  onChanged: widget.onSearchChanged,
-                ),
-              ),
-              if (widget.searchQuery.isNotEmpty)
-                GestureDetector(
-                  onTap: widget.onClearSearch,
-                  behavior: HitTestBehavior.opaque,
-                  child: Container(
-                    width: 20,
-                    height: 20,
-                    decoration: BoxDecoration(
-                      color: lineBorder,
-                      shape: BoxShape.circle,
-                    ),
-                    alignment: Alignment.center,
-                    child: HugeIcon(
-                      icon: HugeIcons.strokeRoundedCancel01,
-                      color: theme.colorScheme.onSurface,
-                      size: 11,
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
-
-        const SizedBox(height: 10),
-
-        // =====================================================================
-        // 3. GLIDING CUPERTINO 3-OPTION SEGMENTED FILTER BAR
+        // 2. GLIDING CUPERTINO 3-OPTION SEGMENTED FILTER BAR
         // =====================================================================
         Container(
           height: 34,

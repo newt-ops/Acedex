@@ -187,8 +187,16 @@ void main() {
     expect(find.text('Progress'), findsOneWidget);
     expect(find.text('G12 • Natural Science'), findsNothing);
 
-    // 2. Zero baseline values (no hardcoded mock metrics)
-    expect(find.text('Est. 0 / 600 • Baseline'), findsOneWidget);
+    // 2. Zero baseline values (no hardcoded mock metrics or old pillar cards)
+    expect(find.text('Units Covered'), findsOneWidget);
+    expect(find.text('0 / 148 units'), findsOneWidget);
+    expect(find.text('Natural Science'), findsOneWidget);
+    expect(find.text('Syllabus Coverage'), findsNothing);
+    expect(find.text('Mock Accuracy'), findsNothing);
+    expect(find.text('Consistency'), findsNothing);
+    expect(find.text('EUEE Goal'), findsOneWidget);
+    expect(find.text('0 / 600'), findsOneWidget);
+    expect(find.text('Not set'), findsOneWidget);
     expect(find.text('0.0 hrs'), findsOneWidget);
     expect(find.text('0.0%'), findsOneWidget);
     expect(find.text('0 Qs'), findsOneWidget);
@@ -206,8 +214,8 @@ void main() {
     await pumpScreen(tester, repo: repo);
 
     // 7 Days live values
-    expect(find.text('Est. 422 / 600 • Top 12%'), findsOneWidget);
-    expect(find.text('+3.5%'), findsOneWidget);
+    expect(find.text('14 / 200 units'), findsOneWidget);
+    expect(find.text('422 / 600'), findsOneWidget);
     expect(find.text('5.5 hrs'), findsOneWidget);
     expect(find.text('82.0%'), findsOneWidget);
     expect(find.text('45 Qs'), findsOneWidget);
@@ -219,40 +227,39 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('24.0 hrs'), findsOneWidget);
-    expect(find.text('Est. 438 / 600 • Top 12%'), findsOneWidget);
-    expect(find.text('+5.0%'), findsOneWidget);
+    expect(find.text('30 Days · 21 active days'), findsOneWidget);
 
-    // Tap All Term
-    await tester.tap(find.text('All Term'));
+    // Tap All Time
+    await tester.tap(find.text('All Time'));
     await tester.pumpAndSettle();
 
     expect(find.text('52.0 hrs'), findsOneWidget);
-    expect(find.text('Est. 410 / 600 • Top 12%'), findsOneWidget);
-    expect(find.text('+8.2%'), findsOneWidget);
+    expect(find.text('All Time · 32 active days'), findsOneWidget);
   });
 
-  testWidgets('tapping pillars displays real user counts & goal explanations', (tester) async {
-    final repo = _FakeProgressAnalyticsRepository(_buildSampleLiveAnalytics());
-    await pumpScreen(tester, repo: repo);
-
-    expect(
-      find.textContaining('14 of 200 stream units completed'),
-      findsOneWidget,
+  testWidgets('Units Covered uses Social Science stream unit totals cleanly', (tester) async {
+    const socialUser = UserProfile(
+      id: 'usr_social_1',
+      acedexId: 'ACX-2026-99001',
+      displayName: 'Hanna Tesfaye',
+      phone: '+251911223344',
+      grade: 12,
+      stream: 'social',
+      role: 'student',
+      status: 'active',
     );
-
-    await tester.tap(find.text('Mock Accuracy'));
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: const Scaffold(
+          body: ProgressScreen(user: socialUser),
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
-    expect(
-      find.textContaining('3 completed assessments in this window'),
-      findsOneWidget,
-    );
 
-    await tester.tap(find.text('Consistency'));
-    await tester.pumpAndSettle();
-    expect(
-      find.textContaining('Active 4 of 7 days tracking toward your 90m daily study goal'),
-      findsOneWidget,
-    );
+    expect(find.text('Social Science'), findsOneWidget);
+    expect(find.text('0 / 140 units'), findsOneWidget);
   });
 
   testWidgets('chart metric toggle displays dynamic daily goal label', (tester) async {
@@ -267,12 +274,11 @@ void main() {
     expect(find.text('Target: 80%'), findsOneWidget);
   });
 
-  testWidgets('What-If score simulator includes all 6 subjects including English and SAT', (tester) async {
+  testWidgets('EUEE Goal & What-If score simulator includes all 6 subjects including English and SAT', (tester) async {
     final repo = _FakeProgressAnalyticsRepository(_buildSampleLiveAnalytics());
     await pumpScreen(tester, repo: repo);
 
-    await tester.tap(find.text('Simulate EUEE Score'));
-    await tester.pump(const Duration(milliseconds: 700));
+    await tester.tap(find.text('Set Aim'));
     await tester.pumpAndSettle();
 
     expect(find.text('Score Simulator'), findsOneWidget);
@@ -289,10 +295,12 @@ void main() {
     expect(find.text('SAT'), findsOneWidget);
     expect(find.text('422'), findsOneWidget);
 
-    await tester.tap(find.text('Apply Target'));
+    await tester.tap(find.text('Save Aim'));
     await tester.pumpAndSettle();
 
     expect(find.text('Score Simulator'), findsNothing);
-    expect(find.text('Est. 422 / 600 • Top 12%'), findsOneWidget);
+    expect(find.text('Simulate'), findsOneWidget);
+    expect(find.text('422 / 600'), findsWidgets);
+    expect(find.text('Goal reached'), findsOneWidget);
   });
 }

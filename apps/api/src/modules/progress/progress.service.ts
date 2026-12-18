@@ -1286,6 +1286,19 @@ export class ProgressService {
         acc: act.questions > 0 ? Math.round((act.correct / act.questions) * 100) : 0,
       });
     }
+    const ds7dCompletedUnits = (() => {
+      let c = 0;
+      for (const u of completedUnitsList) {
+        const ts = u.studyCompletedAt || u.lastAttemptAt;
+        if (!ts) continue;
+        const k = this.getEatDateKey(new Date(ts));
+        if (k >= sevenStart && k <= todayKey) c++;
+      }
+      return c;
+    })();
+    const coverage7d =
+      totalStreamUnits > 0 ? Math.round((ds7dCompletedUnits / totalStreamUnits) * 100) : 0;
+
     const stats7d = computeRangeStats(sevenStart, todayKey);
     const prevStats7d = computeRangeStats(prevSevenStart, prevSevenEnd);
     const consistency7d = Math.min(100, Math.round((stats7d.activeDays / 7) * 100));
@@ -1299,10 +1312,10 @@ export class ProgressService {
       percentile: getPercentileLabel(projectedScore),
       delta: computeDeltaLabel(stats7d.accExact, prevStats7d.accExact),
       subcopy: getSubcopy(projectedScore, stats7d.accExact),
-      coveragePct,
+      coveragePct: coverage7d,
       accuracyPct: stats7d.accRounded,
       consistencyPct: consistency7d,
-      completedUnits: completedStreamUnits,
+      completedUnits: ds7dCompletedUnits,
       totalUnits: totalStreamUnits,
       assessmentsCount: countAttemptsInRange(sevenStart, todayKey),
       dailyGoalMinutes,
@@ -1340,6 +1353,19 @@ export class ProgressService {
       });
       bucketCursor = shiftKey(bEnd, 1);
     });
+    const ds30dCompletedUnits = (() => {
+      let c = 0;
+      for (const u of completedUnitsList) {
+        const ts = u.studyCompletedAt || u.lastAttemptAt;
+        if (!ts) continue;
+        const k = this.getEatDateKey(new Date(ts));
+        if (k >= thirtyStart && k <= todayKey) c++;
+      }
+      return c;
+    })();
+    const coverage30d =
+      totalStreamUnits > 0 ? Math.round((ds30dCompletedUnits / totalStreamUnits) * 100) : 0;
+
     const stats30d = computeRangeStats(thirtyStart, todayKey);
     const prevStats30d = computeRangeStats(prevThirtyStart, prevThirtyEnd);
     const consistency30d = Math.min(100, Math.round((stats30d.activeDays / 30) * 100));
@@ -1353,10 +1379,10 @@ export class ProgressService {
       percentile: getPercentileLabel(projectedScore),
       delta: computeDeltaLabel(stats30d.accExact, prevStats30d.accExact),
       subcopy: getSubcopy(projectedScore, stats30d.accExact),
-      coveragePct,
+      coveragePct: coverage30d,
       accuracyPct: stats30d.accRounded,
       consistencyPct: consistency30d,
-      completedUnits: completedStreamUnits,
+      completedUnits: ds30dCompletedUnits,
       totalUnits: totalStreamUnits,
       assessmentsCount: countAttemptsInRange(thirtyStart, todayKey),
       dailyGoalMinutes,

@@ -48,8 +48,6 @@ class _StudyScreenState extends State<StudyScreen> {
   String _activeSubjectId = 'physics';
   int _selectedGrade = 12;
   late String _studentStream;
-  final TextEditingController _searchController = TextEditingController();
-  String _searchQuery = '';
   String _selectedFilter = 'all'; // 'all', 'progress', 'bookmarked'
   bool _isLoading = false;
   String? _loadingUnitsSubjectId;
@@ -80,7 +78,6 @@ class _StudyScreenState extends State<StudyScreen> {
     AuthStorage.instance.completedUnitsNotifier.removeListener(
       _onExternalUnitCompletionsChanged,
     );
-    _searchController.dispose();
     super.dispose();
   }
 
@@ -205,7 +202,9 @@ class _StudyScreenState extends State<StudyScreen> {
       unit: unit,
       subject: _activeSubject,
       onCompleteAndUnlockAssessment: () {
-        _toggleUnitCompletion(unit.id);
+        if (!unit.isCompleted) {
+          _toggleUnitCompletion(unit.id);
+        }
         _handleTakeUnitAssessment(unit);
       },
     );
@@ -562,23 +561,25 @@ class _StudyScreenState extends State<StudyScreen> {
       return;
     }
 
-    final unlocked = await AcedexUnlockChoiceSheet.show(
-      context,
-      title: 'Unlock ${unit.code} Assessment',
-      subtitle:
-          'Pay 15 Ace Coins (AC) once to permanently unlock ${unit.code} Assessment (or watch 1 rewarded ad). Earn +5 AC when completed!',
-      itemKey: 'unit_assessment',
-      coinCost: 15,
-      targetUnitId: unitCode,
-      adRewardType: AcedexRewardType.bonusCoins,
-    );
-    if (!mounted || !unlocked) return;
-
-    EconomyService.instance.markAssessmentUnlocked(unitCode);
-    AcedexToast.show(
-      context,
-      message: '${unit.code} Assessment unlocked! Tap Take Assessment to begin.',
-      type: AcedexToastType.success,
+    unawaited(
+      AcedexUnlockChoiceSheet.show(
+        context,
+        title: 'Unlock ${unit.code} Assessment',
+        subtitle:
+            'Pay 15 Ace Coins (AC) once to permanently unlock ${unit.code} Assessment (or watch 1 rewarded ad). Earn +5 AC when completed!',
+        itemKey: 'unit_assessment',
+        coinCost: 15,
+        targetUnitId: unitCode,
+        adRewardType: AcedexRewardType.bonusCoins,
+      ).then((unlocked) {
+        if (!mounted || !unlocked) return;
+        EconomyService.instance.markAssessmentUnlocked(unitCode);
+        AcedexToast.show(
+          context,
+          message: '${unit.code} Assessment unlocked! Tap Take Assessment to begin.',
+          type: AcedexToastType.success,
+        );
+      }),
     );
   }
 
@@ -843,41 +844,21 @@ class _StudyScreenState extends State<StudyScreen> {
   }
 
   Widget _buildEditorialHeader(ThemeData theme, bool isDark, Color primaryColor) {
-    final subtextColor = isDark ? AppColors.darkSubtext : AppColors.lightSubtext;
-    final isNatural = _studentStream == 'natural';
-    final streamLabel = isNatural ? 'Natural Science Track' : 'Social Science Track';
-
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        // Left: Title + Subtle Track Subtitle
+        // Left: Clean Screen Title
         Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Study',
-                style: TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.7,
-                  height: 1.1,
-                  color: theme.colorScheme.onSurface,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                streamLabel,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: subtextColor,
-                ),
-              ),
-            ],
+          child: Text(
+            'Study',
+            style: TextStyle(
+              fontSize: 28,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.7,
+              height: 1.1,
+              color: theme.colorScheme.onSurface,
+            ),
           ),
         ),
 
@@ -1122,12 +1103,12 @@ class _StudyScreenState extends State<StudyScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // 0. Editorial Header (Title + Track Subtitle + Grade Selector)
+          // 0. Editorial Header (Title + Grade Selector)
           _buildEditorialHeader(theme, isDark, primaryColor),
 
           const SizedBox(height: 12),
 
-          // 1. Subject Switcher & Search / Filter Bar
+          // 1. Subject Switcher & Filter Bar
           SubjectPillRailAndSearch(
             subjects: subjectsList,
             activeSubjectId: _activeSubjectId,
@@ -1140,15 +1121,6 @@ class _StudyScreenState extends State<StudyScreen> {
                   setState(() => _loadingUnitsSubjectId = null);
                 }
               }
-            },
-            searchController: _searchController,
-            searchQuery: _searchQuery,
-            onSearchChanged: (query) {
-              setState(() => _searchQuery = query);
-            },
-            onClearSearch: () {
-              _searchController.clear();
-              setState(() => _searchQuery = '');
             },
             activeFilter: _selectedFilter,
             onFilterChanged: (filter) {
@@ -1165,13 +1137,13 @@ class _StudyScreenState extends State<StudyScreen> {
             grade: _selectedGrade,
             lastTopicLabel: lastTopicLabel,
             ctaLabel: 'Explore',
-            onResumeNote: () {
+            onResumeNote: () async {
               if (subj.units.isNotEmpty) {
                 final targetUnit = subj.units.firstWhere(
                   (u) => u.id == subj.lastTopicId || u.code == subj.lastTopicId,
                   orElse: () => subj.units.first,
                 );
-                _handleTakeUnitAssessment(targetUnit);
+                await _handleTakeUnitAssessment(targetUnit);
               }
             },
           ),
@@ -1182,7 +1154,7 @@ class _StudyScreenState extends State<StudyScreen> {
           SyllabusUnitAccordion(
             subject: subj,
             isLoading: _loadingUnitsSubjectId == subj.id || (_isLoading && subj.units.isEmpty),
-            searchQuery: _searchQuery,
+            searchQuery: '',
             activeFilter: _selectedFilter,
             showNotesButton: FeatureFlags.enableSmartNotes,
             onToggleUnitExpand: _toggleUnitExpand,
@@ -1198,9 +1170,7 @@ class _StudyScreenState extends State<StudyScreen> {
             onUnlockUnitAssessment: _handleUnlockUnitAssessment,
             onTakeUnitAssessment: _handleTakeUnitAssessment,
             onResetFilters: () {
-              _searchController.clear();
               setState(() {
-                _searchQuery = '';
                 _selectedFilter = 'all';
               });
             },

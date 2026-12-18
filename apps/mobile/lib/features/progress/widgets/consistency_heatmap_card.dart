@@ -64,7 +64,7 @@ class _ConsistencyHeatmapCardState extends State<ConsistencyHeatmapCard> {
           return AppColors.emerald;
         case 0:
         default:
-          return AppColors.lightSurface;
+          return AppColors.lightMutedSurface;
       }
     }
   }
@@ -192,6 +192,7 @@ class _ConsistencyHeatmapCardState extends State<ConsistencyHeatmapCard> {
 
           // 4x7 Heatmap Grid
           GridView.builder(
+            padding: EdgeInsets.zero,
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
@@ -216,8 +217,12 @@ class _ConsistencyHeatmapCardState extends State<ConsistencyHeatmapCard> {
                     color: cellColor,
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(
-                      color: isSelected ? theme.colorScheme.onSurface : Colors.transparent,
-                      width: isSelected ? 1.8 : 0,
+                      color: isSelected
+                          ? theme.colorScheme.onSurface
+                          : (day.level == 0
+                              ? lineColor
+                              : lineColor.withValues(alpha: 0.4)),
+                      width: isSelected ? 1.8 : 1.0,
                     ),
                   ),
                 ),
@@ -251,6 +256,9 @@ class _ConsistencyHeatmapCardState extends State<ConsistencyHeatmapCard> {
                       decoration: BoxDecoration(
                         color: _getHeatColor(lvl, isDark),
                         borderRadius: BorderRadius.circular(2.5),
+                        border: lvl == 0
+                            ? Border.all(color: lineColor, width: 0.8)
+                            : null,
                       ),
                     ),
                   ],

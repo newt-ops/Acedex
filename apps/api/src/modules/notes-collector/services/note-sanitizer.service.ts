@@ -1,5 +1,9 @@
 import { CollectorNoteItem, CollectorNoteItemSchema, NoteSanitizeResult } from '@acedex/contracts';
 import { logger } from '../../../common/utils/logger';
+import {
+  escapeInvalidBackslashesInJsonStrings,
+  recoverLatexControlChars,
+} from '../../../common/utils/latex-json-repair';
 
 export class NoteSanitizerService {
   /**
@@ -70,25 +74,36 @@ export class NoteSanitizerService {
     // 4. Fix trailing commas before } or ]
     cleaned = cleaned.replace(/,\s*([\]}])/g, '$1');
 
-    // 5. Parse JSON
+    // 5. Parse JSON (retrying with unescaped LaTeX backslashes and raw newlines repaired)
     let parsed: any;
     try {
       parsed = JSON.parse(cleaned);
     } catch (parseErr: any) {
       logger.warn({ parseErr: parseErr.message }, 'Initial JSON parse failed in NoteSanitizer, attempting recovery');
 
-      // Attempt repair of unescaped control characters
+      const escapeFix = escapeInvalidBackslashesInJsonStrings(cleaned);
+      const candidate = escapeFix.changed ? escapeFix.repaired : cleaned;
       try {
-        const sanitizedNewlines = cleaned.replace(/(?<!\\)\n/g, '\\n');
-        parsed = JSON.parse(sanitizedNewlines);
-        autoFixedIssues.push('Escaped raw newlines inside JSON strings');
+        parsed = JSON.parse(candidate);
+        if (escapeFix.changed) {
+          autoFixedIssues.push('Escaped unescaped LaTeX backslashes inside JSON strings');
+        }
       } catch {
-        return {
-          success: false,
-          errors: [
-            `JSON Syntax Error: ${parseErr.message}. Ensure valid JSON syntax or check for unescaped quotes.`,
-          ],
-        };
+        try {
+          const sanitizedNewlines = candidate.replace(/(?<!\\)\n/g, '\\n');
+          parsed = JSON.parse(sanitizedNewlines);
+          if (escapeFix.changed) {
+            autoFixedIssues.push('Escaped unescaped LaTeX backslashes inside JSON strings');
+          }
+          autoFixedIssues.push('Escaped raw newlines inside JSON strings');
+        } catch {
+          return {
+            success: false,
+            errors: [
+              `JSON Syntax Error: ${parseErr.message}. Ensure valid JSON syntax or check for unescaped quotes.`,
+            ],
+          };
+        }
       }
     }
 
@@ -272,6 +287,40 @@ export class NoteSanitizerService {
       note.examTip = 'Review all core definitions and practice previous EUEE examination questions for this unit.';
       issues.push('Added default exam tip');
     }
+
+    const recoverNoteStr = (val: string): string => {
+      const res = recoverLatexControlChars(val);
+      if (res.changed && !issues.includes('Recovered LaTeX control-character escapes (\\frac, \\theta, \\rho, \\beta)')) {
+        issues.push('Recovered LaTeX control-character escapes (\\frac, \\theta, \\rho, \\beta)');
+      }
+      return res.text;
+    };
+
+    note.summaryPoints = note.summaryPoints.map((p: any) =>
+      typeof p === 'string' ? recoverNoteStr(p) : p
+    );
+    note.formulas = note.formulas.map((f: any) =>
+      f && typeof f === 'object'
+        ? {
+            ...f,
+            label: typeof f.label === 'string' ? recoverNoteStr(f.label) : f.label,
+            expr: typeof f.expr === 'string' ? recoverNoteStr(f.expr) : f.expr,
+          }
+        : f
+    );
+    note.keyDefinitions = note.keyDefinitions.map((d: any) =>
+      d && typeof d === 'object'
+        ? {
+            ...d,
+            term: typeof d.term === 'string' ? recoverNoteStr(d.term) : d.term,
+            definition:
+              typeof d.definition === 'string'
+                ? recoverNoteStr(d.definition)
+                : d.definition,
+          }
+        : d
+    );
+    note.examTip = recoverNoteStr(note.examTip);
 
     const validation = CollectorNoteItemSchema.safeParse(note);
     if (!validation.success) {

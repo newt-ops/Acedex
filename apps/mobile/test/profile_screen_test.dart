@@ -68,7 +68,7 @@ void main() {
     expect(find.text('Grade 12'), findsNothing);
     expect(find.text('Male'), findsNothing);
 
-    // 3. Focused Exam Pass (no Flip/barcode confusion)
+    // 3. Focused Exam Pass (no Flip/barcode confusion, no Subjects card)
     expect(find.text('Exam Pass'), findsOneWidget);
     expect(find.text('ACX-26-1194'), findsOneWidget);
     expect(find.text('ET-AA-26-084912'), findsOneWidget);
@@ -78,10 +78,8 @@ void main() {
     expect(find.text('Export Credential'), findsOneWidget);
     expect(find.text('Flip'), findsNothing);
     expect(find.text('EXAM REGISTRATION'), findsNothing);
-
-    // 4. Subjects Disclosure with concise preview
-    expect(find.text('Subjects (6)'), findsOneWidget);
-    expect(find.text('Physics, Mathematics +4'), findsOneWidget);
+    expect(find.text('Subjects (6)'), findsNothing);
+    expect(find.text('Physics, Mathematics +4'), findsNothing);
 
     // 5. Storage & Security + Appearance + Sign Out
     expect(find.text('Storage & Security'), findsOneWidget);
@@ -154,22 +152,6 @@ void main() {
     await tester.pump(const Duration(milliseconds: 2300));
   });
 
-  testWidgets('subjects disclosure expands to show exam schedule', (tester) async {
-    await pumpProfileScreen(tester);
-
-    expect(find.text('PHYS-12 • Hamle 14 • 08:30'), findsNothing);
-
-    await tester.tap(find.text('Subjects (6)'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('PHYS-12 • Hamle 14 • 08:30'), findsOneWidget);
-    expect(find.text('MATH-12 • Hamle 15 • 08:30'), findsOneWidget);
-    expect(find.text('CHEM-12 • Hamle 16 • 08:30'), findsOneWidget);
-    expect(find.text('BIOL-12 • Hamle 17 • 08:30'), findsOneWidget);
-    expect(find.text('ENGL-12 • Hamle 18 • 08:30'), findsOneWidget);
-    expect(find.text('SAPT-12 • Hamle 18 • 14:00'), findsOneWidget);
-  });
-
   testWidgets('unified Edit button opens details sheet and saves formatted updates', (tester) async {
     await pumpProfileScreen(tester);
 
@@ -189,7 +171,6 @@ void main() {
 
     expect(find.text('Dawit Kebede'), findsOneWidget);
     expect(find.text('Male · Grade 12 · Social Science'), findsOneWidget);
-    expect(find.text('History, Social Mathematics +4'), findsOneWidget);
     expect(find.text('Registration details updated'), findsOneWidget);
     await tester.pump(const Duration(milliseconds: 2300));
   });
@@ -288,7 +269,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 2300));
   });
 
-  testWidgets('about & credits row opens sheet with all team contributors', (tester) async {
+  testWidgets('about & credits row opens sheet with interactive fan deck', (tester) async {
     await pumpProfileScreen(tester);
 
     await tester.tap(find.text('About & Credits'));
@@ -299,6 +280,12 @@ void main() {
     expect(find.text('Dagim S.'), findsOneWidget);
     expect(find.text('Nebiyu E.'), findsOneWidget);
     expect(find.text('Abel A.'), findsOneWidget);
+    expect(find.byKey(const Key('verified_founder_badge')), findsOneWidget);
+
+    await tester.tap(find.bySemanticsLabel('Next contributor'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('Previous contributor'));
+    await tester.pumpAndSettle();
 
     await tester.tap(find.bySemanticsLabel('Close'));
     await tester.pumpAndSettle();

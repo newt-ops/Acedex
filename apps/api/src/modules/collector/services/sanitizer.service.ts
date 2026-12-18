@@ -1,4 +1,8 @@
 import { RawQuestionItem, RawQuestionItemSchema, QuestionBankFileSchema } from '@acedex/contracts';
+import {
+  escapeInvalidBackslashesInJsonStrings,
+  recoverLatexControlChars,
+} from '../../../common/utils/latex-json-repair';
 
 export interface SanitizationResult {
   success: boolean;
@@ -92,21 +96,40 @@ export class JsonSanitizerService {
       autoFixedIssues.push('Removed trailing commas before closing braces/brackets');
     }
 
-    // 5. Parse JSON
+    // 5. Parse JSON (retrying with LaTeX backslash escape repair on syntax failure)
     let parsed: any;
     try {
       parsed = JSON.parse(cleaned);
     } catch (parseError: any) {
-      return {
-        success: false,
-        errors: [`JSON syntax error: ${parseError.message}. Please check for missing brackets or quotes.`],
-        warnings: [],
-        autoFixedIssues,
-        fixesApplied: autoFixedIssues,
-        questions: [],
-        parsedQuestions: [],
-        questionCount: 0,
-      };
+      const escapeFix = escapeInvalidBackslashesInJsonStrings(cleaned);
+      if (escapeFix.changed) {
+        try {
+          parsed = JSON.parse(escapeFix.repaired);
+          autoFixedIssues.push('Escaped unescaped LaTeX backslashes inside JSON strings');
+        } catch (retryErr: any) {
+          return {
+            success: false,
+            errors: [`JSON syntax error: ${retryErr.message}. Please check for missing brackets or quotes.`],
+            warnings: [],
+            autoFixedIssues,
+            fixesApplied: autoFixedIssues,
+            questions: [],
+            parsedQuestions: [],
+            questionCount: 0,
+          };
+        }
+      } else {
+        return {
+          success: false,
+          errors: [`JSON syntax error: ${parseError.message}. Please check for missing brackets or quotes.`],
+          warnings: [],
+          autoFixedIssues,
+          fixesApplied: autoFixedIssues,
+          questions: [],
+          parsedQuestions: [],
+          questionCount: 0,
+        };
+      }
     }
 
     // 6. Extract questions array and optional unit metadata
@@ -246,15 +269,28 @@ export class JsonSanitizerService {
         validationErrors.push(`${qPrefix}: explanation is missing or empty`);
       }
 
+      const recover = (text: string): string => {
+        const res = recoverLatexControlChars(text);
+        if (res.changed && !autoFixedIssues.includes('Recovered LaTeX control-character escapes (\\frac, \\theta, \\rho, \\beta)')) {
+          autoFixedIssues.push('Recovered LaTeX control-character escapes (\\frac, \\theta, \\rho, \\beta)');
+        }
+        return res.text;
+      };
+
       const item: RawQuestionItem = {
         id: qId,
         type: 'multiple_choice',
         difficulty: difficulty as 'easy' | 'medium' | 'challenging',
-        question: questionText,
-        options: options as any,
+        question: recover(questionText),
+        options: options.map((opt) => ({
+          id: opt.id,
+          text: recover(opt.text),
+        })) as any,
         correctOptionId: correctId as 'A' | 'B' | 'C' | 'D',
-        explanation: explanation || 'No explanation provided.',
-        sourceReference: q.sourceReference || q.source || undefined,
+        explanation: recover(explanation || 'No explanation provided.'),
+        sourceReference: q.sourceReference || q.source
+          ? recover(String(q.sourceReference || q.source))
+          : undefined,
       };
 
       normalizedQuestions.push(item);

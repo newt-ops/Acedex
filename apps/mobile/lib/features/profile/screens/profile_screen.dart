@@ -12,17 +12,15 @@ import '../widgets/candidate_avatar_picker_sheet.dart';
 import '../widgets/candidate_pass_card.dart';
 import '../widgets/credential_export_sheet.dart';
 import '../widgets/edit_registration_sheet.dart';
-import '../widgets/registered_subjects_card.dart';
 import '../widgets/share_qr_sheet.dart';
 import '../widgets/storage_security_card.dart';
 
 /// Minimalist Candidate Profile Screen (Tab 4: Profile)
 ///
 /// Clear reading hierarchy:
-/// 1. Account Identity (avatar, verified name, formatted phone, plain track summary, single Edit action)
+/// 1. Account Identity (avatar with accent ring, verified name, formatted phone, plain track summary, single Edit action)
 /// 2. Focused Exam Pass (identifiers, venue summary, Share QR, single green primary Export action)
-/// 3. Expandable Registered Subjects schedule
-/// 4. Storage & Security + Appearance + Sign Out
+/// 3. Storage & Security + Appearance + Sign Out
 class ProfileScreen extends StatefulWidget {
   final UserProfile? user;
   final VoidCallback onSignOut;
@@ -235,16 +233,45 @@ class _ProfileScreenState extends State<ProfileScreen>
                       child: Stack(
                         clipBehavior: Clip.none,
                         children: [
-                          ValueListenableBuilder<StudentAvatar>(
-                            valueListenable: AuthStorage.instance.avatarNotifier,
-                            builder: (context, avatar, _) {
-                              return StudentAvatarWidget(
-                                avatar: avatar,
-                                size: 64,
-                                initials: _record.name,
-                                border: Border.all(color: lineColor),
-                              );
-                            },
+                          Container(
+                            width: 68,
+                            height: 68,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              gradient: LinearGradient(
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                                colors: isDark
+                                    ? const [
+                                        AppColors.darkPrimary,
+                                        AppColors.darkAccentText,
+                                      ]
+                                    : const [
+                                        AppColors.emerald,
+                                        AppColors.accentDark,
+                                      ],
+                              ),
+                            ),
+                            padding: const EdgeInsets.all(2.5),
+                            child: Container(
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: isDark ? AppColors.darkBackground : Colors.white,
+                                  width: 2.0,
+                                ),
+                              ),
+                              child: ValueListenableBuilder<StudentAvatar>(
+                                valueListenable: AuthStorage.instance.avatarNotifier,
+                                builder: (context, avatar, _) {
+                                  return StudentAvatarWidget(
+                                    avatar: avatar,
+                                    size: 59,
+                                    initials: _record.name,
+                                  );
+                                },
+                              ),
+                            ),
                           ),
                           Positioned(
                             right: -2,
@@ -339,17 +366,10 @@ class _ProfileScreenState extends State<ProfileScreen>
                 onShowToast: _showToast,
               ),
 
-              const SizedBox(height: 12),
+              const SizedBox(height: 16),
 
               // ==============================================================
-              // 4. REGISTERED SUBJECTS DISCLOSURE
-              // ==============================================================
-              RegisteredSubjectsCard(stream: _record.stream),
-
-              const SizedBox(height: 18),
-
-              // ==============================================================
-              // 5. STORAGE & SECURITY
+              // 4. STORAGE & SECURITY
               // ==============================================================
               StorageSecurityCard(onShowToast: _showToast),
 

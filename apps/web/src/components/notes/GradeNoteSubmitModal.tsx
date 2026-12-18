@@ -63,7 +63,7 @@ Generate an exhaustive, high-yield Quick Revision Note for ALL units of Grade ${
 Units in Grade ${grade} curriculum:
 ${unitListStr}
 
-Strict Requirement: Return ONLY a valid JSON array containing one revision note object for each unit above.
+Strict Requirement: Return ONLY a valid JSON array containing one revision note object for each unit above. Wrap math inside summaryPoints/examTip in $...$, and write formulas[].expr in clean LaTeX with JSON-escaped backslashes (e.g. \\\\frac{v_0^2}{g}).
 Exact JSON Schema:
 [
   {

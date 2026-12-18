@@ -3,6 +3,8 @@
 import React, { useState } from 'react';
 import { QuickNoteData } from '../../types/notes-collector';
 import { HugeiconsIcon } from '@hugeicons/react';
+import { MathText, MathFormula } from '../ui/MathText';
+import { toReadableMathText } from '../../lib/math-engine';
 import {
   SparklesIcon,
   BookOpen01Icon,
@@ -68,7 +70,7 @@ export function NotePreviewContent({ note }: NotePreviewContentProps) {
                 {idx + 1}
               </span>
               <p className="text-xs sm:text-sm text-acedex-text/90 leading-relaxed">
-                {point}
+                <MathText text={point} />
               </p>
             </div>
           ))}
@@ -94,12 +96,12 @@ export function NotePreviewContent({ note }: NotePreviewContentProps) {
                     <span className="text-xs font-semibold text-acedex-muted block">
                       {f.label}
                     </span>
-                    <code className="text-xs sm:text-sm font-mono text-acedex-primary bg-acedex-accent-soft/30 px-2.5 py-1.5 rounded-lg border border-acedex-primary/20 block break-words">
-                      {f.expr}
-                    </code>
+                    <div className="text-sm sm:text-base font-medium text-acedex-primary bg-acedex-accent-soft/30 px-3 py-2 rounded-lg border border-acedex-primary/20">
+                      <MathFormula expr={f.expr} />
+                    </div>
                   </div>
                   <button
-                    onClick={() => handleCopyFormula(f.expr, idx)}
+                    onClick={() => handleCopyFormula(toReadableMathText(f.expr), idx)}
                     className={`inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold shrink-0 transition-all duration-200 active:scale-95 ${
                       isCopied
                         ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
@@ -133,7 +135,7 @@ export function NotePreviewContent({ note }: NotePreviewContentProps) {
                 EUEE High-Yield Exam Tip
               </span>
               <p className="text-xs sm:text-sm text-amber-200/90 leading-relaxed font-medium">
-                {note.examTip}
+                <MathText text={note.examTip} />
               </p>
             </div>
           </div>
@@ -157,7 +159,7 @@ export function NotePreviewContent({ note }: NotePreviewContentProps) {
                   {def.term}
                 </div>
                 <p className="text-xs text-acedex-muted leading-relaxed">
-                  {def.definition}
+                  <MathText text={def.definition} />
                 </p>
               </div>
             ))}

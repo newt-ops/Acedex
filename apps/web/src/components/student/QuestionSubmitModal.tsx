@@ -76,7 +76,8 @@ Using the uploaded Grade ${unit.grade} ${subjectName} textbook source, generate 
 Output Requirements:
 1. Return ONLY a valid JSON array of 15 question objects.
 2. Mix difficulty levels (5 easy, 7 medium, 3 hard) aligned with Ethiopian national exam standards.
-3. Each object must follow this exact schema:
+3. Wrap mathematical, physics, or chemical equations inside inline LaTeX ($...$) and escape backslashes properly in JSON (e.g. \\\\frac{a}{b}, \\\\sqrt{x}, \\\\theta).
+4. Each object must follow this exact schema:
 [
   {
     "id": "${unit.unitCode}-Q01",

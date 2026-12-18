@@ -2,7 +2,7 @@
 enum ProgressTimeframe {
   sevenDays('7d', '7 Days'),
   thirtyDays('30d', '30 Days'),
-  allTerm('term', 'All Term');
+  allTerm('term', 'All Time');
 
   final String key;
   final String label;
@@ -340,15 +340,21 @@ class ProgressAnalyticsData {
     ];
   }
 
+  static int defaultTotalUnitsForStream(String stream) {
+    return stream.toLowerCase() == 'social' ? 140 : 148;
+  }
+
   /// Generates a real-calendar zero/local-progress baseline before network sync completes.
   factory ProgressAnalyticsData.emptyBaseline({
     String stream = 'natural',
     int dailyGoalMinutes = 60,
     int completedUnitsCount = 0,
-    int totalUnitsFallback = 237,
+    int? totalUnitsFallback,
     int todayCompletedMinutes = 0,
     DateTime? anchorDate,
   }) {
+    final resolvedTotalUnits =
+        totalUnitsFallback ?? defaultTotalUnitsForStream(stream);
     final now = anchorDate ?? DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     const months = [
@@ -465,8 +471,8 @@ class ProgressAnalyticsData {
       );
     }
 
-    final coveragePct = totalUnitsFallback > 0
-        ? ((completedUnitsCount / totalUnitsFallback) * 100).round().clamp(0, 100)
+    final coveragePct = resolvedTotalUnits > 0
+        ? ((completedUnitsCount / resolvedTotalUnits) * 100).round().clamp(0, 100)
         : 0;
     final activeDays = clampedTodayMins > 0 ? 1 : 0;
     final consistency7d = ((activeDays / 7) * 100).round().clamp(0, 100);
@@ -497,7 +503,7 @@ class ProgressAnalyticsData {
         accuracyPct: 0,
         consistencyPct: consistencyPct,
         completedUnits: completedUnitsCount,
-        totalUnits: totalUnitsFallback,
+        totalUnits: resolvedTotalUnits,
         assessmentsCount: 0,
         dailyGoalMinutes: goalMins,
         activeDays: activeDays,

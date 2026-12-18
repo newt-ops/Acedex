@@ -1,0 +1,42 @@
+{
+  "grade": 9,
+  "subject": "English",
+  "subjectCode": "ENG",
+  "unitNumber": 5,
+  "unitCode": "ENG-G09-U05",
+  "unitTitle": "Horticulture",
+  "examWeight": "10% EUEE",
+  "summaryPoints": [
+    "Defines horticulture and explores vegetable gardening, fruit production, and floriculture export competitiveness.",
+    "Presents health and dietary benefits associated with gardening and local urban agriculture.",
+    "Covers Second Conditional structures for hypothetical or unreal present/future situations.",
+    "Covers Third Conditional structures for unfulfilled past regrets and impossible past outcomes.",
+    "Teaches prefix word formation (ex-, mis-, pre-, re-, sub-)."
+  ],
+  "formulas": [
+    {
+      "label": "Second Conditional Rule",
+      "expr": "If + Simple Past (S + V2 / were), Subject + would / could / might + Base Verb"
+    },
+    {
+      "label": "Third Conditional Rule",
+      "expr": "If + Past Perfect (S + had + V3), Subject + would / could / might + have + V3"
+    }
+  ],
+  "examTip": "In formal Second Conditional clauses, use 'were' instead of 'was' for all subjects (e.g., 'If I were a farmer...', 'If he were present...').",
+  "keyDefinitions": [
+    {
+      "term": "Horticulture",
+      "definition": "The art or practice of garden cultivation and management of fruits, vegetables, and ornamental plants."
+    },
+    {
+      "term": "Floriculture",
+      "definition": "The discipline of horticulture concerned with the cultivation of flowering and ornamental plants for gardens and floristry."
+    }
+  ],
+  "eueeFocusTopics": [
+    "Second Conditional unreal present syntax",
+    "Third Conditional unfulfilled past syntax",
+    "Agricultural diversification and floriculture vocabulary"
+  ]
+}

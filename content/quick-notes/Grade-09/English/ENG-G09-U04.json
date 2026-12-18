@@ -1,0 +1,42 @@
+{
+  "grade": 9,
+  "subject": "English",
+  "subjectCode": "ENG",
+  "unitNumber": 4,
+  "unitCode": "ENG-G09-U04",
+  "unitTitle": "National Parks",
+  "examWeight": "10% EUEE",
+  "summaryPoints": [
+    "Examines Ethiopia's major national parks (Gambella, Awash, Bale, Omo, Simien) and wildlife conservation efforts.",
+    "Highlights endemic Ethiopian wildlife species such as the Walia Ibex, Ethiopian Wolf, Gelada Baboon, and Mountain Nyala.",
+    "Covers the Zero Conditional for universal facts and scientific truths.",
+    "Covers the First Conditional for real, possible future conditions and outcomes.",
+    "Explores word formation using prefixes (ante-, anti-, en-, dis-, un-)."
+  ],
+  "formulas": [
+    {
+      "label": "Zero Conditional Rule",
+      "expr": "If + Simple Present (S + V1), Simple Present (S + V1)"
+    },
+    {
+      "label": "First Conditional Rule",
+      "expr": "If + Simple Present (S + V1), Subject + will / can / may + Base Verb"
+    }
+  ],
+  "examTip": "Use the Zero Conditional for universal scientific facts that always happen, but use the First Conditional for specific real future possibilities.",
+  "keyDefinitions": [
+    {
+      "term": "Endemic",
+      "definition": "Plant or animal species native and restricted to a specific geographic region."
+    },
+    {
+      "term": "Wilderness",
+      "definition": "An uncultivated, uninhabited, and natural region left in its wild state."
+    }
+  ],
+  "eueeFocusTopics": [
+    "Zero vs. First Conditional structure and clause inversion",
+    "Endemic wildlife and conservation terminology",
+    "Prefixes modifying root word meanings"
+  ]
+}

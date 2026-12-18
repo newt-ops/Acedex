@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
 import '../../theme/app_colors.dart';
@@ -76,14 +77,14 @@ class AcedexBottomNavBar extends StatefulWidget {
 
 class AcedexBottomNavBarState extends State<AcedexBottomNavBar>
     with TickerProviderStateMixin {
-  static const double barWidth = 348.0;
+  static const double barWidth = 364.0;
   static const double barHeight = 68.0;
-  static const double cornerRadius = 22.0;
+  static const double cornerRadius = 18.0;
   static const double circleDiameter = 50.0;
   static const double influenceRadius = 46.0;
 
-  // 5 slot centers inside 348px bar (24px horizontal padding, 60px slot width)
-  static const List<double> slotCenters = [54.0, 114.0, 174.0, 234.0, 294.0];
+  // 5 slot centers inside 364px bar (32px horizontal padding, 60px slot width)
+  static const List<double> slotCenters = [62.0, 122.0, 182.0, 242.0, 302.0];
 
   late AnimationController _positionController;
   late Animation<double> _positionAnimation;
@@ -311,19 +312,14 @@ class AcedexBottomNavBarState extends State<AcedexBottomNavBar>
     final onAccentColor = isDark
         ? AppColors.onAccentDark
         : AppColors.onAccentLight;
-    final barSurfaceColor = isDark
-        ? AppColors.darkRaised
-        : AppColors.lightRaised;
+    final barSurfaceColor = AppColors.cardBackground(context);
+    final borderColor = AppColors.border(context);
     final inactiveIconColor = isDark
         ? AppColors.darkMutedIcon
         : const Color(0xFFA8BAC0);
 
-    final shadowColor1 = isDark
-        ? const Color(0xA6000000)
-        : const Color(0x1412272D);
-    final shadowColor2 = isDark
-        ? const Color(0x66000000)
-        : const Color(0x0A12272D);
+    final shadowColor1 = Colors.black.withValues(alpha: isDark ? 0.38 : 0.08);
+    final shadowColor2 = Colors.black.withValues(alpha: isDark ? 0.24 : 0.04);
 
     final fabShadows = [
       BoxShadow(
@@ -357,6 +353,7 @@ class AcedexBottomNavBarState extends State<AcedexBottomNavBar>
                   painter: _ConcavePillPainter(
                     cx: _currentX,
                     surfaceColor: barSurfaceColor,
+                    borderColor: borderColor,
                     shadowColor1: shadowColor1,
                     shadowColor2: shadowColor2,
                   ),
@@ -446,7 +443,7 @@ class AcedexBottomNavBarState extends State<AcedexBottomNavBar>
                   onHorizontalDragEnd: _handleHorizontalDragEnd,
                   child: Row(
                     children: [
-                      const SizedBox(width: 24.0), // Horizontal padding
+                      const SizedBox(width: 32.0), // Horizontal padding
                       for (int i = 0; i < _items.length && i < 5; i++) ...[
                         _buildSlotButton(
                           context: context,
@@ -458,7 +455,7 @@ class AcedexBottomNavBarState extends State<AcedexBottomNavBar>
                           inactiveColor: inactiveIconColor,
                         ),
                       ],
-                      const SizedBox(width: 24.0),
+                      const SizedBox(width: 32.0),
                     ],
                   ),
                 ),
@@ -566,61 +563,99 @@ class AcedexBottomNavBarState extends State<AcedexBottomNavBar>
   }
 }
 
-/// Custom painter generating the SVG traveling cubic-bezier concave notch
+/// Custom painter generating the G1-tangent-continuous circular concave notch
 class _ConcavePillPainter extends CustomPainter {
   final double cx;
   final Color surfaceColor;
+  final Color borderColor;
   final Color shadowColor1;
   final Color shadowColor2;
 
   _ConcavePillPainter({
     required this.cx,
     required this.surfaceColor,
+    required this.borderColor,
     required this.shadowColor1,
     required this.shadowColor2,
   });
 
   @override
   void paint(Canvas canvas, Size size) {
-    final W = size.width;
-    final H = size.height;
-    const R = 22.0;
-    const halfSpan = 43.0;
-    const depth = 27.0;
+    final w = size.width;
+    final h = size.height;
+    const r = 18.0;
+    const circleRadius = 25.0; // Matches 50px elevated circle
+    const cradleGap = 5.0;
+    const cradleR = circleRadius + cradleGap; // 30.0
+    const circleCenterY = -4.0; // Circle center rests 4px above bar top
+    const preferredFillet = 8.0;
 
-    // Clamp shoulders cleanly inside top corner tangents [R, W - R]
-    final xL = (cx - halfSpan).clamp(R, W - R);
-    final xR = (cx + halfSpan).clamp(R, W - R);
-    final leftSpan = cx - xL;
-    final rightSpan = xR - cx;
+    final dy = preferredFillet - circleCenterY; // 12.0
+    final idealShoulder = math.sqrt(
+      math.pow(cradleR + preferredFillet, 2) - math.pow(dy, 2),
+    );
 
-    // Symmetrical cubic-bezier control points forming a concentric cradle
-    final lCp1X = xL + leftSpan * 0.40;
-    final lCp2X = cx - leftSpan * 0.58;
-    final rCp1X = cx + rightSpan * 0.58;
-    final rCp2X = xR - rightSpan * 0.40;
+    // Clamp shoulder cleanly inside top corner tangents [r, w - r]
+    final maxLeftAvailable = math.max(cradleR + 1.0, cx - r);
+    final maxRightAvailable = math.max(cradleR + 1.0, (w - r) - cx);
+    final shoulderHalf = math.min(
+      idealShoulder,
+      math.min(maxLeftAvailable, maxRightAvailable),
+    );
+
+    // Solve exact tangent fillet radius so cradle meets top edge without kinks
+    final filletR = math.max(
+      1.0,
+      (shoulderHalf * shoulderHalf +
+              circleCenterY * circleCenterY -
+              cradleR * cradleR) /
+          (2.0 * (cradleR + circleCenterY)),
+    );
+
+    final effectiveDy = filletR - circleCenterY;
+    final ratio = cradleR / (cradleR + filletR);
+    final txOffset = shoulderHalf * ratio;
+    final tyOffset = circleCenterY + effectiveDy * ratio;
+
+    final xL = math.max(r, cx - shoulderHalf);
+    final xR = math.min(w - r, cx + shoulderHalf);
+    final leftTangent = Offset(cx - txOffset, tyOffset);
+    final rightTangent = Offset(cx + txOffset, tyOffset);
 
     final path = Path()
-      ..moveTo(R, 0)
+      ..moveTo(r, 0)
       ..lineTo(xL, 0)
-      ..cubicTo(lCp1X, 0, lCp2X, depth, cx, depth)
-      ..cubicTo(rCp1X, depth, rCp2X, 0, xR, 0)
-      ..lineTo(W - R, 0)
-      ..arcToPoint(Offset(W, R), radius: const Radius.circular(R))
-      ..lineTo(W, H - R)
-      ..arcToPoint(Offset(W - R, H), radius: const Radius.circular(R))
-      ..lineTo(R, H)
-      ..arcToPoint(Offset(0, H - R), radius: const Radius.circular(R))
-      ..lineTo(0, R)
-      ..arcToPoint(Offset(R, 0), radius: const Radius.circular(R))
+      ..arcToPoint(
+        leftTangent,
+        radius: Radius.circular(filletR),
+        clockwise: true,
+      )
+      ..arcToPoint(
+        rightTangent,
+        radius: Radius.circular(cradleR),
+        clockwise: false,
+      )
+      ..arcToPoint(
+        Offset(xR, 0),
+        radius: Radius.circular(filletR),
+        clockwise: true,
+      )
+      ..lineTo(w - r, 0)
+      ..arcToPoint(Offset(w, r), radius: const Radius.circular(r))
+      ..lineTo(w, h - r)
+      ..arcToPoint(Offset(w - r, h), radius: const Radius.circular(r))
+      ..lineTo(r, h)
+      ..arcToPoint(Offset(0, h - r), radius: const Radius.circular(r))
+      ..lineTo(0, r)
+      ..arcToPoint(Offset(r, 0), radius: const Radius.circular(r))
       ..close();
 
-    // Drop Shadow 1 (Deep soft ambient blur)
+    // Drop Shadow 1 (Neutral ambient elevation)
     final shadowPaint1 = Paint()
       ..color = shadowColor1
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 13.0);
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 12.0);
     canvas.save();
-    canvas.translate(0, 12);
+    canvas.translate(0, 8);
     canvas.drawPath(path, shadowPaint1);
     canvas.restore();
 
@@ -638,12 +673,21 @@ class _ConcavePillPainter extends CustomPainter {
       ..color = surfaceColor
       ..style = PaintingStyle.fill;
     canvas.drawPath(path, fillPaint);
+
+    // Crisp 1px Hairline Border along contour
+    final borderPaint = Paint()
+      ..color = borderColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.0
+      ..strokeJoin = StrokeJoin.round;
+    canvas.drawPath(path, borderPaint);
   }
 
   @override
   bool shouldRepaint(covariant _ConcavePillPainter oldDelegate) {
     return oldDelegate.cx != cx ||
         oldDelegate.surfaceColor != surfaceColor ||
+        oldDelegate.borderColor != borderColor ||
         oldDelegate.shadowColor1 != shadowColor1 ||
         oldDelegate.shadowColor2 != shadowColor2;
   }

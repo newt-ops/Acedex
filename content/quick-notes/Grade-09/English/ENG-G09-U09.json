@@ -1,0 +1,46 @@
+{
+  "grade": 9,
+  "subject": "English",
+  "subjectCode": "ENG",
+  "unitNumber": 9,
+  "unitCode": "ENG-G09-U09",
+  "unitTitle": "Fairness and Equity",
+  "examWeight": "10% EUEE",
+  "summaryPoints": [
+    "Differentiates between Equality (giving everyone identical resources) and Equity (giving individuals resources based on specific needs).",
+    "Explores judicial systems, human rights, court proceedings (jury, verdict, perpetrator, trial), and democratic governance.",
+    "Contrasts the Simple Past Tense (finished past time) with the Present Perfect Tense (unfinished or indefinite time).",
+    "Examines methods for preventing social, economic, and cultural discrimination.",
+    "Outlines descriptive essay formatting using present perfect structures."
+  ],
+  "formulas": [
+    {
+      "label": "Simple Past (Finished Time)",
+      "expr": "Subject + V2 (Past Form) + Finished Time Expression (e.g., yesterday, in 2020, last year)"
+    },
+    {
+      "label": "Present Perfect (Indefinite / Unfinished Time)",
+      "expr": "Subject + have/has + V3 + Indefinite Time Expression (e.g., already, yet, ever, since, for)"
+    }
+  ],
+  "examTip": "Never use the Present Perfect tense with specific finished past time adverbs! Use Simple Past when a specific time marker like 'yesterday' or 'in 2015' is present.",
+  "keyDefinitions": [
+    {
+      "term": "Equity",
+      "definition": "Giving people what they specifically need to enjoy full, healthy lives by addressing specific barriers."
+    },
+    {
+      "term": "Equality",
+      "definition": "Giving everyone the exact same resources regardless of starting position or individual needs."
+    },
+    {
+      "term": "Verdict",
+      "definition": "The formal decision or finding made by a jury or judge in a court of law."
+    }
+  ],
+  "eueeFocusTopics": [
+    "Conceptual difference between Equality and Equity",
+    "Simple Past vs. Present Perfect time marker usage",
+    "Legal, court, and human rights terminology"
+  ]
+}

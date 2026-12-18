@@ -10,6 +10,7 @@ import 'package:acedex/features/study/widgets/curriculum_hero_card.dart';
 import 'package:acedex/features/study/widgets/subject_pill_rail_and_search.dart';
 import 'package:acedex/features/study/widgets/syllabus_unit_accordion.dart';
 import 'package:acedex/features/study/widgets/topic_drill_engine_sheet.dart';
+import 'package:acedex/features/study/widgets/unit_quick_notes_sheet.dart';
 
 void main() {
   const testUser = UserProfile(
@@ -204,19 +205,76 @@ void main() {
       expect(find.text('Mathematical Applications in Business'), findsOneWidget);
     });
 
-    testWidgets('search query filters syllabus units dynamically', (tester) async {
+    testWidgets('omits search bar & track subtitle while filter tabs remain interactive', (tester) async {
       configureViewport(tester);
       await tester.pumpWidget(createStudyHarness());
       await tester.pump();
 
-      // Enter search query "Fluid"
-      final searchField = find.byType(TextField);
-      expect(searchField, findsOneWidget);
-      await tester.enterText(searchField, 'Fluid');
+      expect(find.text('Study'), findsOneWidget);
+      expect(find.text('Natural Science Track'), findsNothing);
+      expect(find.text('Social Science Track'), findsNothing);
+      expect(find.byType(TextField), findsNothing);
+
+      await tester.tap(find.text('In Progress'));
+      await tester.pumpAndSettle();
+      expect(find.text('Application of Physics in Other Fields'), findsOneWidget);
+    });
+
+    testWidgets('UnitQuickNotesSheet formats math expressions, header metadata, and CTA cleanly',
+        (tester) async {
+      configureViewport(tester);
+
+      expect(
+        UnitQuickNotesSheet.formatMathExpression('sin(theta_c) = n_2 / n_1 (cladding)'),
+        'sin θ꜀ = n₂ / n₁',
+      );
+      expect(
+        UnitQuickNotesSheet.formatMathExpression('R = c * t / 2'),
+        'R = ct / 2',
+      );
+      expect(
+        UnitQuickNotesSheet.formatMathExpression("f' = f_0 * (v +- v_r) / (v -+ v_s)"),
+        'f′ = f₀ (v ± vᵣ) / (v ∓ vₛ)',
+      );
+
+      const completedPhysicsUnit = StudyUnit(
+        id: 'phy_u1',
+        code: 'U1',
+        unitCode: 'PHY-G12-U01',
+        title: 'Application of Physics in Other Fields',
+        examWeight: '14% EUEE',
+        expanded: false,
+        topics: [],
+        isCompleted: true,
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: UnitQuickNotesSheet(
+              unit: completedPhysicsUnit,
+              subject: mockTestCurriculum['physics']!,
+              onCompleteAndUnlockAssessment: () {},
+            ),
+          ),
+        ),
+      );
       await tester.pumpAndSettle();
 
-      // Should find Fluid Mechanics
-      expect(find.text('Fluid Mechanics'), findsOneWidget);
+      expect(find.text('Physics · Unit 1'), findsOneWidget);
+      expect(find.text('· Weight: 14%'), findsOneWidget);
+      expect(find.text('Completed'), findsOneWidget);
+      expect(find.text('Summary'), findsOneWidget);
+      expect(find.text('Formulas'), findsOneWidget);
+      expect(find.text('Exam Tip'), findsOneWidget);
+      expect(find.text('Start Assessment'), findsOneWidget);
+
+      expect(find.textContaining('PHY-G12-U01'), findsNothing);
+      expect(find.text('CONCISE SYLLABUS SUMMARY'), findsNothing);
+      expect(find.text('KEY FORMULAS & EQUATIONS'), findsNothing);
+      expect(find.text('EUEE EXAM INSIGHT'), findsNothing);
+      expect(find.text('Unit Completed • Launch Assessment'), findsNothing);
+      expect(find.text('Copy'), findsNothing);
     });
 
     testWidgets('marking unit complete unlocks 15-question assessment card', (tester) async {
@@ -333,12 +391,13 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Physics • 15-Q Assessment'), findsOneWidget);
-      expect(find.text('1 of 2'), findsOneWidget);
+      expect(find.text('Question 1 of 2'), findsOneWidget);
       expect(find.text('0/2 Correct'), findsOneWidget);
-      expect(find.text('Select an Answer'), findsOneWidget);
+      expect(find.text('Check Answer'), findsOneWidget);
+      expect(find.text('PHY-U1-Q1'), findsNothing);
 
-      // Select correct option A for Q1 -> button becomes "Check Answer"
-      await tester.tap(find.text('A. Total Internal Reflection'));
+      // Select correct option A for Q1
+      await tester.tap(find.text('Total Internal Reflection'));
       await tester.pumpAndSettle();
       expect(find.text('Check Answer'), findsOneWidget);
 
@@ -351,9 +410,9 @@ void main() {
       // Advance to Q2, pick wrong option A, check -> complete
       await tester.tap(find.text('Next Question'));
       await tester.pumpAndSettle();
-      expect(find.text('2 of 2'), findsOneWidget);
+      expect(find.text('Question 2 of 2'), findsOneWidget);
 
-      await tester.tap(find.text('A. P-waves'));
+      await tester.tap(find.text('P-waves'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Check Answer'));
       await tester.pumpAndSettle();

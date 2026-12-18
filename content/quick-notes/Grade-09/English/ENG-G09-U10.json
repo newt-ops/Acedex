@@ -1,0 +1,42 @@
+{
+  "grade": 9,
+  "subject": "English",
+  "subjectCode": "ENG",
+  "unitNumber": 10,
+  "unitCode": "ENG-G09-U10",
+  "unitTitle": "The Internet",
+  "examWeight": "10% EUEE",
+  "summaryPoints": [
+    "Evaluates the academic, economic, and social advantages vs. disadvantages of computer technology and the Internet.",
+    "Examines digital communication tools, social media impacts, online safety, and cyber security.",
+    "Provides a comprehensive review of all major tenses (Simple Past, Past Continuous, Present Perfect, Present Perfect Continuous).",
+    "Teaches phrasal verbs combined with 'do' and 'dress'.",
+    "Guides the structure and argument development for opinion and expository essays."
+  ],
+  "formulas": [
+    {
+      "label": "Past Perfect Continuous Syntax",
+      "expr": "Subject + had + been + V-ing + Time Phrase"
+    },
+    {
+      "label": "Past Sequence Alignment",
+      "expr": "By the time + Subject + Simple Past (V2), Subject + Past Perfect / Past Perfect Continuous"
+    }
+  ],
+  "examTip": "Ensure tense consistency throughout complex sentences containing time clauses like 'by the time' or 'before'.",
+  "keyDefinitions": [
+    {
+      "term": "Pervasive",
+      "definition": "Spreading widely throughout an area or a group of people, especially an unwelcome influence."
+    },
+    {
+      "term": "Dexterity",
+      "definition": "Skill in performing tasks, especially with the hands, or mental quickness."
+    }
+  ],
+  "eueeFocusTopics": [
+    "Tense sequence and alignment in complex sentences",
+    "Internet and computer technology vocabulary",
+    "Opinion and argumentative essay structures"
+  ]
+}

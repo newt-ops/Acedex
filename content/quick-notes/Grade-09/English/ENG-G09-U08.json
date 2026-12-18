@@ -1,0 +1,42 @@
+{
+  "grade": 9,
+  "subject": "English",
+  "subjectCode": "ENG",
+  "unitNumber": 8,
+  "unitCode": "ENG-G09-U08",
+  "unitTitle": "Communicable Diseases",
+  "examWeight": "10% EUEE",
+  "summaryPoints": [
+    "Distinguishes between infectious communicable diseases (HIV/AIDS, Malaria, Diarrhea, COVID-19) and non-communicable illnesses.",
+    "Examines direct vs. indirect disease transmission modes and the role of epidemiologists.",
+    "Contrasts the Present Perfect Tense (completed action/result) with the Present Perfect Continuous Tense (ongoing duration).",
+    "Reviews Third Conditional conversational structures for hypothetical past health outcomes.",
+    "Explores phrasal verb collocations with 'come'."
+  ],
+  "formulas": [
+    {
+      "label": "Present Perfect Tense Syntax",
+      "expr": "Subject + have / has + V3 (Past Participle)"
+    },
+    {
+      "label": "Present Perfect Continuous Tense Syntax",
+      "expr": "Subject + have / has + been + V-ing"
+    }
+  ],
+  "examTip": "Use the Present Perfect for completed results or specific quantities ('has written three reports'), and the Present Perfect Continuous for uncompleted duration ('has been writing for three hours').",
+  "keyDefinitions": [
+    {
+      "term": "Epidemiologist",
+      "definition": "A medical scientist who studies the distribution, causes, and control of diseases in populations."
+    },
+    {
+      "term": "Susceptible",
+      "definition": "Likely or liable to be influenced or harmed by a particular health condition or pathogen."
+    }
+  ],
+  "eueeFocusTopics": [
+    "Present Perfect vs. Present Perfect Continuous distinction",
+    "Epidemiology and disease transmission vocabulary",
+    "Third Conditional structures in health contexts"
+  ]
+}

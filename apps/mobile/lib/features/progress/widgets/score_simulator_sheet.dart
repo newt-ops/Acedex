@@ -7,18 +7,31 @@ import '../models/progress_models.dart';
 /// Cupertino Bottom Sheet: What-If EUEE Score Simulator (All 6 Exam Subjects including English & SAT)
 class ScoreSimulatorSheet extends StatefulWidget {
   final List<SimulatorSubjectScore> subjects;
-  final void Function(int newTotalScore, String newPercentile, int newPct) onApplyTarget;
+  final Map<String, int>? initialAimedScores;
+  final void Function(
+    int newTotalScore,
+    String newPercentile,
+    int newPct,
+    Map<String, int> aimedScores,
+  ) onApplyTarget;
 
   const ScoreSimulatorSheet({
     super.key,
     required this.subjects,
+    this.initialAimedScores,
     required this.onApplyTarget,
   });
 
   static Future<void> show(
     BuildContext context, {
     required List<SimulatorSubjectScore> subjects,
-    required void Function(int newTotalScore, String newPercentile, int newPct) onApplyTarget,
+    Map<String, int>? initialAimedScores,
+    required void Function(
+      int newTotalScore,
+      String newPercentile,
+      int newPct,
+      Map<String, int> aimedScores,
+    ) onApplyTarget,
   }) {
     return showModalBottomSheet(
       context: context,
@@ -27,6 +40,7 @@ class ScoreSimulatorSheet extends StatefulWidget {
       barrierColor: Colors.black.withValues(alpha: 0.55),
       builder: (ctx) => ScoreSimulatorSheet(
         subjects: subjects,
+        initialAimedScores: initialAimedScores,
         onApplyTarget: onApplyTarget,
       ),
     );
@@ -42,7 +56,15 @@ class _ScoreSimulatorSheetState extends State<ScoreSimulatorSheet> {
   @override
   void initState() {
     super.initState();
-    _resetToCurrent();
+    final saved = widget.initialAimedScores;
+    if (saved != null && saved.isNotEmpty) {
+      _scores = {
+        for (final s in widget.subjects)
+          s.id: (saved[s.id] ?? s.score).clamp(0, 100),
+      };
+    } else {
+      _resetToCurrent();
+    }
   }
 
   void _resetToCurrent() {
@@ -382,8 +404,9 @@ class _ScoreSimulatorSheetState extends State<ScoreSimulatorSheet> {
                               final total = _totalScore;
                               final perc = _percentileLabel;
                               final avg = _avgPct.round();
+                              final snapshot = Map<String, int>.from(_scores);
                               Navigator.of(context).pop();
-                              widget.onApplyTarget(total, perc, avg);
+                              widget.onApplyTarget(total, perc, avg, snapshot);
                             },
                             child: Container(
                               height: 42,
@@ -393,7 +416,7 @@ class _ScoreSimulatorSheetState extends State<ScoreSimulatorSheet> {
                               ),
                               alignment: Alignment.center,
                               child: const Text(
-                                'Apply Target',
+                                'Save Aim',
                                 style: TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w700,

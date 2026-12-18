@@ -49,7 +49,7 @@ export function NoteSubmitModal({
   const notebookLmPrompt = `You are an expert Ethiopian National Curriculum and EUEE (Ethiopian University Entrance Examination) textbook analyst.
 Generate an exhaustive, high-yield Quick Revision Note for Grade ${unit.grade} ${profile?.subjectName || 'Subject'}, Unit ${unit.unitNumber}: "${unit.unitTitle}".
 
-Strict Requirement: Return ONLY a valid JSON object (or JSON wrapped in markdown \`\`\`json block) with no conversational filler.
+Strict Requirement: Return ONLY a valid JSON object (or JSON wrapped in markdown \`\`\`json block) with no conversational filler. For equations inside summary/tips wrap math in $...$, and keep formulas[].expr in clean LaTeX with JSON-escaped backslashes (e.g. \\\\frac{v_0^2}{g}).
 Exact JSON Schema:
 {
   "grade": ${unit.grade},

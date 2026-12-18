@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/models/user_profile.dart';
 import '../../../core/storage/auth_storage.dart';
 import '../../../core/theme/app_colors.dart';
@@ -7,6 +9,7 @@ import '../../../core/ui/ui.dart';
 import '../models/progress_models.dart';
 import '../services/progress_analytics_service.dart';
 import '../widgets/consistency_heatmap_card.dart';
+import '../widgets/euee_target_card.dart';
 import '../widgets/readiness_hero_card.dart';
 import '../widgets/score_simulator_sheet.dart';
 import '../widgets/study_analytics_chart_card.dart';
@@ -14,12 +17,11 @@ import '../widgets/study_analytics_chart_card.dart';
 /// Clean Apple-Style Progress & Performance Analytics Inside Screen (Tab 3: Progress)
 ///
 /// Features:
-/// - Zero Top Header Bar & Zero Bottom Navigation Bar (rendered by shell)
-/// - 130px bottom scroll padding clearing the concave notch navigation bar
-/// - Timeframe Switcher ("7 Days" | "30 Days" | "All Term")
-/// - Card 1: Live EUEE Exam Readiness Hero Card + interactive pillars + What-If Simulator Sheet (with English & SAT)
-/// - Card 2: Interactive Live Study & Accuracy Chart with horizontal scrubbing
-/// - Card 3: Live 28-Day Study Consistency Heatmap (4×7 grid)
+/// - Timeframe Switcher ("7 Days" | "30 Days" | "All Time")
+/// - Card 1: Stream-Scoped Units Covered Card across selected timeframe
+/// - Card 2: EUEE Goal (Aimed EUEE Score vs Current App Activity Standing)
+/// - Card 3: Interactive Live Study & Accuracy Chart with horizontal scrubbing
+/// - Card 4: Live 28-Day Study Consistency Heatmap (4×7 grid)
 class ProgressScreen extends StatefulWidget {
   final UserProfile? user;
   final ProgressAnalyticsRepository? analyticsRepository;
@@ -36,18 +38,18 @@ class ProgressScreen extends StatefulWidget {
 
 class _ProgressScreenState extends State<ProgressScreen> {
   ProgressTimeframe _activeTimeframe = ProgressTimeframe.sevenDays;
-  ReadinessPillarType _activePillar = ReadinessPillarType.coverage;
 
   late ProgressAnalyticsData _analytics;
   bool _hasServerData = false;
 
-  // Custom simulated overrides from the What-If Simulator
-  int? _simulatedTotalScore;
-  String? _simulatedPercentile;
-  int? _simulatedReadinessPct;
+  int? _aimedTotalScore;
+  Map<String, int>? _aimedSubjectScores;
 
   ProgressAnalyticsRepository get _repository =>
       widget.analyticsRepository ?? ProgressAnalyticsService.instance;
+
+  String get _aimStorageKey =>
+      'acedex_euee_aimed_scores_${widget.user?.id ?? 'guest'}';
 
   @override
   void initState() {
@@ -56,6 +58,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
     AuthStorage.instance.completedUnitsNotifier.addListener(_onLocalActivityChanged);
     AuthStorage.instance.dailyFocusCompletedMinutesNotifier.addListener(_onLocalActivityChanged);
     AuthStorage.instance.dailyFocusGoalMinutesNotifier.addListener(_onLocalActivityChanged);
+    unawaited(_loadSavedAim());
     unawaited(_loadAnalytics());
   }
 
@@ -84,6 +87,40 @@ class _ProgressScreenState extends State<ProgressScreen> {
       });
     } else {
       unawaited(_fetchRemoteAnalytics());
+    }
+  }
+
+  Future<void> _loadSavedAim() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_aimStorageKey);
+      if (raw == null || raw.isEmpty) return;
+      final decoded = jsonDecode(raw) as Map<String, dynamic>;
+      final total = (decoded['total'] as num?)?.toInt();
+      final rawSubjects = decoded['subjects'] as Map<String, dynamic>? ?? {};
+      final subjMap = <String, int>{
+        for (final e in rawSubjects.entries)
+          e.key: (e.value as num?)?.toInt() ?? 0,
+      };
+      if (!mounted) return;
+      setState(() {
+        _aimedTotalScore = total;
+        _aimedSubjectScores = subjMap;
+      });
+    } catch (_) {
+      // Ignore invalid persisted aim payload
+    }
+  }
+
+  Future<void> _persistAim(int total, Map<String, int> subjects) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(
+        _aimStorageKey,
+        jsonEncode({'total': total, 'subjects': subjects}),
+      );
+    } catch (_) {
+      // Ignore persistence write error
     }
   }
 
@@ -120,17 +157,20 @@ class _ProgressScreenState extends State<ProgressScreen> {
   void _openScoreSimulator() {
     final subjects = _analytics.simulatorSubjects.isNotEmpty
         ? _analytics.simulatorSubjects
-        : ProgressAnalyticsData.defaultSimulatorSubjects(widget.user?.stream ?? 'natural');
+        : ProgressAnalyticsData.defaultSimulatorSubjects(
+            widget.user?.stream ?? 'natural',
+          );
 
     ScoreSimulatorSheet.show(
       context,
       subjects: subjects,
-      onApplyTarget: (newTotalScore, newPercentile, newPct) {
+      initialAimedScores: _aimedSubjectScores,
+      onApplyTarget: (newTotalScore, _, _, subjectScores) {
         setState(() {
-          _simulatedTotalScore = newTotalScore;
-          _simulatedPercentile = newPercentile;
-          _simulatedReadinessPct = newPct;
+          _aimedTotalScore = newTotalScore;
+          _aimedSubjectScores = subjectScores;
         });
+        unawaited(_persistAim(newTotalScore, subjectScores));
       },
     );
   }
@@ -144,30 +184,11 @@ class _ProgressScreenState extends State<ProgressScreen> {
     final surfaceColor = isDark ? AppColors.darkSurface : AppColors.lightSurface;
     final cardBg = isDark ? AppColors.darkRaised : AppColors.lightRaised;
 
-    final baseData = _analytics.timeframes[_activeTimeframe] ??
+    final currentData = _analytics.timeframes[_activeTimeframe] ??
         _buildLocalBaseline().timeframes[_activeTimeframe]!;
-
-    // Blend simulated projection if user applied a target in the simulator
-    final currentData = TimeframeData(
-      readinessPct: _simulatedReadinessPct ?? baseData.readinessPct,
-      projectedScore: _simulatedTotalScore ?? baseData.projectedScore,
-      percentile: _simulatedPercentile ?? baseData.percentile,
-      delta: baseData.delta,
-      subcopy: baseData.subcopy,
-      coveragePct: baseData.coveragePct,
-      accuracyPct: baseData.accuracyPct,
-      consistencyPct: baseData.consistencyPct,
-      completedUnits: baseData.completedUnits,
-      totalUnits: baseData.totalUnits,
-      assessmentsCount: baseData.assessmentsCount,
-      dailyGoalMinutes: baseData.dailyGoalMinutes,
-      activeDays: baseData.activeDays,
-      windowDays: baseData.windowDays,
-      footerHours: baseData.footerHours,
-      footerAcc: baseData.footerAcc,
-      footerQs: baseData.footerQs,
-      points: baseData.points,
-    );
+    final effectiveStream = _analytics.stream.isNotEmpty
+        ? _analytics.stream
+        : (widget.user?.stream ?? 'natural');
 
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
@@ -175,7 +196,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
         left: 16,
         right: 16,
         top: MediaQuery.paddingOf(context).top + 14,
-        bottom: MediaQuery.paddingOf(context).bottom + 156,
+        bottom: MediaQuery.paddingOf(context).bottom + 96,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -212,9 +233,6 @@ class _ProgressScreenState extends State<ProgressScreen> {
                         if (_activeTimeframe != tf) {
                           setState(() {
                             _activeTimeframe = tf;
-                            _simulatedTotalScore = null;
-                            _simulatedPercentile = null;
-                            _simulatedReadinessPct = null;
                           });
                         }
                       },
@@ -223,7 +241,9 @@ class _ProgressScreenState extends State<ProgressScreen> {
                         decoration: BoxDecoration(
                           color: _activeTimeframe == tf ? cardBg : Colors.transparent,
                           borderRadius: BorderRadius.circular(9),
-                          border: _activeTimeframe == tf ? Border.all(color: lineColor) : null,
+                          border: _activeTimeframe == tf
+                              ? Border.all(color: lineColor)
+                              : null,
                         ),
                         alignment: Alignment.center,
                         child: Text(
@@ -246,26 +266,36 @@ class _ProgressScreenState extends State<ProgressScreen> {
           const SizedBox(height: 16),
 
           // ==================================================================
-          // CARD 1: EUEE EXAM READINESS HERO CARD
+          // CARD 1: UNITS COVERED (STREAM-SCOPED + TIMEFRAME DRIVEN)
           // ==================================================================
           ReadinessHeroCard(
             data: currentData,
-            activePillar: _activePillar,
-            onPillarSelected: (pillar) => setState(() => _activePillar = pillar),
+            timeframe: _activeTimeframe,
+            stream: effectiveStream,
+          ),
+
+          const SizedBox(height: 16),
+
+          // ==================================================================
+          // CARD 2: EUEE GOAL & CURRENT STANDING (SIMULATE / SET AIM)
+          // ==================================================================
+          EueeTargetCard(
+            data: currentData,
+            aimedScore: _aimedTotalScore,
             onOpenSimulator: _openScoreSimulator,
           ),
 
           const SizedBox(height: 16),
 
           // ==================================================================
-          // CARD 2: INTERACTIVE STUDY & ACCURACY ANALYTICS CHART
+          // CARD 3: INTERACTIVE STUDY & ACCURACY ANALYTICS CHART
           // ==================================================================
           StudyAnalyticsChartCard(data: currentData),
 
           const SizedBox(height: 16),
 
           // ==================================================================
-          // CARD 3: 28-DAY STUDY CONSISTENCY HEATMAP
+          // CARD 4: 28-DAY STUDY CONSISTENCY HEATMAP
           // ==================================================================
           ConsistencyHeatmapCard(
             days: _analytics.heatmapDays,

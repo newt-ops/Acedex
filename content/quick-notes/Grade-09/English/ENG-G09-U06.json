@@ -1,0 +1,42 @@
+{
+  "grade": 9,
+  "subject": "English",
+  "subjectCode": "ENG",
+  "unitNumber": 6,
+  "unitCode": "ENG-G09-U06",
+  "unitTitle": "Poverty in Ethiopia",
+  "examWeight": "10% EUEE",
+  "summaryPoints": [
+    "Analyzes the root causes and social consequences of poverty in Ethiopia.",
+    "Examines modern manifestations of exploitation including human trafficking, debt bondage, and child labor.",
+    "Reviews modal verbs for expressing advice, necessity, and formal recommendations (should, ought to, had better).",
+    "Teaches word transformation from verbs to nouns/adjectives using suffixes (-ate, -ise/-ize, -ment, -tion).",
+    "Explores phrasal verb combinations with 'come' and 'clear'."
+  ],
+  "formulas": [
+    {
+      "label": "Expressing Advice / Warning",
+      "expr": "Subject + should / ought to / had better + Base Verb"
+    },
+    {
+      "label": "Nominalization Suffix Rule",
+      "expr": "Verb + -ment / -tion -> Noun (e.g., measure -> measurement, satisfy -> satisfaction)"
+    }
+  ],
+  "examTip": "'Had better' is followed by a bare infinitive without 'to' ('You had better study', NOT 'had better to study') and expresses a strong warning with potential negative consequences.",
+  "keyDefinitions": [
+    {
+      "term": "Human Trafficking",
+      "definition": "The unlawful trade of human beings through force, fraud, or coercion for exploitation or forced labor."
+    },
+    {
+      "term": "Debt Bondage",
+      "definition": "A pledge of a person's services as security for the repayment of a debt where the value of services is not applied toward liquidation."
+    }
+  ],
+  "eueeFocusTopics": [
+    "Modal verbs of advice and recommendation",
+    "Suffix-based nominalization",
+    "Socioeconomic poverty and modern exploitation vocabulary"
+  ]
+}

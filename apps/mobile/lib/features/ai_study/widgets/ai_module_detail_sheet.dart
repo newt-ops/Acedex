@@ -228,7 +228,7 @@ class _AiModuleDetailSheetState extends State<AiModuleDetailSheet> {
                           ],
                         ),
                         const SizedBox(height: 8),
-                        Text(
+                        AcedexMathText(
                           _module.title,
                           style: TextStyle(
                             fontSize: 18,
@@ -301,7 +301,7 @@ class _AiModuleDetailSheetState extends State<AiModuleDetailSheet> {
                           borderRadius: BorderRadius.circular(16),
                           border: Border.all(color: line),
                         ),
-                        child: Text(
+                        child: AcedexMathText(
                           _module.rationale,
                           style: TextStyle(
                             fontSize: 12.5,
@@ -431,7 +431,7 @@ class _AiModuleDetailSheetState extends State<AiModuleDetailSheet> {
                                         crossAxisAlignment:
                                             CrossAxisAlignment.start,
                                         children: [
-                                          Text(
+                                           AcedexMathText(
                                             'Unit ${ref.unitNumber}: ${ref.unitTitle}',
                                             style: TextStyle(
                                               fontSize: 12.5,
@@ -633,8 +633,10 @@ class _AiModuleDetailSheetState extends State<AiModuleDetailSheet> {
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: [
-                                      Text(
+                                      AcedexMathText(
                                         step.text,
+                                        highlightLeadingColonTerm: true,
+                                        lineThrough: done,
                                         style: TextStyle(
                                           fontSize: 12.5,
                                           fontWeight: FontWeight.w600,
@@ -705,7 +707,7 @@ class _AiModuleDetailSheetState extends State<AiModuleDetailSheet> {
                               ],
                             ),
                             const SizedBox(height: 6),
-                            Text(
+                            AcedexMathText(
                               _module.masteryCheckpoint,
                               style: TextStyle(
                                 fontSize: 12.5,

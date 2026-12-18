@@ -225,17 +225,10 @@ void main() {
       expect(find.text('Tap chip or type custom'), findsNothing);
       expect(find.byType(RangeSlider), findsNothing);
 
-      // Suggestion chips appear when empty, hide upon selection without duplicating entered topic
-      expect(find.text('Electromagnetism • Unit 4'), findsOneWidget);
-      expect(find.text('Optics Formulas'), findsOneWidget);
-      await tester.tap(find.text('Optics Formulas'));
-      await tester.pumpAndSettle();
-      expect(
-        tester.widget<TextField>(find.byType(TextField)).controller?.text,
-        'Optics Formulas',
-      );
+      // Mock subject suggestion chips are completely removed; user types manually
       expect(find.text('Electromagnetism • Unit 4'), findsNothing);
-      expect(find.text('Optics Formulas'), findsOneWidget); // only inside TextField
+      expect(find.text('Optics Formulas'), findsNothing);
+      expect(find.text('Definite Integrals • Unit 5'), findsNothing);
 
       // Time row + duration shortcut keeps range consistent (04:30 PM + 2h = 06:30 PM)
       expect(find.byKey(const Key('start_time_picker_button')), findsOneWidget);

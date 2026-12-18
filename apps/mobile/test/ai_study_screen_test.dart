@@ -567,13 +567,25 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Physics'), findsOneWidget);
-    expect(find.text('0/10 modules'), findsOneWidget);
+    expect(find.text('0/10 modules · 0%'), findsOneWidget);
     expect(find.text('G9–12 Modules'), findsNothing);
     expect(
       find.text('Measurement Standards, Precision & Vector Analysis'),
       findsOneWidget,
     );
     expect(find.text('Topics under Module 1 (2)'), findsNothing);
+
+    // Module cards start collapsed without touch
+    expect(
+      find.text('Review SI base and derived units with dimensional checks.'),
+      findsNothing,
+    );
+    expect(find.text('G9 U1 • pp. 1–10'), findsNothing);
+
+    // Tapping expand chevron reveals scannable topics and compact references
+    await tester.tap(find.byTooltip('Show topics').first);
+    await tester.pumpAndSettle();
+
     expect(
       find.text('Review SI base and derived units with dimensional checks.'),
       findsOneWidget,
@@ -731,7 +743,7 @@ void main() {
     await tester.tap(find.text('Physics'));
     await tester.pumpAndSettle();
     expect(find.byType(AiSubjectModulesScreen), findsOneWidget);
-    expect(find.byTooltip('Priority focus module'), findsOneWidget);
+    expect(find.byTooltip('Priority focus module'), findsNothing);
 
     // Navigate back to Study Program, then tap Mathematics while fetch fails -> shows Retry CTA
     await tester.tap(find.byTooltip('Back to Study Program'));
@@ -750,6 +762,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Number Systems, Sets & Logic Foundations'), findsOneWidget);
+    expect(find.text('G9 U1 • pp. 1–26'), findsNothing);
+
+    await tester.tap(find.byTooltip('Show topics').first);
+    await tester.pumpAndSettle();
     expect(find.text('G9 U1 • pp. 1–26'), findsWidgets);
   });
 

@@ -2,10 +2,14 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:hugeicons/hugeicons.dart';
+import '../../../core/math/acedex_math_formula.dart';
+import '../../../core/math/acedex_math_text.dart';
+import '../../../core/math/latex_normalizer.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/api_endpoints.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/ui/animations/bounceable.dart';
+import '../../../core/ui/feedback/acedex_skeleton.dart';
 import '../models/study_curriculum_data.dart';
 import '../models/study_models.dart';
 
@@ -44,73 +48,100 @@ class UnitQuickNotesSheet extends StatefulWidget {
     );
   }
 
+  static String formatMathExpression(String raw) =>
+      LatexNormalizer.toReadableFallback(raw);
+
   @override
   State<UnitQuickNotesSheet> createState() => _UnitQuickNotesSheetState();
 }
 
 class _UnitQuickNotesSheetState extends State<UnitQuickNotesSheet> {
+  static final Map<String, UnitNotesData> _liveNotesCache = {};
+
   int? _copiedIndex;
-  late UnitNotesData _notes;
+  UnitNotesData? _notes;
+  bool _isLoading = false;
 
   @override
   void initState() {
     super.initState();
-    _notes = StudyCurriculumData.getNotesForUnit(
+    final remoteCode = widget.unit.unitCode?.trim().toUpperCase();
+    if (remoteCode == null || remoteCode.isEmpty) {
+      _notes = _buildFallbackNotes();
+      _isLoading = false;
+    } else if (_liveNotesCache.containsKey(remoteCode)) {
+      _notes = _liveNotesCache[remoteCode];
+      _isLoading = false;
+    } else {
+      _isLoading = true;
+      unawaited(_loadLiveNotes(remoteCode));
+    }
+  }
+
+  UnitNotesData _buildFallbackNotes() {
+    return StudyCurriculumData.getNotesForUnit(
       unitCode: widget.unit.code,
       unitTitle: widget.unit.title,
       subjectName: widget.subject.name,
       examWeight: widget.unit.examWeight,
     );
-    unawaited(_loadLiveNotes());
   }
 
-  Future<void> _loadLiveNotes() async {
-    final remoteCode = widget.unit.unitCode?.trim();
-    if (remoteCode == null || remoteCode.isEmpty) return;
-
+  Future<void> _loadLiveNotes(String remoteCode) async {
     try {
       final res = await ApiClient.instance.get(
         ApiEndpoints.unitNotes(remoteCode),
         requiresAuth: false,
       );
       final data = res['data'];
-      if (data is! Map<String, dynamic>) return;
+      if (data is Map<String, dynamic>) {
+        final rawPoints = (data['summaryPoints'] as List<dynamic>? ?? [])
+            .map((e) => e.toString().trim())
+            .where((s) => s.isNotEmpty)
+            .toList();
+        final rawFormulas = (data['formulas'] as List<dynamic>? ?? [])
+            .whereType<Map<String, dynamic>>()
+            .map(
+              (f) => UnitFormulaData(
+                label: f['label'] as String? ?? 'Key Formula',
+                expr: f['expr'] as String? ?? '',
+              ),
+            )
+            .where((f) => f.expr.isNotEmpty)
+            .toList();
+        final tip = (data['examTip'] as String? ?? '').trim();
 
-      final rawPoints = (data['summaryPoints'] as List<dynamic>? ?? [])
-          .map((e) => e.toString().trim())
-          .where((s) => s.isNotEmpty)
-          .toList();
-      final rawFormulas = (data['formulas'] as List<dynamic>? ?? [])
-          .whereType<Map<String, dynamic>>()
-          .map(
-            (f) => UnitFormulaData(
-              label: f['label'] as String? ?? 'Key Formula',
-              expr: f['expr'] as String? ?? '',
-            ),
-          )
-          .where((f) => f.expr.isNotEmpty)
-          .toList();
-      final tip = (data['examTip'] as String? ?? '').trim();
-
-      if (rawPoints.isEmpty && rawFormulas.isEmpty && tip.isEmpty) return;
-      if (!mounted) return;
-
-      setState(() {
-        _notes = UnitNotesData(
-          unitCode: data['unitCode'] as String? ?? _notes.unitCode,
-          unitTitle: data['unitTitle'] as String? ?? _notes.unitTitle,
-          subjectName: widget.subject.name,
-          examWeight: (data['examWeight'] as String?)?.isNotEmpty == true
-              ? data['examWeight'] as String
-              : _notes.examWeight,
-          summaryPoints: rawPoints.isNotEmpty ? rawPoints : _notes.summaryPoints,
-          formulas: rawFormulas.isNotEmpty ? rawFormulas : _notes.formulas,
-          examTip: tip.isNotEmpty ? tip : _notes.examTip,
-        );
-      });
+        if (rawPoints.isNotEmpty || rawFormulas.isNotEmpty || tip.isNotEmpty) {
+          final fallback = _buildFallbackNotes();
+          final live = UnitNotesData(
+            unitCode: data['unitCode'] as String? ?? widget.unit.code,
+            unitTitle: data['unitTitle'] as String? ?? widget.unit.title,
+            subjectName: widget.subject.name,
+            examWeight: (data['examWeight'] as String?)?.isNotEmpty == true
+                ? data['examWeight'] as String
+                : widget.unit.examWeight,
+            summaryPoints: rawPoints.isNotEmpty ? rawPoints : fallback.summaryPoints,
+            formulas: rawFormulas,
+            examTip: tip,
+          );
+          _liveNotesCache[remoteCode] = live;
+          if (!mounted) return;
+          setState(() {
+            _notes = live;
+            _isLoading = false;
+          });
+          return;
+        }
+      }
     } catch (_) {
-      // Fall back cleanly to StudyCurriculumData notes when offline or in tests.
+      // Offline / non-200 / test fallback handled uniformly below.
     }
+
+    if (!mounted) return;
+    setState(() {
+      _notes = _buildFallbackNotes();
+      _isLoading = false;
+    });
   }
 
   void _handleCopyFormula(int index, String formulaText) {
@@ -122,17 +153,67 @@ class _UnitQuickNotesSheetState extends State<UnitQuickNotesSheet> {
     });
   }
 
+  String _formatUnitMetaLabel(String code, String subjectName) {
+    final codeSource = code.trim().isNotEmpty
+        ? code.trim()
+        : widget.unit.code.trim();
+    final match = RegExp(r'(\d+)$').firstMatch(codeSource);
+    final unitNumber = match?.group(1);
+    final cleanNum = unitNumber != null
+        ? int.tryParse(unitNumber)?.toString() ?? unitNumber
+        : null;
+    if (cleanNum != null) {
+      return '$subjectName · Unit $cleanNum';
+    }
+    return '$subjectName · $codeSource';
+  }
+
+  String? _formatExamWeightLabel(String rawWeight) {
+    final pctMatch = RegExp(r'(\d+\s*%)').firstMatch(rawWeight);
+    if (pctMatch == null) return null;
+    return 'Weight: ${pctMatch.group(1)!.replaceAll(RegExp(r'\s+'), '')}';
+  }
+
+  List<String> _buildScannableSummaryPoints(List<String> rawPoints) {
+    final items = <String>[];
+    for (final raw in rawPoints) {
+      final parts = raw.contains(';')
+          ? raw.split(RegExp(r';\s+(?![^$]*\$)'))
+          : <String>[raw];
+      for (final part in parts) {
+        final trimmed = part.trim().replaceAll(RegExp(r'\s+'), ' ');
+        if (trimmed.isEmpty) continue;
+        final normalized = '${trimmed[0].toUpperCase()}${trimmed.substring(1)}';
+        items.add(normalized);
+      }
+    }
+    return items;
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final primaryColor = theme.colorScheme.primary;
-    final surfaceColor = isDark ? AppColors.darkSurface : AppColors.lightSurface;
-    final raisedBg = isDark ? AppColors.darkRaised : Colors.white;
-    final lineBorder = isDark ? AppColors.darkLine : AppColors.lightLine;
-    final subtextColor = isDark ? AppColors.darkSubtext : AppColors.lightSubtext;
+    final accentColor = isDark ? AppColors.darkAccentText : primaryColor;
+    final surfaceColor = AppColors.cardBackground(context);
+    final mutedBg = AppColors.mutedSurface(context);
+    final lineBorder = AppColors.border(context);
+    final subtextColor = AppColors.secondaryText(context);
 
     final notes = _notes;
+    final unitMetaLabel = _formatUnitMetaLabel(
+      notes?.unitCode ?? widget.unit.code,
+      notes?.subjectName ?? widget.subject.name,
+    );
+    final weightLabel = _formatExamWeightLabel(
+      notes?.examWeight ?? widget.unit.examWeight,
+    );
+    final displayTitle = notes?.unitTitle ?? widget.unit.title;
+    final summaryItems = notes != null
+        ? _buildScannableSummaryPoints(notes.summaryPoints)
+        : const <String>[];
+    final hasTip = notes != null && notes.examTip.trim().isNotEmpty;
 
     return Container(
       constraints: BoxConstraints(
@@ -144,9 +225,9 @@ class _UnitQuickNotesSheetState extends State<UnitQuickNotesSheet> {
         border: Border(top: BorderSide(color: lineBorder)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.5 : 0.15),
-            blurRadius: 32,
-            offset: const Offset(0, -10),
+            color: Colors.black.withValues(alpha: isDark ? 0.5 : 0.14),
+            blurRadius: 28,
+            offset: const Offset(0, -8),
           ),
         ],
       ),
@@ -179,38 +260,53 @@ class _UnitQuickNotesSheetState extends State<UnitQuickNotesSheet> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 4,
+                          crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                              decoration: BoxDecoration(
-                                color: primaryColor.withValues(alpha: 0.14),
-                                borderRadius: BorderRadius.circular(6),
+                            Text(
+                              unitMetaLabel,
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: accentColor,
                               ),
-                              child: Text(
-                                '${notes.unitCode} • ${notes.subjectName.toUpperCase()}',
+                            ),
+                            if (weightLabel != null)
+                              Text(
+                                '· $weightLabel',
                                 style: TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: 0.4,
-                                  color: primaryColor,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w500,
+                                  color: subtextColor,
                                 ),
                               ),
-                            ),
-                            const SizedBox(width: 8),
-                            Text(
-                              notes.examWeight,
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                                color: subtextColor,
+                            if (widget.unit.isCompleted)
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.check_circle_rounded,
+                                    size: 13,
+                                    color: subtextColor,
+                                  ),
+                                  const SizedBox(width: 3),
+                                  Text(
+                                    'Completed',
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: subtextColor,
+                                    ),
+                                  ),
+                                ],
                               ),
-                            ),
                           ],
                         ),
-                        const SizedBox(height: 6),
+                        const SizedBox(height: 5),
                         Text(
-                          notes.unitTitle,
+                          displayTitle,
                           style: TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.w800,
@@ -221,226 +317,224 @@ class _UnitQuickNotesSheetState extends State<UnitQuickNotesSheet> {
                       ],
                     ),
                   ),
-                  AcedexBounceable(
-                    onTap: () => Navigator.of(context).pop(),
-                    child: Container(
-                      width: 30,
-                      height: 30,
-                      decoration: BoxDecoration(
-                        color: surfaceColor,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: lineBorder),
+                  const SizedBox(width: 10),
+                  Tooltip(
+                    message: 'Close',
+                    child: Semantics(
+                      button: true,
+                      label: 'Close quick notes',
+                      child: AcedexBounceable(
+                        onTap: () => Navigator.of(context).pop(),
+                        child: Container(
+                          width: 32,
+                          height: 32,
+                          decoration: BoxDecoration(
+                            color: surfaceColor,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: lineBorder),
+                          ),
+                          alignment: Alignment.center,
+                          child: Icon(
+                            Icons.close_rounded,
+                            size: 16,
+                            color: subtextColor,
+                          ),
+                        ),
                       ),
-                      alignment: Alignment.center,
-                      child: Icon(Icons.close_rounded, size: 16, color: subtextColor),
                     ),
                   ),
                 ],
               ),
             ),
 
-            const Divider(height: 1),
+            Divider(height: 1, color: lineBorder),
 
-            // Scrollable Content
+            // Scrollable Content (Shimmer Skeleton while loading from server)
             Flexible(
               child: SingleChildScrollView(
                 physics: const BouncingScrollPhysics(),
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    // =========================================================
-                    // 1. CONCISE SYLLABUS SUMMARY
-                    // =========================================================
-                    Text(
-                      'CONCISE SYLLABUS SUMMARY',
-                      style: TextStyle(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.8,
-                        color: subtextColor,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Container(
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: surfaceColor,
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(color: lineBorder),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: notes.summaryPoints.map((point) {
-                          return Padding(
-                            padding: const EdgeInsets.only(bottom: 10),
-                            child: Row(
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+                child: _isLoading || notes == null
+                    ? _buildLoadingSkeleton(
+                        surfaceColor: surfaceColor,
+                        mutedBg: mutedBg,
+                        lineBorder: lineBorder,
+                      )
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          // =========================================================
+                          // 1. SUMMARY
+                          // =========================================================
+                          Text(
+                            'Summary',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -0.1,
+                              color: subtextColor,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 12,
+                            ),
+                            decoration: BoxDecoration(
+                              color: surfaceColor,
+                              borderRadius: BorderRadius.circular(18),
+                              border: Border.all(color: lineBorder),
+                            ),
+                            child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Container(
-                                  margin: const EdgeInsets.only(top: 6, right: 10),
-                                  width: 6,
-                                  height: 6,
-                                  decoration: BoxDecoration(
-                                    color: primaryColor,
-                                    shape: BoxShape.circle,
-                                  ),
-                                ),
-                                Expanded(
-                                  child: Text(
-                                    point,
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      height: 1.45,
-                                      fontWeight: FontWeight.w500,
-                                      color: theme.colorScheme.onSurface,
+                                for (int i = 0; i < summaryItems.length; i++) ...[
+                                  if (i > 0)
+                                    Padding(
+                                      padding: const EdgeInsets.symmetric(vertical: 8),
+                                      child: Divider(height: 1, color: lineBorder),
                                     ),
+                                  Row(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Container(
+                                        margin: const EdgeInsets.only(top: 6, right: 10),
+                                        width: 5,
+                                        height: 5,
+                                        decoration: BoxDecoration(
+                                          color: subtextColor.withValues(alpha: 0.7),
+                                          shape: BoxShape.circle,
+                                        ),
+                                      ),
+                                      Expanded(
+                                        child: AcedexMathText(
+                                          summaryItems[i],
+                                          highlightLeadingColonTerm: true,
+                                          style: TextStyle(
+                                            fontSize: 13,
+                                            height: 1.45,
+                                            color: theme.colorScheme.onSurface,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
                                   ),
-                                ),
+                                ],
                               ],
                             ),
-                          );
-                        }).toList(),
-                      ),
-                    ),
-
-                    const SizedBox(height: 18),
-
-                    // =========================================================
-                    // 2. KEY FORMULAS & EQUATIONS
-                    // =========================================================
-                    Text(
-                      'KEY FORMULAS & EQUATIONS',
-                      style: TextStyle(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.8,
-                        color: subtextColor,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-
-                    ...notes.formulas.asMap().entries.map((entry) {
-                      final idx = entry.key;
-                      final f = entry.value;
-                      final isCopied = _copiedIndex == idx;
-
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: Container(
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: primaryColor.withValues(alpha: isDark ? 0.16 : 0.08),
-                            borderRadius: BorderRadius.circular(15),
-                            border: Border.all(
-                              color: primaryColor.withValues(alpha: 0.22),
-                            ),
                           ),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      f.label,
-                                      style: TextStyle(
-                                        fontSize: 10.5,
-                                        fontWeight: FontWeight.w700,
-                                        color: subtextColor,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      f.expr,
-                                      style: TextStyle(
-                                        fontSize: 13.5,
-                                        fontWeight: FontWeight.w800,
-                                        fontFamily: 'monospace',
-                                        letterSpacing: -0.2,
-                                        color: primaryColor,
-                                      ),
+
+                          if (notes.formulas.isNotEmpty) ...[
+                            const SizedBox(height: 20),
+
+                            // =======================================================
+                            // 2. FORMULAS (Unified neutral surface, subtle copy icon)
+                            // =======================================================
+                            Text(
+                              'Formulas',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: -0.1,
+                                color: subtextColor,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Container(
+                              decoration: BoxDecoration(
+                                color: surfaceColor,
+                                borderRadius: BorderRadius.circular(18),
+                                border: Border.all(color: lineBorder),
+                              ),
+                              child: Column(
+                                children: [
+                                  for (int i = 0; i < notes.formulas.length; i++) ...[
+                                    if (i > 0) Divider(height: 1, color: lineBorder),
+                                    _buildFormulaRow(
+                                      index: i,
+                                      formula: notes.formulas[i],
+                                      isCopied: _copiedIndex == i,
+                                      accentColor: accentColor,
+                                      subtextColor: subtextColor,
                                     ),
                                   ],
-                                ),
+                                ],
                               ),
-                              AcedexBounceable(
-                                onTap: () => _handleCopyFormula(idx, '${f.label}: ${f.expr}'),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                                  decoration: BoxDecoration(
-                                    color: raisedBg,
-                                    borderRadius: BorderRadius.circular(999),
-                                    border: Border.all(color: lineBorder),
-                                  ),
-                                  child: Text(
-                                    isCopied ? 'Copied ✓' : 'Copy',
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w700,
-                                      color: isCopied ? AppColors.success : theme.colorScheme.onSurface,
+                            ),
+                          ],
+
+                          if (hasTip) ...[
+                            const SizedBox(height: 18),
+
+                            // =======================================================
+                            // 3. COMPACT EXAM TIP CALLOUT
+                            // =======================================================
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 12,
+                              ),
+                              decoration: BoxDecoration(
+                                color: mutedBg,
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(color: lineBorder),
+                              ),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Container(
+                                    width: 3,
+                                    height: 36,
+                                    margin: const EdgeInsets.only(top: 2, right: 12),
+                                    decoration: BoxDecoration(
+                                      color: isDark
+                                          ? AppColors.darkWarning
+                                          : AppColors.warning,
+                                      borderRadius: BorderRadius.circular(999),
                                     ),
                                   ),
-                                ),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          children: [
+                                            HugeIcon(
+                                              icon: HugeIcons.strokeRoundedBulb,
+                                              color: subtextColor,
+                                              size: 13,
+                                            ),
+                                            const SizedBox(width: 5),
+                                            Text(
+                                              'Exam Tip',
+                                              style: TextStyle(
+                                                fontSize: 11.5,
+                                                fontWeight: FontWeight.w700,
+                                                color: subtextColor,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 4),
+                                        AcedexMathText(
+                                          notes.examTip.trim(),
+                                          style: TextStyle(
+                                            fontSize: 12.5,
+                                            height: 1.4,
+                                            fontWeight: FontWeight.w500,
+                                            color: theme.colorScheme.onSurface,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
                               ),
-                            ],
-                          ),
-                        ),
-                      );
-                    }),
-
-                    const SizedBox(height: 12),
-
-                    // =========================================================
-                    // 3. EUEE EXAM INSIGHT CALLOUT
-                    // =========================================================
-                    Container(
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: isDark ? const Color(0xFF2E2215) : const Color(0xFFFEF3E8),
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(
-                          color: (isDark ? const Color(0xFFFBBF24) : const Color(0xFFB45309))
-                              .withValues(alpha: 0.3),
-                        ),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              HugeIcon(
-                                icon: HugeIcons.strokeRoundedAlertCircle,
-                                color: isDark ? const Color(0xFFFBBF24) : const Color(0xFFB45309),
-                                size: 14,
-                              ),
-                              const SizedBox(width: 6),
-                              Text(
-                                'EUEE EXAM INSIGHT',
-                                style: TextStyle(
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: 0.6,
-                                  color: isDark ? const Color(0xFFFBBF24) : const Color(0xFFB45309),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            notes.examTip,
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              height: 1.4,
-                              fontWeight: FontWeight.w600,
-                              color: theme.colorScheme.onSurface,
                             ),
-                          ),
+                          ],
                         ],
                       ),
-                    ),
-                  ],
-                ),
               ),
             ),
 
@@ -466,18 +560,19 @@ class _UnitQuickNotesSheetState extends State<UnitQuickNotesSheet> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const Icon(Icons.check_rounded, color: Colors.white, size: 18),
-                      const SizedBox(width: 8),
                       Text(
-                        widget.primaryActionLabel ??
-                            (widget.unit.isCompleted
-                                ? 'Unit Completed • Launch Assessment'
-                                : 'Mark Unit Complete & Unlock Assessment'),
+                        widget.primaryActionLabel ?? 'Start Assessment',
                         style: const TextStyle(
-                          fontSize: 13.5,
+                          fontSize: 14,
                           fontWeight: FontWeight.w700,
                           color: Colors.white,
                         ),
+                      ),
+                      const SizedBox(width: 6),
+                      const Icon(
+                        Icons.arrow_forward_rounded,
+                        color: Colors.white,
+                        size: 17,
                       ),
                     ],
                   ),
@@ -485,6 +580,150 @@ class _UnitQuickNotesSheetState extends State<UnitQuickNotesSheet> {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLoadingSkeleton({
+    required Color surfaceColor,
+    required Color mutedBg,
+    required Color lineBorder,
+  }) {
+    return AcedexSkeleton(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const AcedexSkeletonText(width: 72, height: 13),
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+            decoration: BoxDecoration(
+              color: surfaceColor,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: lineBorder),
+            ),
+            child: const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                AcedexSkeletonText(height: 13),
+                SizedBox(height: 8),
+                AcedexSkeletonText(width: 220, height: 13),
+                SizedBox(height: 14),
+                AcedexSkeletonText(height: 13),
+                SizedBox(height: 8),
+                AcedexSkeletonText(width: 190, height: 13),
+                SizedBox(height: 14),
+                AcedexSkeletonText(height: 13),
+                SizedBox(height: 8),
+                AcedexSkeletonText(width: 160, height: 13),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+          const AcedexSkeletonText(width: 72, height: 13),
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+            decoration: BoxDecoration(
+              color: surfaceColor,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: lineBorder),
+            ),
+            child: const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                AcedexSkeletonText(width: 110, height: 11),
+                SizedBox(height: 6),
+                AcedexSkeletonBox(width: 180, height: 22, borderRadius: 6),
+                SizedBox(height: 16),
+                AcedexSkeletonText(width: 120, height: 11),
+                SizedBox(height: 6),
+                AcedexSkeletonBox(width: 150, height: 22, borderRadius: 6),
+              ],
+            ),
+          ),
+          const SizedBox(height: 18),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+            decoration: BoxDecoration(
+              color: mutedBg,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: lineBorder),
+            ),
+            child: const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                AcedexSkeletonText(width: 72, height: 11),
+                SizedBox(height: 8),
+                AcedexSkeletonText(height: 12),
+                SizedBox(height: 6),
+                AcedexSkeletonText(width: 210, height: 12),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFormulaRow({
+    required int index,
+    required UnitFormulaData formula,
+    required bool isCopied,
+    required Color accentColor,
+    required Color subtextColor,
+  }) {
+    final formattedExpr = UnitQuickNotesSheet.formatMathExpression(formula.expr);
+
+    return Tooltip(
+      message: 'Copy formula',
+      child: Semantics(
+        button: true,
+        label: 'Copy ${formula.label}',
+        child: AcedexBounceable(
+          onTap: () => _handleCopyFormula(index, '${formula.label}: $formattedExpr'),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        formula.label,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          color: subtextColor,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      AcedexMathFormula(
+                        expr: formula.expr,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: accentColor,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 10),
+                isCopied
+                    ? Icon(
+                        Icons.check_rounded,
+                        size: 18,
+                        color: accentColor,
+                      )
+                    : HugeIcon(
+                        icon: HugeIcons.strokeRoundedCopy01,
+                        size: 16,
+                        color: subtextColor,
+                      ),
+              ],
+            ),
+          ),
         ),
       ),
     );

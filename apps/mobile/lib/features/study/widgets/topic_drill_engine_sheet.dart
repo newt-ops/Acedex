@@ -2,9 +2,9 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:hugeicons/hugeicons.dart';
+import '../../../core/math/acedex_math_text.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/ui/animations/bounceable.dart';
-import '../../../main.dart';
 import '../models/study_models.dart';
 
 /// Full-Page Interactive EUEE Unit Assessment Screen
@@ -113,12 +113,6 @@ class _TopicDrillEngineSheetState extends State<TopicDrillEngineSheet>
       }
     }
     return correct;
-  }
-
-  void _toggleThemeMode() {
-    HapticFeedback.selectionClick();
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    AcedexApp.setThemeMode(isDark ? ThemeMode.light : ThemeMode.dark);
   }
 
   void _goToQuestion(int newIndex) {
@@ -369,7 +363,6 @@ class _TopicDrillEngineSheetState extends State<TopicDrillEngineSheet>
     final sheetBg =
         isDark ? AppColors.darkBackground : AppColors.lightBackground;
     final cardBg = isDark ? AppColors.darkSurface : AppColors.lightSurface;
-    final raisedBg = isDark ? AppColors.darkRaised : AppColors.lightRaised;
     final lineColor = isDark ? AppColors.darkLine : AppColors.lightLine;
     final textColor = isDark ? AppColors.darkText : AppColors.lightText;
     final subtextColor = isDark ? AppColors.darkSubtext : AppColors.lightSubtext;
@@ -378,8 +371,6 @@ class _TopicDrillEngineSheetState extends State<TopicDrillEngineSheet>
         isDark ? AppColors.darkAccentText : AppColors.lightPrimary;
     final accentSoft =
         isDark ? AppColors.darkAccentSoft : AppColors.lightAccentSoft;
-    final lavenderBg =
-        isDark ? AppColors.lavenderDarkSoft : AppColors.lavenderSoft;
     final peachBg = isDark ? AppColors.peachDarkSoft : AppColors.peachSoft;
     final successColor = isDark ? AppColors.darkSuccess : AppColors.success;
     final successBg =
@@ -416,133 +407,71 @@ class _TopicDrillEngineSheetState extends State<TopicDrillEngineSheet>
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      // Meta Pill Bar + Theme & Close Buttons
+                      // Subject Pill & Close Button
                       Row(
                         children: [
                           Expanded(
-                            child: Row(
-                              children: [
-                                Flexible(
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 11,
-                                      vertical: 5,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: Colors.white.withValues(
-                                        alpha: isDark ? 0.08 : 0.11,
-                                      ),
-                                      borderRadius: BorderRadius.circular(999),
-                                      border: Border.all(
-                                        color: isDark
-                                            ? AppColors.darkAccentText
-                                                .withValues(alpha: 0.24)
-                                            : Colors.white.withValues(
-                                                alpha: 0.18,
-                                              ),
-                                      ),
-                                    ),
-                                    child: Text(
-                                      widget.headerBadge,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        fontSize: 10.5,
-                                        fontWeight: FontWeight.w800,
-                                        letterSpacing: -0.1,
-                                        color: AppColors.limeHighlight,
-                                      ),
-                                    ),
-                                  ),
+                            child: Align(
+                              alignment: Alignment.centerLeft,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 11,
+                                  vertical: 5,
                                 ),
-                                const SizedBox(width: 6),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 9,
-                                    vertical: 5,
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(
+                                    alpha: isDark ? 0.10 : 0.16,
                                   ),
-                                  decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(999),
+                                  border: Border.all(
                                     color: Colors.white.withValues(
-                                      alpha: isDark ? 0.08 : 0.11,
-                                    ),
-                                    borderRadius: BorderRadius.circular(999),
-                                    border: Border.all(
-                                      color: isDark
-                                          ? AppColors.darkAccentText
-                                              .withValues(alpha: 0.24)
-                                          : Colors.white.withValues(
-                                              alpha: 0.18,
-                                            ),
-                                    ),
-                                  ),
-                                  child: Text(
-                                    '${_currentIndex + 1} of $total',
-                                    style: const TextStyle(
-                                      fontSize: 10.5,
-                                      fontWeight: FontWeight.w700,
-                                      fontFeatures: [
-                                        FontFeature.tabularFigures(),
-                                      ],
-                                      color: Colors.white,
+                                      alpha: isDark ? 0.16 : 0.24,
                                     ),
                                   ),
                                 ),
-                              ],
+                                child: Text(
+                                  widget.headerBadge,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: -0.1,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ),
                             ),
                           ),
                           const SizedBox(width: 8),
-                          AcedexBounceable(
-                            onTap: _toggleThemeMode,
-                            child: Container(
-                              width: 32,
-                              height: 32,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: Colors.white.withValues(
-                                  alpha: isDark ? 0.08 : 0.11,
+                          Tooltip(
+                            message: 'Close',
+                            child: Semantics(
+                              button: true,
+                              label: 'Close assessment',
+                              child: AcedexBounceable(
+                                onTap: _handleCloseTap,
+                                child: Container(
+                                  width: 32,
+                                  height: 32,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: Colors.white.withValues(
+                                      alpha: isDark ? 0.10 : 0.16,
+                                    ),
+                                    border: Border.all(
+                                      color: Colors.white.withValues(
+                                        alpha: isDark ? 0.16 : 0.24,
+                                      ),
+                                    ),
+                                  ),
+                                  alignment: Alignment.center,
+                                  child: const HugeIcon(
+                                    icon: HugeIcons.strokeRoundedCancel01,
+                                    color: Colors.white,
+                                    size: 15,
+                                  ),
                                 ),
-                                border: Border.all(
-                                  color: isDark
-                                      ? AppColors.darkAccentText.withValues(
-                                          alpha: 0.24,
-                                        )
-                                      : Colors.white.withValues(alpha: 0.18),
-                                ),
-                              ),
-                              alignment: Alignment.center,
-                              child: HugeIcon(
-                                icon: isDark
-                                    ? HugeIcons.strokeRoundedSun02
-                                    : HugeIcons.strokeRoundedMoon02,
-                                color: Colors.white,
-                                size: 15,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          AcedexBounceable(
-                            onTap: _handleCloseTap,
-                            child: Container(
-                              width: 32,
-                              height: 32,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: Colors.white.withValues(
-                                  alpha: isDark ? 0.08 : 0.11,
-                                ),
-                                border: Border.all(
-                                  color: isDark
-                                      ? AppColors.darkAccentText.withValues(
-                                          alpha: 0.24,
-                                        )
-                                      : Colors.white.withValues(alpha: 0.18),
-                                ),
-                              ),
-                              alignment: Alignment.center,
-                              child: const HugeIcon(
-                                icon: HugeIcons.strokeRoundedCancel01,
-                                color: Colors.white,
-                                size: 15,
                               ),
                             ),
                           ),
@@ -551,18 +480,19 @@ class _TopicDrillEngineSheetState extends State<TopicDrillEngineSheet>
 
                       const SizedBox(height: 12),
 
-                      // Unit Title + Live Points Pill
+                      // Quiz Progress + Live Score Pill
                       Row(
                         children: [
                           Expanded(
                             child: Text(
-                              widget.headerTitle,
+                              'Question ${_currentIndex + 1} of $total',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
-                                fontSize: 16.5,
+                                fontSize: 17,
                                 fontWeight: FontWeight.w800,
                                 letterSpacing: -0.3,
+                                fontFeatures: [FontFeature.tabularFigures()],
                                 color: Colors.white,
                               ),
                             ),
@@ -570,14 +500,17 @@ class _TopicDrillEngineSheetState extends State<TopicDrillEngineSheet>
                           const SizedBox(width: 10),
                           Container(
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 9,
-                              vertical: 3.5,
+                              horizontal: 10,
+                              vertical: 4.5,
                             ),
                             decoration: BoxDecoration(
-                              color: const Color(0xFF4ADE80).withValues(
-                                alpha: 0.16,
+                              color: Colors.black.withValues(
+                                alpha: isDark ? 0.36 : 0.24,
                               ),
                               borderRadius: BorderRadius.circular(999),
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.16),
+                              ),
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
@@ -586,7 +519,7 @@ class _TopicDrillEngineSheetState extends State<TopicDrillEngineSheet>
                                   width: 6,
                                   height: 6,
                                   decoration: const BoxDecoration(
-                                    color: Color(0xFF4ADE80),
+                                    color: Color(0xFF34D399),
                                     shape: BoxShape.circle,
                                   ),
                                 ),
@@ -599,7 +532,7 @@ class _TopicDrillEngineSheetState extends State<TopicDrillEngineSheet>
                                     fontFeatures: [
                                       FontFeature.tabularFigures(),
                                     ],
-                                    color: Color(0xFF4ADE80),
+                                    color: Colors.white,
                                   ),
                                 ),
                               ],
@@ -631,15 +564,15 @@ class _TopicDrillEngineSheetState extends State<TopicDrillEngineSheet>
                                       decoration: BoxDecoration(
                                         color: (!_isCompleted &&
                                                 i == _currentIndex)
-                                            ? AppColors.limeHighlight
+                                            ? Colors.white
                                             : _submittedQuestions.contains(i)
                                                 ? (_selectedByQuestion[i] ==
                                                         widget.questions[i]
                                                             .correctIndex
-                                                    ? const Color(0xFF4ADE80)
+                                                    ? const Color(0xFF34D399)
                                                     : const Color(0xFFF87171))
                                                 : Colors.white.withValues(
-                                                    alpha: 0.22,
+                                                    alpha: 0.24,
                                                   ),
                                         borderRadius: BorderRadius.circular(
                                           999,
@@ -706,9 +639,9 @@ class _TopicDrillEngineSheetState extends State<TopicDrillEngineSheet>
                                 physics: const BouncingScrollPhysics(),
                                 padding: const EdgeInsets.fromLTRB(
                                   20,
-                                  22,
                                   20,
-                                  18,
+                                  20,
+                                  36,
                                 ),
                                 child: AnimatedSwitcher(
                                   duration: const Duration(milliseconds: 240),
@@ -719,14 +652,12 @@ class _TopicDrillEngineSheetState extends State<TopicDrillEngineSheet>
                                       widget.questions[_currentIndex],
                                       sheetBg: sheetBg,
                                       cardBg: cardBg,
-                                      raisedBg: raisedBg,
                                       lineColor: lineColor,
                                       textColor: textColor,
                                       subtextColor: subtextColor,
                                       accentFill: accentFill,
                                       accentText: accentText,
                                       accentSoft: accentSoft,
-                                      lavenderBg: lavenderBg,
                                       peachBg: peachBg,
                                       successColor: successColor,
                                       successBg: successBg,
@@ -745,6 +676,7 @@ class _TopicDrillEngineSheetState extends State<TopicDrillEngineSheet>
                               cardBg: cardBg,
                               lineColor: lineColor,
                               textColor: textColor,
+                              subtextColor: subtextColor,
                               accentFill: accentFill,
                               total: total,
                             ),
@@ -763,14 +695,12 @@ class _TopicDrillEngineSheetState extends State<TopicDrillEngineSheet>
     DrillQuestionItem q, {
     required Color sheetBg,
     required Color cardBg,
-    required Color raisedBg,
     required Color lineColor,
     required Color textColor,
     required Color subtextColor,
     required Color accentFill,
     required Color accentText,
     required Color accentSoft,
-    required Color lavenderBg,
     required Color peachBg,
     required Color successColor,
     required Color successBg,
@@ -783,83 +713,49 @@ class _TopicDrillEngineSheetState extends State<TopicDrillEngineSheet>
     final eliminated = _eliminatedByQuestion[_currentIndex] ?? const <int>{};
     final isBookmarked = _bookmarkedQuestions.contains(_currentIndex);
     final isRight = selected == q.correctIndex;
-    final hasClue =
-        (q.sourceReference != null && q.sourceReference!.trim().isNotEmpty) ||
-            q.explanation.trim().isNotEmpty;
+    final clueText = q.sourceReference?.trim() ?? '';
+    final hasClue = clueText.isNotEmpty;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // 1. Context Sub-Row (Topic Chip, Difficulty Chip, Hint, Bookmark)
+        // 1. Unit Context Row + Hint & Bookmark Actions
         Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             Expanded(
-              child: Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: lavenderBg,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Text(
-                      q.topicTitle ?? q.topicCode,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w800,
-                        color: textColor,
-                      ),
-                    ),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 9,
-                      vertical: 5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: cardBg,
-                      borderRadius: BorderRadius.circular(999),
-                      border: Border.all(color: lineColor),
-                    ),
-                    child: Text(
-                      q.difficulty,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
-                        color: subtextColor,
-                      ),
-                    ),
-                  ),
-                ],
+              child: Text(
+                widget.headerTitle,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.1,
+                  color: subtextColor,
+                ),
               ),
             ),
             const SizedBox(width: 8),
-            if (hasClue)
+            if (hasClue) ...[
               AcedexBounceable(
                 onTap: () => setState(() => _showHint = !_showHint),
                 child: Container(
                   height: 28,
                   padding: const EdgeInsets.symmetric(horizontal: 10),
                   decoration: BoxDecoration(
-                    color: peachBg,
+                    color: _showHint ? accentSoft : cardBg,
                     borderRadius: BorderRadius.circular(999),
+                    border: Border.all(
+                      color: _showHint ? accentText : lineColor,
+                    ),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       HugeIcon(
                         icon: HugeIcons.strokeRoundedBulb,
-                        color: textColor,
+                        color: _showHint ? accentText : textColor,
                         size: 13,
                       ),
                       const SizedBox(width: 4),
@@ -868,47 +764,55 @@ class _TopicDrillEngineSheetState extends State<TopicDrillEngineSheet>
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
-                          color: textColor,
+                          color: _showHint ? accentText : textColor,
                         ),
                       ),
                     ],
                   ),
                 ),
               ),
-            const SizedBox(width: 6),
-            AcedexBounceable(
-              onTap: () {
-                HapticFeedback.selectionClick();
-                setState(() {
-                  if (isBookmarked) {
-                    _bookmarkedQuestions.remove(_currentIndex);
-                  } else {
-                    _bookmarkedQuestions.add(_currentIndex);
-                  }
-                });
-              },
-              child: Container(
-                width: 28,
-                height: 28,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: isBookmarked ? accentSoft : cardBg,
-                  border: Border.all(
-                    color: isBookmarked ? accentText : lineColor,
+              const SizedBox(width: 6),
+            ],
+            Tooltip(
+              message: isBookmarked ? 'Remove bookmark' : 'Bookmark question',
+              child: Semantics(
+                button: true,
+                label: isBookmarked ? 'Remove bookmark' : 'Bookmark question',
+                child: AcedexBounceable(
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    setState(() {
+                      if (isBookmarked) {
+                        _bookmarkedQuestions.remove(_currentIndex);
+                      } else {
+                        _bookmarkedQuestions.add(_currentIndex);
+                      }
+                    });
+                  },
+                  child: Container(
+                    width: 28,
+                    height: 28,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: isBookmarked ? accentSoft : cardBg,
+                      border: Border.all(
+                        color: isBookmarked ? accentText : lineColor,
+                      ),
+                    ),
+                    alignment: Alignment.center,
+                    child: HugeIcon(
+                      icon: HugeIcons.strokeRoundedBookmark02,
+                      color: isBookmarked ? accentText : subtextColor,
+                      size: 14,
+                    ),
                   ),
-                ),
-                alignment: Alignment.center,
-                child: HugeIcon(
-                  icon: HugeIcons.strokeRoundedBookmark02,
-                  color: isBookmarked ? accentText : subtextColor,
-                  size: 14,
                 ),
               ),
             ),
           ],
         ),
 
-        // 2. Collapsible Concept Clue Banner
+        // 2. Collapsible Clue Banner (only when tapped and clue exists)
         if (_showHint && hasClue) ...[
           const SizedBox(height: 12),
           Container(
@@ -918,25 +822,12 @@ class _TopicDrillEngineSheetState extends State<TopicDrillEngineSheet>
               borderRadius: BorderRadius.circular(16),
               border: Border.all(color: accentText.withValues(alpha: 0.16)),
             ),
-            child: RichText(
-              text: TextSpan(
-                style: TextStyle(
-                  fontSize: 12,
-                  height: 1.45,
-                  color: textColor,
-                ),
-                children: [
-                  const TextSpan(
-                    text: 'Concept Clue: ',
-                    style: TextStyle(fontWeight: FontWeight.w800),
-                  ),
-                  TextSpan(
-                    text: (q.sourceReference != null &&
-                            q.sourceReference!.trim().isNotEmpty)
-                        ? '${q.sourceReference} — Focus on core principles matching ${q.topicCode}.'
-                        : 'Eliminate options contradicting conservation or fundamental units for ${q.topicCode}.',
-                  ),
-                ],
+            child: AcedexMathText(
+              clueText,
+              style: TextStyle(
+                fontSize: 12,
+                height: 1.45,
+                color: textColor,
               ),
             ),
           ),
@@ -945,7 +836,7 @@ class _TopicDrillEngineSheetState extends State<TopicDrillEngineSheet>
         const SizedBox(height: 14),
 
         // 3. Question Stem
-        Text(
+        AcedexMathText(
           q.q,
           style: TextStyle(
             fontSize: 17,
@@ -953,17 +844,6 @@ class _TopicDrillEngineSheetState extends State<TopicDrillEngineSheet>
             color: textColor,
             height: 1.42,
             letterSpacing: -0.2,
-          ),
-        ),
-
-        const SizedBox(height: 7),
-
-        Text(
-          'Tap an option to select • Tap eye icon to cross out distractors',
-          style: TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.w500,
-            color: subtextColor,
           ),
         ),
 
@@ -1031,29 +911,10 @@ class _TopicDrillEngineSheetState extends State<TopicDrillEngineSheet>
                         ),
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: raisedBg,
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: Text(
-                        q.topicCode,
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w800,
-                          color: accentText,
-                        ),
-                      ),
-                    ),
                   ],
                 ),
                 const SizedBox(height: 7),
-                Text(
+                AcedexMathText(
                   q.explanation,
                   style: TextStyle(
                     fontSize: 12.5,
@@ -1069,6 +930,14 @@ class _TopicDrillEngineSheetState extends State<TopicDrillEngineSheet>
         ],
       ],
     );
+  }
+
+  String _cleanOptionText(String raw) {
+    return raw
+        .trim()
+        .replaceFirst(RegExp(r'^[A-Da-d][\.\)\:\-]\s+'), '')
+        .replaceFirst(RegExp(r'^[A-Da-d][\.\)\:\-]\s+'), '')
+        .trim();
   }
 
   Widget _buildOptionCard(
@@ -1171,8 +1040,9 @@ class _TopicDrillEngineSheetState extends State<TopicDrillEngineSheet>
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: Text(
-                '$letter. $optionText',
+              child: AcedexMathText(
+                _cleanOptionText(optionText),
+                lineThrough: isEliminated,
                 style: TextStyle(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w600,
@@ -1188,21 +1058,32 @@ class _TopicDrillEngineSheetState extends State<TopicDrillEngineSheet>
             ),
             if (!isSubmitted) ...[
               const SizedBox(width: 6),
-              GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => _handleToggleEliminate(index),
-                child: Container(
-                  width: 28,
-                  height: 28,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: isEliminated ? accentSoft : Colors.transparent,
-                  ),
-                  alignment: Alignment.center,
-                  child: HugeIcon(
-                    icon: HugeIcons.strokeRoundedViewOffSlash,
-                    color: isEliminated ? accentText : subtextColor,
-                    size: 14,
+              Tooltip(
+                message: isEliminated
+                    ? 'Restore option $letter'
+                    : 'Cross out distractor $letter',
+                child: Semantics(
+                  button: true,
+                  label: isEliminated
+                      ? 'Restore option $letter'
+                      : 'Cross out distractor $letter',
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => _handleToggleEliminate(index),
+                    child: Container(
+                      width: 28,
+                      height: 28,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: isEliminated ? accentSoft : Colors.transparent,
+                      ),
+                      alignment: Alignment.center,
+                      child: HugeIcon(
+                        icon: HugeIcons.strokeRoundedViewOffSlash,
+                        color: isEliminated ? accentText : subtextColor,
+                        size: 14,
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -1234,6 +1115,7 @@ class _TopicDrillEngineSheetState extends State<TopicDrillEngineSheet>
     required Color cardBg,
     required Color lineColor,
     required Color textColor,
+    required Color subtextColor,
     required Color accentFill,
     required int total,
   }) {
@@ -1243,7 +1125,7 @@ class _TopicDrillEngineSheetState extends State<TopicDrillEngineSheet>
 
     final String primaryText;
     if (!isSubmitted) {
-      primaryText = hasSelection ? 'Check Answer' : 'Select an Answer';
+      primaryText = 'Check Answer';
     } else if (_currentIndex < total - 1) {
       primaryText = 'Next Question';
     } else {
@@ -1258,25 +1140,37 @@ class _TopicDrillEngineSheetState extends State<TopicDrillEngineSheet>
       ),
       child: Row(
         children: [
-          Opacity(
-            opacity: _currentIndex > 0 ? 1.0 : 0.4,
-            child: AcedexBounceable(
-              onTap: _currentIndex > 0
-                  ? () => _goToQuestion(_currentIndex - 1)
-                  : null,
-              child: Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: cardBg,
-                  border: Border.all(color: lineColor),
-                ),
-                alignment: Alignment.center,
-                child: HugeIcon(
-                  icon: HugeIcons.strokeRoundedArrowLeft01,
-                  color: textColor,
-                  size: 19,
+          Tooltip(
+            message: 'Previous question',
+            child: Semantics(
+              button: true,
+              enabled: _currentIndex > 0,
+              label: 'Previous question',
+              child: AcedexBounceable(
+                onTap: _currentIndex > 0
+                    ? () => _goToQuestion(_currentIndex - 1)
+                    : null,
+                child: Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: cardBg,
+                    border: Border.all(
+                      color: _currentIndex > 0
+                          ? subtextColor.withValues(alpha: 0.42)
+                          : lineColor,
+                      width: 1.2,
+                    ),
+                  ),
+                  alignment: Alignment.center,
+                  child: HugeIcon(
+                    icon: HugeIcons.strokeRoundedArrowLeft01,
+                    color: _currentIndex > 0
+                        ? textColor
+                        : subtextColor.withValues(alpha: 0.55),
+                    size: 19,
+                  ),
                 ),
               ),
             ),

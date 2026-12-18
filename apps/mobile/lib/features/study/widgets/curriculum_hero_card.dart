@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/ui/animations/bounceable.dart';
@@ -8,7 +9,7 @@ import '../models/study_models.dart';
 class CurriculumHeroCard extends StatefulWidget {
   final SubjectCurriculum subject;
   final String lastTopicLabel;
-  final VoidCallback onResumeNote;
+  final FutureOr<void> Function() onResumeNote;
   final String? ctaLabel;
   final int grade;
 
@@ -28,16 +29,17 @@ class CurriculumHeroCard extends StatefulWidget {
 class _CurriculumHeroCardState extends State<CurriculumHeroCard> {
   bool _isLoadingAction = false;
 
-  void _handleActionTap() {
+  Future<void> _handleActionTap() async {
     if (_isLoadingAction) return;
     setState(() => _isLoadingAction = true);
 
-    Future.delayed(const Duration(milliseconds: 500), () {
+    try {
+      await widget.onResumeNote();
+    } finally {
       if (mounted) {
         setState(() => _isLoadingAction = false);
-        widget.onResumeNote();
       }
-    });
+    }
   }
 
   @override

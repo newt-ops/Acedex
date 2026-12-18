@@ -9,13 +9,11 @@ import '../models/dashboard_data.dart';
 class _PlanSubject {
   final String id;
   final String name;
-  final List<String> suggestions;
   final List<List<dynamic>> iconData;
 
   const _PlanSubject({
     required this.id,
     required this.name,
-    required this.suggestions,
     required this.iconData,
   });
 }
@@ -24,61 +22,31 @@ const List<_PlanSubject> _planSubjects = [
   _PlanSubject(
     id: 'physics',
     name: 'Physics',
-    suggestions: [
-      'Electromagnetism • Unit 4',
-      '2017 EUEE Past Paper',
-      'Optics Formulas',
-    ],
     iconData: HugeIcons.strokeRoundedAtom01,
   ),
   _PlanSubject(
     id: 'mathematics',
     name: 'Mathematics',
-    suggestions: [
-      'Definite Integrals • Unit 5',
-      '2017 EUEE Calculus Drill',
-      'Vectors & Matrices',
-    ],
     iconData: HugeIcons.strokeRoundedCalculate,
   ),
   _PlanSubject(
     id: 'chemistry',
     name: 'Chemistry',
-    suggestions: [
-      'Electrochemistry • Nernst Eq',
-      '2016 EUEE Equilibrium',
-      'Organic Pathways',
-    ],
     iconData: HugeIcons.strokeRoundedChemistry01,
   ),
   _PlanSubject(
     id: 'biology',
     name: 'Biology',
-    suggestions: [
-      'DNA Replication • Unit 4',
-      '2016 EUEE Genetics Quiz',
-      'Cellular Respiration',
-    ],
     iconData: HugeIcons.strokeRoundedDna,
   ),
   _PlanSubject(
     id: 'english',
     name: 'English',
-    suggestions: [
-      'Inference & Comprehension',
-      '2017 EUEE Grammar Drill',
-      'Sentence Completion',
-    ],
     iconData: HugeIcons.strokeRoundedBook02,
   ),
   _PlanSubject(
     id: 'aptitude',
     name: 'Aptitude',
-    suggestions: [
-      'Analytical Pattern Set',
-      '2017 EUEE Logic Sprint',
-      'Quantitative Analogies',
-    ],
     iconData: HugeIcons.strokeRoundedIdea01,
   ),
 ];
@@ -116,7 +84,6 @@ class _AddStudyPlanSheetState extends State<AddStudyPlanSheet> {
   late final TextEditingController _topicController;
   final FocusNode _topicFocusNode = FocusNode();
   bool _isTopicFocused = false;
-  bool _suggestionsHiddenAfterSelect = false;
 
   int _startMinutes = 16 * 60 + 30; // 04:30 PM
   int _endMinutes = 17 * 60 + 30; // 05:30 PM
@@ -138,9 +105,6 @@ class _AddStudyPlanSheetState extends State<AddStudyPlanSheet> {
       if (mounted) {
         setState(() {
           _isTopicFocused = _topicFocusNode.hasFocus;
-          if (_isTopicFocused) {
-            _suggestionsHiddenAfterSelect = false;
-          }
         });
       }
     });
@@ -179,22 +143,7 @@ class _AddStudyPlanSheetState extends State<AddStudyPlanSheet> {
     if (_selectedSubjectId == id) return;
     setState(() {
       _selectedSubjectId = id;
-      if (_suggestionsHiddenAfterSelect || _topicController.text.trim().isEmpty) {
-        _topicController.clear();
-        _suggestionsHiddenAfterSelect = false;
-      }
     });
-  }
-
-  void _selectSuggestion(String suggestion) {
-    HapticFeedback.selectionClick();
-    setState(() {
-      _topicController.text = suggestion;
-      _topicController.selection =
-          TextSelection.collapsed(offset: suggestion.length);
-      _suggestionsHiddenAfterSelect = true;
-    });
-    _topicFocusNode.unfocus();
   }
 
   Future<void> _pickStartTime() async {
@@ -278,13 +227,6 @@ class _AddStudyPlanSheetState extends State<AddStudyPlanSheet> {
     final durationMins = _durationMinutes;
     final isCustomDuration = !_presetDurations.contains(durationMins);
     final enteredTopic = _topicController.text.trim();
-    final availableSuggestions = _currentSubject.suggestions
-        .where((s) => s.trim().toLowerCase() != enteredTopic.toLowerCase())
-        .toList();
-    final showSuggestions =
-        !_suggestionsHiddenAfterSelect &&
-        (enteredTopic.isEmpty || _isTopicFocused) &&
-        availableSuggestions.isNotEmpty;
 
     final screenHeight = MediaQuery.sizeOf(context).height;
     final viewInsetBottom = MediaQuery.viewInsetsOf(context).bottom;
@@ -514,9 +456,7 @@ class _AddStudyPlanSheetState extends State<AddStudyPlanSheet> {
                                     color: subtextColor.withValues(alpha: 0.7),
                                   ),
                                 ),
-                                onChanged: (_) => setState(() {
-                                  _suggestionsHiddenAfterSelect = false;
-                                }),
+                                onChanged: (_) => setState(() {}),
                               ),
                             ),
                             if (_topicController.text.isNotEmpty)
@@ -530,7 +470,6 @@ class _AddStudyPlanSheetState extends State<AddStudyPlanSheet> {
                                       HapticFeedback.selectionClick();
                                       setState(() {
                                         _topicController.clear();
-                                        _suggestionsHiddenAfterSelect = false;
                                       });
                                     },
                                     child: Container(
@@ -554,38 +493,6 @@ class _AddStudyPlanSheetState extends State<AddStudyPlanSheet> {
                         ),
                       ),
                     ),
-
-                    if (showSuggestions) ...[
-                      const SizedBox(height: 10),
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 6,
-                        children: availableSuggestions.map((suggestion) {
-                          return AcedexBounceable(
-                            onTap: () => _selectSuggestion(suggestion),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 11,
-                                vertical: 6,
-                              ),
-                              decoration: BoxDecoration(
-                                color: surfaceColor,
-                                borderRadius: BorderRadius.circular(999),
-                                border: Border.all(color: lineBorder),
-                              ),
-                              child: Text(
-                                suggestion,
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
-                                  color: theme.colorScheme.onSurface,
-                                ),
-                              ),
-                            ),
-                          );
-                        }).toList(),
-                      ),
-                    ],
 
                     const SizedBox(height: 16),
                     Divider(height: 1, thickness: 1, color: lineBorder),

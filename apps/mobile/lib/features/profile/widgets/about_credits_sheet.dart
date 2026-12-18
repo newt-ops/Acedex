@@ -1,20 +1,26 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:hugeicons/hugeicons.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/ui/ui.dart';
 
 class _TeamCredit {
   final String initials;
+  final String avatarAsset;
   final String name;
   final String role;
   final String scope;
+  final List<String> tags;
   final bool isFounder;
 
   const _TeamCredit({
     required this.initials,
+    required this.avatarAsset,
     required this.name,
     required this.role,
     required this.scope,
+    required this.tags,
     this.isFounder = false,
   });
 }
@@ -22,32 +28,49 @@ class _TeamCredit {
 const List<_TeamCredit> _credits = [
   _TeamCredit(
     initials: 'AM',
+    avatarAsset: 'assets/images/team/aymen.png',
     name: 'Aymen M.',
-    role: 'Founder, CEO & Lead Developer',
-    scope: 'Mobile, API & Web · Economics, Biology, History & Mathematics',
+    role: 'CEO & Lead Developer',
+    scope:
+        'Platform architecture across mobile, backend API, and web, alongside Economics, Biology, History, and Mathematics content.',
+    tags: [
+      'Mobile, API & Web',
+      'Economics',
+      'Biology & History',
+      'Mathematics',
+    ],
     isFounder: true,
   ),
   _TeamCredit(
     initials: 'DS',
+    avatarAsset: 'assets/images/team/dagim.png',
     name: 'Dagim S.',
-    role: 'Curriculum Contributor',
-    scope: 'Physics & English · Notes & Questions',
+    role: 'Curriculum & Content Contributor',
+    scope:
+        'Authored Physics and English quick notes, unit summaries, and EUEE practice question banks.',
+    tags: ['Physics', 'English', 'Quick Notes', 'EUEE Banks'],
   ),
   _TeamCredit(
     initials: 'NE',
+    avatarAsset: 'assets/images/team/nebiyu.png',
     name: 'Nebiyu E.',
     role: 'Curriculum Contributor',
-    scope: 'Chemistry · Notes & Questions',
+    scope:
+        'Authored Chemistry unit notes, core equations, and assessment question sets.',
+    tags: ['Chemistry', 'Core Equations', 'Unit Notes', 'Assessments'],
   ),
   _TeamCredit(
     initials: 'AA',
+    avatarAsset: 'assets/images/team/abel.png',
     name: 'Abel A.',
     role: 'Curriculum Contributor',
-    scope: 'Geography · Notes & Questions',
+    scope:
+        'Authored Geography unit summaries, key concepts, and EUEE practice questions.',
+    tags: ['Geography', 'Unit Summaries', 'Key Concepts', 'EUEE Practice'],
   ),
 ];
 
-/// Minimalist Bottom Sheet: About Acedex & Team Credits
+/// Minimalist Bottom Sheet: About Acedex & Team Credits Fan Deck
 class AboutCreditsSheet extends StatelessWidget {
   const AboutCreditsSheet({super.key});
 
@@ -66,15 +89,18 @@ class AboutCreditsSheet extends StatelessWidget {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final accentColor = isDark ? AppColors.accentDark : AppColors.accentLight;
-    final accentSoftColor = isDark ? AppColors.accentSoftDark : AppColors.accentSoftLight;
-    final subtextColor = isDark ? AppColors.darkSubtext : AppColors.lightSubtext;
+    final subtextColor = isDark
+        ? AppColors.darkSubtext
+        : AppColors.lightSubtext;
     final lineColor = isDark ? AppColors.darkLine : AppColors.lightLine;
-    final surfaceColor = isDark ? AppColors.darkSurface : AppColors.lightSurface;
+    final surfaceColor = isDark
+        ? AppColors.darkSurface
+        : AppColors.lightSurface;
     final sheetBg = isDark ? AppColors.darkRaised : AppColors.lightRaised;
 
     return Container(
       constraints: BoxConstraints(
-        maxHeight: MediaQuery.of(context).size.height * 0.82,
+        maxHeight: MediaQuery.of(context).size.height * 0.88,
       ),
       decoration: BoxDecoration(
         color: sheetBg,
@@ -168,7 +194,7 @@ class AboutCreditsSheet extends StatelessWidget {
                               ),
                             ),
                             Text(
-                              'v2.2.0 · Tepi, Ethiopia',
+                              'v2.3.1 · Tepi, Ethiopia',
                               style: TextStyle(
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.w500,
@@ -190,100 +216,712 @@ class AboutCreditsSheet extends StatelessWidget {
                         color: subtextColor,
                       ),
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 10),
 
-                    Container(
-                      decoration: BoxDecoration(
-                        color: surfaceColor,
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(color: lineColor),
-                      ),
-                      child: Column(
-                        children: [
-                          for (int i = 0; i < _credits.length; i++) ...[
-                            if (i > 0) Divider(height: 1, color: lineColor),
-                            Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                                vertical: 12,
-                              ),
-                              child: Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Container(
-                                    width: 34,
-                                    height: 34,
-                                    decoration: BoxDecoration(
-                                      color: _credits[i].isFounder
-                                          ? accentSoftColor
-                                          : sheetBg,
-                                      shape: BoxShape.circle,
-                                      border: Border.all(
-                                        color: _credits[i].isFounder
-                                            ? accentColor.withValues(alpha: 0.35)
-                                            : lineColor,
-                                      ),
-                                    ),
-                                    alignment: Alignment.center,
-                                    child: Text(
-                                      _credits[i].initials,
-                                      style: TextStyle(
-                                        fontSize: 11.5,
-                                        fontWeight: FontWeight.w800,
-                                        color: _credits[i].isFounder
-                                            ? accentColor
-                                            : theme.colorScheme.onSurface,
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          _credits[i].name,
-                                          style: TextStyle(
-                                            fontSize: 13.5,
-                                            fontWeight: FontWeight.w800,
-                                            color: theme.colorScheme.onSurface,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 1),
-                                        Text(
-                                          _credits[i].role,
-                                          style: TextStyle(
-                                            fontSize: 11.5,
-                                            fontWeight: FontWeight.w700,
-                                            color: accentColor,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 2),
-                                        Text(
-                                          _credits[i].scope,
-                                          style: TextStyle(
-                                            fontSize: 11.5,
-                                            fontWeight: FontWeight.w500,
-                                            color: subtextColor,
-                                            height: 1.35,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
+                    const _TeamContributorsFanDeck(),
                   ],
                 ),
               ),
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _TeamContributorsFanDeck extends StatefulWidget {
+  const _TeamContributorsFanDeck();
+
+  @override
+  State<_TeamContributorsFanDeck> createState() =>
+      _TeamContributorsFanDeckState();
+}
+
+class _TeamContributorsFanDeckState extends State<_TeamContributorsFanDeck> {
+  static const Curve _springCurve = Cubic(0.34, 1.38, 0.64, 1.0);
+  static const double _cardHeight = 354;
+  static const double _avatarDiameter = 92;
+
+  int _activeIndex = 0;
+  double _dragDx = 0;
+  Offset? _hoverTilt; // x: rotateY, y: rotateX in radians
+
+  int get _total => _credits.length;
+
+  void _setActiveCard(int index) {
+    setState(() {
+      _activeIndex = ((index % _total) + _total) % _total;
+      _dragDx = 0;
+      _hoverTilt = null;
+    });
+  }
+
+  void _nextCard() => _setActiveCard(_activeIndex + 1);
+  void _prevCard() => _setActiveCard(_activeIndex - 1);
+
+  int _relativeOffset(int index) {
+    var offset = (index - _activeIndex + _total) % _total;
+    if (offset > _total ~/ 2) offset -= _total;
+    return offset;
+  }
+
+  int _zPriority(int offset) {
+    if (offset == 0) return 3;
+    if (offset == -1 || offset == 1) return 2;
+    return 1;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final accentColor = isDark ? AppColors.accentDark : AppColors.accentLight;
+    final accentTextColor = isDark
+        ? AppColors.accentTextDark
+        : AppColors.accentLight;
+    final lineColor = isDark ? AppColors.darkLine : AppColors.lightLine;
+    final surfaceColor = isDark
+        ? AppColors.darkSurface
+        : AppColors.lightSurface;
+
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.arrowRight): _nextCard,
+        const SingleActivator(LogicalKeyboardKey.arrowLeft): _prevCard,
+      },
+      child: Focus(
+        autofocus: true,
+        child: Column(
+          children: [
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final maxW = constraints.maxWidth;
+                final cardWidth = math.min(264.0, maxW - 56);
+                final sideShift = ((maxW - cardWidth) * 0.42).clamp(44.0, 86.0);
+                final backShift = (sideShift * 1.45).clamp(62.0, 128.0);
+
+                // Sort back-to-front so active card always sits visually on top
+                final orderedIndices = List<int>.generate(_total, (i) => i)
+                  ..sort((a, b) {
+                    final pa = _zPriority(_relativeOffset(a));
+                    final pb = _zPriority(_relativeOffset(b));
+                    return pa.compareTo(pb);
+                  });
+
+                return GestureDetector(
+                  behavior: HitTestBehavior.translucent,
+                  onHorizontalDragUpdate: (details) {
+                    setState(() {
+                      _dragDx = (_dragDx + details.delta.dx).clamp(-72.0, 72.0);
+                    });
+                  },
+                  onHorizontalDragEnd: (details) {
+                    final velocity = details.primaryVelocity ?? 0;
+                    if (_dragDx < -36 || velocity < -260) {
+                      _nextCard();
+                    } else if (_dragDx > 36 || velocity > 260) {
+                      _prevCard();
+                    } else {
+                      setState(() => _dragDx = 0);
+                    }
+                  },
+                  onHorizontalDragCancel: () {
+                    setState(() => _dragDx = 0);
+                  },
+                  child: SizedBox(
+                    height: _cardHeight + 82,
+                    width: double.infinity,
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      alignment: Alignment.topCenter,
+                      children: [
+                        for (final idx in orderedIndices)
+                          _buildAnimatedFanCard(
+                            context: context,
+                            index: idx,
+                            member: _credits[idx],
+                            offset: _relativeOffset(idx),
+                            cardWidth: cardWidth,
+                            sideShift: sideShift,
+                            backShift: backShift,
+                          ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+
+            const SizedBox(height: 4),
+
+            // Prev / Dots / Next controls
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Semantics(
+                  label: 'Previous contributor',
+                  button: true,
+                  child: AcedexBounceable(
+                    onTap: _prevCard,
+                    child: Container(
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        color: surfaceColor,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: lineColor),
+                      ),
+                      alignment: Alignment.center,
+                      child: HugeIcon(
+                        icon: HugeIcons.strokeRoundedArrowLeft01,
+                        color: theme.colorScheme.onSurface,
+                        size: 17,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 16),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (int i = 0; i < _total; i++)
+                      GestureDetector(
+                        onTap: () => _setActiveCard(i),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 4,
+                            vertical: 8,
+                          ),
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 300),
+                            curve: Curves.easeOutCubic,
+                            height: 7,
+                            width: i == _activeIndex ? 24 : 7,
+                            decoration: BoxDecoration(
+                              color: i == _activeIndex
+                                  ? (isDark ? accentTextColor : accentColor)
+                                  : lineColor,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(width: 16),
+                Semantics(
+                  label: 'Next contributor',
+                  button: true,
+                  child: AcedexBounceable(
+                    onTap: _nextCard,
+                    child: Container(
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        color: surfaceColor,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: lineColor),
+                      ),
+                      alignment: Alignment.center,
+                      child: HugeIcon(
+                        icon: HugeIcons.strokeRoundedArrowRight01,
+                        color: theme.colorScheme.onSurface,
+                        size: 17,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAnimatedFanCard({
+    required BuildContext context,
+    required int index,
+    required _TeamCredit member,
+    required int offset,
+    required double cardWidth,
+    required double sideShift,
+    required double backShift,
+  }) {
+    final isCurrent = offset == 0;
+
+    late double targetDx;
+    late double targetDy;
+    late double targetAngle;
+    late double targetScale;
+    late double targetOpacity;
+
+    if (offset == 0) {
+      targetDx = _dragDx;
+      targetDy = 52;
+      targetAngle = (_dragDx / 260) * (4 * math.pi / 180);
+      targetScale = _hoverTilt != null ? 1.02 : 1.0;
+      targetOpacity = 1.0;
+    } else if (offset == -1) {
+      targetDx = -sideShift + (_dragDx * 0.18);
+      targetDy = 66;
+      targetAngle = -7.5 * math.pi / 180;
+      targetScale = 0.92;
+      targetOpacity = 0.92;
+    } else if (offset == 1) {
+      targetDx = sideShift + (_dragDx * 0.18);
+      targetDy = 66;
+      targetAngle = 7.5 * math.pi / 180;
+      targetScale = 0.92;
+      targetOpacity = 0.92;
+    } else {
+      targetDx = -backShift;
+      targetDy = 76;
+      targetAngle = -13.0 * math.pi / 180;
+      targetScale = 0.84;
+      targetOpacity = 0.68;
+    }
+
+    final duration = _dragDx != 0 || _hoverTilt != null
+        ? const Duration(milliseconds: 90)
+        : const Duration(milliseconds: 520);
+
+    return Positioned(
+      top: 0,
+      child: _AnimatedFanPosition(
+        duration: duration,
+        curve: _dragDx != 0 ? Curves.easeOut : _springCurve,
+        dx: targetDx,
+        dy: targetDy,
+        angle: targetAngle,
+        scale: targetScale,
+        opacity: targetOpacity,
+        tilt: isCurrent ? (_hoverTilt ?? Offset.zero) : Offset.zero,
+        child: Builder(
+          builder: (cardContext) {
+            return MouseRegion(
+              onHover: isCurrent
+                  ? (event) {
+                      final box = cardContext.findRenderObject() as RenderBox?;
+                      if (box == null) return;
+                      final local = box.globalToLocal(event.position);
+                      final nx = ((local.dx / cardWidth) - 0.5) * 2;
+                      final ny = ((local.dy / _cardHeight) - 0.5) * 2;
+                      setState(() {
+                        _hoverTilt = Offset(
+                          (nx.clamp(-1.0, 1.0)) * (6 * math.pi / 180),
+                          (-ny.clamp(-1.0, 1.0)) * (6 * math.pi / 180),
+                        );
+                      });
+                    }
+                  : null,
+              onExit: isCurrent
+                  ? (_) {
+                      if (_hoverTilt != null) {
+                        setState(() => _hoverTilt = null);
+                      }
+                    }
+                  : null,
+              child: GestureDetector(
+                onTap: () {
+                  if (isCurrent) {
+                    _nextCard();
+                  } else {
+                    _setActiveCard(index);
+                  }
+                },
+                child: _ContributorCardSurface(
+                  member: member,
+                  width: cardWidth,
+                  height: _cardHeight,
+                  avatarDiameter: _avatarDiameter,
+                  isActive: isCurrent,
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _AnimatedFanPosition extends StatelessWidget {
+  final Duration duration;
+  final Curve curve;
+  final double dx;
+  final double dy;
+  final double angle;
+  final double scale;
+  final double opacity;
+  final Offset tilt;
+  final Widget child;
+
+  const _AnimatedFanPosition({
+    required this.duration,
+    required this.curve,
+    required this.dx,
+    required this.dy,
+    required this.angle,
+    required this.scale,
+    required this.opacity,
+    required this.tilt,
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<_FanTransformValues>(
+      tween: _FanTransformTween(
+        end: _FanTransformValues(
+          dx: dx,
+          dy: dy,
+          angle: angle,
+          scale: scale,
+          tiltX: tilt.dy,
+          tiltY: tilt.dx,
+        ),
+      ),
+      duration: duration,
+      curve: curve,
+      child: child,
+      builder: (context, values, childWidget) {
+        return AnimatedOpacity(
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOutCubic,
+          opacity: opacity.clamp(0.0, 1.0),
+          child: Transform.translate(
+            offset: Offset(values.dx, values.dy),
+            child: Transform.rotate(
+              angle: values.angle,
+              alignment: Alignment.bottomCenter,
+              child: Transform.scale(
+                scale: values.scale,
+                alignment: Alignment.bottomCenter,
+                child: Transform(
+                  alignment: Alignment.center,
+                  transform: Matrix4.identity()
+                    ..setEntry(3, 2, 0.0008)
+                    ..rotateX(values.tiltX)
+                    ..rotateY(values.tiltY),
+                  child: childWidget,
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _FanTransformValues {
+  final double dx;
+  final double dy;
+  final double angle;
+  final double scale;
+  final double tiltX;
+  final double tiltY;
+
+  const _FanTransformValues({
+    required this.dx,
+    required this.dy,
+    required this.angle,
+    required this.scale,
+    required this.tiltX,
+    required this.tiltY,
+  });
+}
+
+class _FanTransformTween extends Tween<_FanTransformValues> {
+  _FanTransformTween({required _FanTransformValues end})
+    : super(begin: end, end: end);
+
+  @override
+  _FanTransformValues lerp(double t) {
+    final b = begin!;
+    final e = end!;
+    return _FanTransformValues(
+      dx: b.dx + (e.dx - b.dx) * t,
+      dy: b.dy + (e.dy - b.dy) * t,
+      angle: b.angle + (e.angle - b.angle) * t,
+      scale: b.scale + (e.scale - b.scale) * t,
+      tiltX: b.tiltX + (e.tiltX - b.tiltX) * t,
+      tiltY: b.tiltY + (e.tiltY - b.tiltY) * t,
+    );
+  }
+}
+
+class _ContributorCardSurface extends StatelessWidget {
+  final _TeamCredit member;
+  final double width;
+  final double height;
+  final double avatarDiameter;
+  final bool isActive;
+
+  const _ContributorCardSurface({
+    required this.member,
+    required this.width,
+    required this.height,
+    required this.avatarDiameter,
+    required this.isActive,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final accentColor = isDark ? AppColors.accentDark : AppColors.accentLight;
+    final accentTextColor = isDark
+        ? AppColors.accentTextDark
+        : AppColors.accentLight;
+    final accentSoftColor = isDark
+        ? AppColors.accentSoftDark
+        : AppColors.accentSoftLight;
+    final subtextColor = isDark
+        ? AppColors.darkSubtext
+        : AppColors.lightSubtext;
+    final lineColor = isDark ? AppColors.darkLine : AppColors.lightLine;
+    final cardSurface = isDark ? AppColors.darkSurface : AppColors.lightSurface;
+    final mutedSurface = isDark
+        ? AppColors.darkRaised
+        : AppColors.lightMutedSurface;
+    final verifiedBlue = isDark
+        ? const Color(0xFF38BDF8)
+        : const Color(0xFF0EA5E9);
+
+    return SizedBox(
+      width: width,
+      height: height,
+      child: Stack(
+        clipBehavior: Clip.none,
+        alignment: Alignment.topCenter,
+        children: [
+          // Main Card Body
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 280),
+            width: width,
+            height: height,
+            padding: const EdgeInsets.fromLTRB(18, 54, 18, 16),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [cardSurface, mutedSurface],
+              ),
+              borderRadius: BorderRadius.circular(28),
+              border: Border.all(
+                width: 1.5,
+                color: isActive
+                    ? (isDark
+                          ? accentTextColor.withValues(alpha: 0.45)
+                          : accentColor.withValues(alpha: 0.45))
+                    : lineColor,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(
+                    alpha: isActive
+                        ? (isDark ? 0.55 : 0.14)
+                        : (isDark ? 0.42 : 0.08),
+                  ),
+                  blurRadius: isActive ? 28 : 18,
+                  offset: Offset(0, isActive ? 14 : 9),
+                ),
+              ],
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Column(
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            member.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 19,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.35,
+                              color: theme.colorScheme.onSurface,
+                            ),
+                          ),
+                        ),
+                        if (member.isFounder) ...[
+                          const SizedBox(width: 6),
+                          Tooltip(
+                            message: 'Verified Founder',
+                            child: Semantics(
+                              container: true,
+                              label: 'Verified Founder',
+                              child: Container(
+                                key: const Key('verified_founder_badge'),
+                                width: 18,
+                                height: 18,
+                                decoration: BoxDecoration(
+                                  color: verifiedBlue,
+                                  shape: BoxShape.circle,
+                                ),
+                                alignment: Alignment.center,
+                                child: const Icon(
+                                  Icons.check_rounded,
+                                  size: 12,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      member.role,
+                      textAlign: TextAlign.center,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                        color: accentTextColor,
+                      ),
+                    ),
+                    Container(
+                      margin: const EdgeInsets.symmetric(vertical: 10),
+                      width: 48,
+                      height: 1,
+                      color: lineColor,
+                    ),
+                    Text(
+                      member.scope,
+                      textAlign: TextAlign.center,
+                      maxLines: 4,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12.2,
+                        height: 1.48,
+                        fontWeight: FontWeight.w400,
+                        color: subtextColor,
+                      ),
+                    ),
+                  ],
+                ),
+
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.only(top: 10),
+                  decoration: BoxDecoration(
+                    border: Border(top: BorderSide(color: lineColor)),
+                  ),
+                  child: Wrap(
+                    alignment: WrapAlignment.center,
+                    spacing: 5,
+                    runSpacing: 5,
+                    children: [
+                      for (final tag in member.tags)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3.5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: isActive ? accentSoftColor : mutedSurface,
+                            borderRadius: BorderRadius.circular(999),
+                            border: isActive
+                                ? null
+                                : Border.all(color: lineColor),
+                          ),
+                          child: Text(
+                            tag,
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                              color: isActive ? accentTextColor : subtextColor,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // Overlapping Floating Avatar Medallion (-46px above top edge)
+          Positioned(
+            top: -(avatarDiameter / 2),
+            child: AnimatedScale(
+              duration: const Duration(milliseconds: 350),
+              curve: Curves.easeOutBack,
+              scale: isActive ? 1.06 : 1.0,
+              child: Container(
+                width: avatarDiameter,
+                height: avatarDiameter,
+                padding: const EdgeInsets.all(5.5),
+                decoration: BoxDecoration(
+                  color: cardSurface,
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    width: 1.5,
+                    color: isActive
+                        ? (isDark ? AppColors.leafHighlight : accentColor)
+                        : lineColor,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(
+                        alpha: isDark ? 0.5 : 0.14,
+                      ),
+                      blurRadius: 16,
+                      offset: const Offset(0, 6),
+                    ),
+                  ],
+                ),
+                child: Container(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: member.isFounder
+                        ? LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: isDark
+                                ? const [Color(0xFF0A874E), Color(0xFF047844)]
+                                : const [Color(0xFF036D3D), Color(0xFF024D2B)],
+                          )
+                        : null,
+                    color: member.isFounder ? null : accentSoftColor,
+                  ),
+                  child: ClipOval(
+                    child: Image.asset(
+                      member.avatarAsset,
+                      fit: BoxFit.cover,
+                      alignment: Alignment.topCenter,
+                      errorBuilder: (_, _, _) => Center(
+                        child: Text(
+                          member.initials,
+                          style: TextStyle(
+                            fontSize: 23,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.5,
+                            color: member.isFounder
+                                ? Colors.white
+                                : accentTextColor,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

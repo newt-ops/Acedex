@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
+import '../../../core/math/acedex_math_formula.dart';
+import '../../../core/math/acedex_math_text.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/ui/animations/bounceable.dart';
 
@@ -199,7 +201,7 @@ class _QuickStudySheetState extends State<QuickStudySheet> {
             ),
           ),
           const SizedBox(height: 6),
-          Text(
+          AcedexMathText(
             'A proton enters a uniform magnetic field B parallel to the field lines (θ = 0°). What is the magnetic force on it?',
             style: TextStyle(
               fontSize: 12.5,
@@ -251,7 +253,7 @@ class _QuickStudySheetState extends State<QuickStudySheet> {
                       : (isDark ? AppColors.darkError : AppColors.error),
                 ),
               ),
-              child: Text(
+              child: AcedexMathText(
                 _isCorrect!
                     ? 'Correct! F = qvB·sin(0°) = 0 N. Ready for Unit 4 drills.'
                     : 'Not quite — when velocity is parallel to B (θ = 0°), sin(0°) = 0 so F = 0 N.',
@@ -296,13 +298,14 @@ class _QuickStudySheetState extends State<QuickStudySheet> {
               color: subtextColor,
             ),
           ),
-          Text(
-            formula,
-            style: TextStyle(
-              fontFamily: 'monospace',
-              fontSize: 12,
+          const SizedBox(width: 12),
+          Flexible(
+            child: AcedexMathFormula(
+              expr: formula,
+              fontSize: 12.5,
               fontWeight: FontWeight.w700,
               color: primaryColor,
+              alignment: Alignment.centerRight,
             ),
           ),
         ],
@@ -366,7 +369,7 @@ class _QuickStudySheetState extends State<QuickStudySheet> {
             ),
             const SizedBox(width: 10),
             Expanded(
-              child: Text(
+              child: AcedexMathText(
                 text,
                 style: TextStyle(
                   fontSize: 12,
