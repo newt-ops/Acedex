@@ -80,6 +80,10 @@ class AcedexAdConfig {
   final String iosGameId;
   final String androidPlacement;
   final String iosPlacement;
+  final String androidAppKey;
+  final String iosAppKey;
+  final String androidRewardedAdUnitId;
+  final String iosRewardedAdUnitId;
   final bool streakRepairEnabled;
   final int streakCooldownHours;
   final bool examAccessEnabled;
@@ -91,8 +95,12 @@ class AcedexAdConfig {
     this.enabled = true,
     this.androidGameId = '6220248',
     this.iosGameId = '6220249',
-    this.androidPlacement = 'Reward_Android_Acedex',
-    this.iosPlacement = 'Rewarded_iOS',
+    this.androidPlacement = 'Rewarded_Android_Bidding',
+    this.iosPlacement = 'Rewarded_iOS_Bidding',
+    this.androidAppKey = '2958ebdad',
+    this.iosAppKey = '',
+    this.androidRewardedAdUnitId = 'fgkuo2rnakvq2x9y',
+    this.iosRewardedAdUnitId = '',
     this.streakRepairEnabled = true,
     this.streakCooldownHours = 24,
     this.examAccessEnabled = true,
@@ -103,6 +111,7 @@ class AcedexAdConfig {
 
   factory AcedexAdConfig.fromJson(Map<String, dynamic> json) {
     final unity = json['unityAds'] as Map<String, dynamic>? ?? {};
+    final levelPlay = json['levelPlay'] as Map<String, dynamic>? ?? {};
     final policies = json['policies'] as Map<String, dynamic>? ?? {};
     final streak = policies['streakRepair'] as Map<String, dynamic>? ?? {};
     final exam = policies['examAccess'] as Map<String, dynamic>? ?? {};
@@ -113,8 +122,13 @@ class AcedexAdConfig {
       androidGameId: unity['androidGameId'] as String? ?? '6220248',
       iosGameId: unity['iosGameId'] as String? ?? '6220249',
       androidPlacement:
-          unity['androidPlacement'] as String? ?? 'Reward_Android_Acedex',
-      iosPlacement: unity['iosPlacement'] as String? ?? 'Rewarded_iOS',
+          unity['androidPlacement'] as String? ?? 'Rewarded_Android_Bidding',
+      iosPlacement: unity['iosPlacement'] as String? ?? 'Rewarded_iOS_Bidding',
+      androidAppKey: levelPlay['androidAppKey'] as String? ?? '2958ebdad',
+      iosAppKey: levelPlay['iosAppKey'] as String? ?? '',
+      androidRewardedAdUnitId:
+          levelPlay['androidRewardedAdUnitId'] as String? ?? 'fgkuo2rnakvq2x9y',
+      iosRewardedAdUnitId: levelPlay['iosRewardedAdUnitId'] as String? ?? '',
       streakRepairEnabled: streak['enabled'] as bool? ?? true,
       streakCooldownHours: (streak['cooldownHours'] as num?)?.toInt() ?? 24,
       examAccessEnabled: exam['enabled'] as bool? ?? true,
@@ -132,6 +146,8 @@ class AcedexAdSession {
   final AcedexRewardType rewardType;
   final String gameId;
   final String placementId;
+  final String? levelPlayAppKey;
+  final String? levelPlayAdUnitId;
   final DateTime startedAtLocal;
   final String expiresAt;
 
@@ -140,16 +156,30 @@ class AcedexAdSession {
     required this.rewardType,
     required this.gameId,
     required this.placementId,
+    this.levelPlayAppKey,
+    this.levelPlayAdUnitId,
     required this.startedAtLocal,
     this.expiresAt = '',
   });
+
+  String get resolvedLevelPlayAppKey =>
+      (levelPlayAppKey != null && levelPlayAppKey!.isNotEmpty)
+          ? levelPlayAppKey!
+          : '2958ebdad';
+
+  String get resolvedLevelPlayAdUnitId =>
+      (levelPlayAdUnitId != null && levelPlayAdUnitId!.isNotEmpty)
+          ? levelPlayAdUnitId!
+          : 'fgkuo2rnakvq2x9y';
 
   factory AcedexAdSession.fromJson(Map<String, dynamic> json) {
     return AcedexAdSession(
       adSessionId: json['adSessionId'] as String? ?? '',
       rewardType: AcedexRewardTypeX.fromApi(json['rewardType'] as String?),
       gameId: json['gameId'] as String? ?? '6220248',
-      placementId: json['placementId'] as String? ?? 'Reward_Android_Acedex',
+      placementId: json['placementId'] as String? ?? 'Rewarded_Android_Bidding',
+      levelPlayAppKey: json['levelPlayAppKey'] as String?,
+      levelPlayAdUnitId: json['levelPlayAdUnitId'] as String?,
       startedAtLocal: DateTime.now(),
       expiresAt: json['expiresAt'] as String? ?? '',
     );

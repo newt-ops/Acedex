@@ -39,10 +39,10 @@ dependencies:
   hugeicons: ^4.4.0
   qr_flutter: ^4.1.0
   image_picker: ^1.2.4
-  unity_ads_plugin: ^0.6.0
   local_auth: ^3.0.2
   flutter_math_fork: ^0.7.4
   path_provider: ^2.1.6
+  unity_levelplay_mediation: ^9.5.0
 
 dev_dependencies:
   flutter_test:

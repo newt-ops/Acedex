@@ -48,6 +48,12 @@ export interface AdConfigData {
     androidPlacement: string;
     iosPlacement: string;
   };
+  levelPlay?: {
+    androidAppKey: string;
+    iosAppKey: string;
+    androidRewardedAdUnitId: string;
+    iosRewardedAdUnitId: string;
+  };
   policies: {
     streakRepair: AdPolicyConfig;
     examAccess: AdPolicyConfig;
@@ -61,6 +67,8 @@ export interface AdSessionResponse {
   rewardType: RewardType;
   gameId: string;
   placementId: string;
+  levelPlayAppKey?: string;
+  levelPlayAdUnitId?: string;
   startedAt: string;
   expiresAt: string;
 }

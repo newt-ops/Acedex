@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:unity_ads_plugin/unity_ads_plugin.dart';
+import 'package:unity_levelplay_mediation/unity_levelplay_mediation.dart';
 import '../../network/api_client.dart';
 import '../../network/api_endpoints.dart';
 import '../models/acedex_ad_models.dart';
@@ -9,18 +9,20 @@ import '../models/acedex_ad_models.dart';
 class RewardedAdSkippedException implements Exception {
   final String message;
   const RewardedAdSkippedException([
-    this.message = 'Please finish watching the rewarded ad to claim your reward.',
+    this.message =
+        'Please finish watching the rewarded ad to claim your reward.',
   ]);
 }
 
 class RewardedAdUnavailableException implements Exception {
   final String message;
   const RewardedAdUnavailableException([
-    this.message = 'Rewarded ad could not be loaded right now. Please check your connection and try again.',
+    this.message =
+        'Rewarded ad could not be loaded right now. Please check your connection and try again.',
   ]);
 }
 
-/// Observes Flutter app lifecycle transitions while a fullscreen Unity Ad Activity is active
+/// Observes Flutter app lifecycle transitions while a fullscreen LevelPlay Ad Activity is active
 /// so rewards are never processed until the student has closed the ad and returned to the app.
 class _AdForegroundResumeObserver with WidgetsBindingObserver {
   bool leftForeground = false;
@@ -50,8 +52,66 @@ class _AdForegroundResumeObserver with WidgetsBindingObserver {
   }
 }
 
+class _LevelPlayInitBridge implements LevelPlayInitListener {
+  final void Function(LevelPlayConfiguration config) onSuccess;
+  final void Function(LevelPlayInitError error) onFailed;
+
+  const _LevelPlayInitBridge({required this.onSuccess, required this.onFailed});
+
+  @override
+  void onInitSuccess(LevelPlayConfiguration configuration) =>
+      onSuccess(configuration);
+
+  @override
+  void onInitFailed(LevelPlayInitError error) => onFailed(error);
+}
+
+class _LevelPlayRewardedBridge implements LevelPlayRewardedAdListener {
+  final void Function(LevelPlayAdInfo adInfo) onLoaded;
+  final void Function(LevelPlayAdError error) onLoadFailed;
+  final void Function(LevelPlayAdError error, LevelPlayAdInfo adInfo)
+  onDisplayFailed;
+  final void Function(LevelPlayReward reward, LevelPlayAdInfo adInfo)
+  onRewarded;
+  final void Function(LevelPlayAdInfo adInfo) onClosed;
+
+  const _LevelPlayRewardedBridge({
+    required this.onLoaded,
+    required this.onLoadFailed,
+    required this.onDisplayFailed,
+    required this.onRewarded,
+    required this.onClosed,
+  });
+
+  @override
+  void onAdLoaded(LevelPlayAdInfo adInfo) => onLoaded(adInfo);
+
+  @override
+  void onAdLoadFailed(LevelPlayAdError error) => onLoadFailed(error);
+
+  @override
+  void onAdDisplayed(LevelPlayAdInfo adInfo) {}
+
+  @override
+  void onAdDisplayFailed(LevelPlayAdError error, LevelPlayAdInfo adInfo) =>
+      onDisplayFailed(error, adInfo);
+
+  @override
+  void onAdClicked(LevelPlayAdInfo adInfo) {}
+
+  @override
+  void onAdInfoChanged(LevelPlayAdInfo adInfo) {}
+
+  @override
+  void onAdRewarded(LevelPlayReward reward, LevelPlayAdInfo adInfo) =>
+      onRewarded(reward, adInfo);
+
+  @override
+  void onAdClosed(LevelPlayAdInfo adInfo) => onClosed(adInfo);
+}
+
 /// Shared repository interface for all rewarded ad features across ACEDEX
-/// (`exam_access`, `offline_pack`, `streak_repair`, `ai_study_plan`).
+/// (`exam_access`, `offline_pack`, `streak_repair`, `ai_study_plan`, `bonus_coins`).
 abstract class AcedexAdsRepository {
   int get minimumWatchSeconds;
   Future<AcedexAdConfig> fetchConfig();
@@ -67,15 +127,16 @@ abstract class AcedexAdsRepository {
   });
 }
 
-/// Common Unity Ads + Backend Monetization Service shared across all ACEDEX features.
+/// Unity LevelPlay Mediation + Backend Monetization Service shared across all ACEDEX features.
 class AcedexAdsService implements AcedexAdsRepository {
   static final AcedexAdsService instance = AcedexAdsService();
 
   final ApiClient _apiClient;
-  String? _initializedGameId;
+  String? _initializedAppKey;
+  Future<bool>? _initInFlight;
 
   AcedexAdsService({ApiClient? apiClient})
-      : _apiClient = apiClient ?? ApiClient.instance;
+    : _apiClient = apiClient ?? ApiClient.instance;
 
   /// Production backend enforces >= 15s elapsed watch time when S2S hasn't verified.
   @override
@@ -134,97 +195,110 @@ class AcedexAdsService implements AcedexAdsRepository {
     return AcedexAdSession.fromJson(data);
   }
 
-  /// Ensures Unity Ads SDK is initialized for the active Game ID.
-  Future<bool> ensureInitialized(String gameId) async {
-    if (!isSupportedNativePlatform) return false;
-
-    try {
-      final alreadyInit = await UnityAds.isInitialized();
-      if (alreadyInit && _initializedGameId == gameId) {
-        return true;
-      }
-    } catch (_) {
-      return false;
-    }
+  /// Ensures Unity LevelPlay SDK is initialized once per session with the active App Key.
+  Future<bool> ensureInitialized(String appKey) async {
+    if (!isSupportedNativePlatform || appKey.trim().isEmpty) return false;
+    if (_initializedAppKey == appKey) return true;
+    if (_initInFlight != null) return _initInFlight!;
 
     final completer = Completer<bool>();
+    final future = completer.future.timeout(
+      const Duration(seconds: 10),
+      onTimeout: () => false,
+    );
+    _initInFlight = future;
+
     try {
-      await UnityAds.init(
-        gameId: gameId,
-        testMode: kDebugMode,
-        onComplete: () {
-          _initializedGameId = gameId;
-          if (!completer.isCompleted) completer.complete(true);
-        },
-        onFailed: (error, message) {
-          debugPrint('[UnityAds init failed] $error: $message');
-          if (!completer.isCompleted) completer.complete(false);
-        },
+      if (kDebugMode) {
+        await LevelPlay.setAdaptersDebug(true);
+      }
+      final request = LevelPlayInitRequest.builder(appKey).build();
+      await LevelPlay.init(
+        initRequest: request,
+        initListener: _LevelPlayInitBridge(
+          onSuccess: (_) {
+            _initializedAppKey = appKey;
+            if (!completer.isCompleted) completer.complete(true);
+          },
+          onFailed: (error) {
+            debugPrint(
+              '[LevelPlay init failed] ${error.errorCode}: ${error.errorMessage}',
+            );
+            if (!completer.isCompleted) completer.complete(false);
+          },
+        ),
       );
-      return await completer.future.timeout(
-        const Duration(seconds: 8),
-        onTimeout: () => false,
-      );
+      return await future;
     } catch (e) {
-      debugPrint('[UnityAds init exception] $e');
+      debugPrint('[LevelPlay init exception] $e');
+      if (!completer.isCompleted) completer.complete(false);
       return false;
+    } finally {
+      _initInFlight = null;
     }
   }
 
   @override
   Future<bool> showUnityRewardedAd(AcedexAdSession session) async {
-    final initialized = await ensureInitialized(session.gameId);
+    final appKey = session.resolvedLevelPlayAppKey;
+    final adUnitId = session.resolvedLevelPlayAdUnitId;
+
+    final initialized = await ensureInitialized(appKey);
     if (!initialized) return false;
 
-    // 1. Load rewarded placement
     final loadCompleter = Completer<bool>();
-    try {
-      await UnityAds.load(
-        placementId: session.placementId,
-        onComplete: (_) {
+    final showCompleter = Completer<bool>();
+    var earnedReward = false;
+
+    final lifecycleObserver = _AdForegroundResumeObserver();
+    WidgetsBinding.instance.addObserver(lifecycleObserver);
+
+    final rewardedAd = LevelPlayRewardedAd(adUnitId: adUnitId);
+    rewardedAd.setListener(
+      _LevelPlayRewardedBridge(
+        onLoaded: (_) {
           if (!loadCompleter.isCompleted) loadCompleter.complete(true);
         },
-        onFailed: (id, error, message) {
-          debugPrint('[UnityAds load failed] $id ($error): $message');
+        onLoadFailed: (error) {
+          debugPrint(
+            '[LevelPlay load failed] ${error.errorCode}: ${error.errorMessage}',
+          );
           if (!loadCompleter.isCompleted) loadCompleter.complete(false);
         },
-      );
+        onDisplayFailed: (error, _) async {
+          debugPrint(
+            '[LevelPlay display failed] ${error.errorCode}: ${error.errorMessage}',
+          );
+          await lifecycleObserver.waitUntilAppResumed();
+          if (!showCompleter.isCompleted) showCompleter.complete(false);
+        },
+        onRewarded: (reward, _) {
+          debugPrint('[LevelPlay rewarded] ${reward.name} (${reward.amount})');
+          earnedReward = true;
+        },
+        onClosed: (_) async {
+          await lifecycleObserver.waitUntilAppResumed();
+          if (showCompleter.isCompleted) return;
+          if (earnedReward) {
+            showCompleter.complete(true);
+          } else {
+            showCompleter.completeError(const RewardedAdSkippedException());
+          }
+        },
+      ),
+    );
+
+    try {
+      await LevelPlay.setDynamicUserId(session.adSessionId);
+      await rewardedAd.loadAd();
 
       final loaded = await loadCompleter.future.timeout(
         const Duration(seconds: 15),
         onTimeout: () => false,
       );
       if (!loaded) return false;
-    } catch (e) {
-      debugPrint('[UnityAds load exception] $e');
-      return false;
-    }
 
-    // 2. Play fullscreen rewarded video passing serverId = adSessionId for Unity S2S
-    final showCompleter = Completer<bool>();
-    final lifecycleObserver = _AdForegroundResumeObserver();
-    WidgetsBinding.instance.addObserver(lifecycleObserver);
-
-    try {
-      await UnityAds.showVideoAd(
-        placementId: session.placementId,
-        serverId: session.adSessionId,
-        onComplete: (_) async {
-          await lifecycleObserver.waitUntilAppResumed();
-          if (!showCompleter.isCompleted) showCompleter.complete(true);
-        },
-        onSkipped: (_) async {
-          await lifecycleObserver.waitUntilAppResumed();
-          if (!showCompleter.isCompleted) {
-            showCompleter.completeError(const RewardedAdSkippedException());
-          }
-        },
-        onFailed: (id, error, message) async {
-          debugPrint('[UnityAds show failed] $id ($error): $message');
-          await lifecycleObserver.waitUntilAppResumed();
-          if (!showCompleter.isCompleted) showCompleter.complete(false);
-        },
-      );
+      await rewardedAd.showAd();
 
       return await showCompleter.future.timeout(
         const Duration(seconds: 120),
@@ -233,10 +307,13 @@ class AcedexAdsService implements AcedexAdsRepository {
     } on RewardedAdSkippedException {
       rethrow;
     } catch (e) {
-      debugPrint('[UnityAds show exception] $e');
+      debugPrint('[LevelPlay show exception] $e');
       return false;
     } finally {
       WidgetsBinding.instance.removeObserver(lifecycleObserver);
+      try {
+        await rewardedAd.dispose();
+      } catch (_) {}
     }
   }
 
@@ -248,10 +325,7 @@ class AcedexAdsService implements AcedexAdsRepository {
     final res = await _apiClient.post(
       ApiEndpoints.adsRewardClaim,
       requiresAuth: true,
-      body: {
-        'adSessionId': adSessionId,
-        'rewardType': rewardType.apiValue,
-      },
+      body: {'adSessionId': adSessionId, 'rewardType': rewardType.apiValue},
     );
     final data = (res['data'] as Map<String, dynamic>?) ?? res;
     return AcedexClaimRewardResult.fromJson(data, adSessionId: adSessionId);
