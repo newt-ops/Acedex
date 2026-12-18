@@ -136,12 +136,31 @@ class _ProfileScreenState extends State<ProfileScreen>
     }
   }
 
-  void _openShareQr() {
-    ShareQrSheet.show(
+  Future<void> _openShareQr() async {
+    await ShareQrSheet.show(
       context,
       record: _record,
       onShowToast: _showToast,
     );
+  }
+
+  Future<void> _confirmSignOut() async {
+    final confirmed = await showAcedexConfirmDialog(
+      context,
+      title: 'Sign Out',
+      message: 'Sign out of your account on this device?',
+      confirmLabel: 'Sign Out',
+      cancelLabel: 'Cancel',
+      isDestructive: true,
+      icon: const HugeIcon(
+        icon: HugeIcons.strokeRoundedLogout01,
+        color: Color(0xFFEF4444),
+        size: 22,
+      ),
+    );
+    if (confirmed == true && mounted) {
+      widget.onSignOut();
+    }
   }
 
   @override
@@ -456,7 +475,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                   size: 18,
                 ),
                 isFullWidth: true,
-                onPressed: widget.onSignOut,
+                onPressed: _confirmSignOut,
               ),
             ],
           ),

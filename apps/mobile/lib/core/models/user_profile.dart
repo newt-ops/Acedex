@@ -4,6 +4,7 @@ class UserProfile {
   final String displayName;
   final String? phone;
   final String? email;
+  final String? avatarUrl;
   final String? gender;
   final int? grade;
   final String? stream;
@@ -16,6 +17,7 @@ class UserProfile {
     required this.displayName,
     this.phone,
     this.email,
+    this.avatarUrl,
     this.gender,
     this.grade,
     this.stream,
@@ -30,6 +32,7 @@ class UserProfile {
       displayName: json['displayName'] as String? ?? 'Student',
       phone: json['phone'] as String?,
       email: json['email'] as String?,
+      avatarUrl: json['avatarUrl'] as String?,
       gender: json['gender'] as String?,
       grade: (json['grade'] as num?)?.toInt(),
       stream: json['stream'] as String?,
@@ -44,6 +47,7 @@ class UserProfile {
     'displayName': displayName,
     if (phone != null) 'phone': phone,
     if (email != null) 'email': email,
+    if (avatarUrl != null) 'avatarUrl': avatarUrl,
     if (gender != null) 'gender': gender,
     if (grade != null) 'grade': grade,
     if (stream != null) 'stream': stream,

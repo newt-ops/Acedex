@@ -6,8 +6,8 @@ enum StudentAvatarType {
 
 /// Student Profile Avatar Model
 ///
-/// Encapsulates local avatar persistence with 5 Quick Studio Presets
-/// ('default', 'monogram', 'scholar', 'atom', 'crest') or custom image base64/file.
+/// Encapsulates local & backend-synced avatar persistence with 5 Quick Studio
+/// Presets ('default', 'monogram', 'scholar', 'atom', 'crest') or custom image base64/file.
 class StudentAvatar {
   final StudentAvatarType type;
   final String presetId;
@@ -38,6 +38,38 @@ class StudentAvatar {
   const StudentAvatar.custom({this.dataBase64, this.filePath})
       : type = StudentAvatarType.custom,
         presetId = 'custom';
+
+  static StudentAvatar fromAvatarUrl(String? avatarUrl) {
+    final trimmed = avatarUrl?.trim() ?? '';
+    if (trimmed.isEmpty) return StudentAvatar.defaultSilhouette;
+    if (trimmed.startsWith('preset:')) {
+      final presetId = trimmed.substring('preset:'.length).trim();
+      if (presetId.isNotEmpty) {
+        return StudentAvatar.preset(presetId);
+      }
+      return StudentAvatar.defaultSilhouette;
+    }
+    if (trimmed.startsWith('data:image')) {
+      final marker = 'base64,';
+      final idx = trimmed.indexOf(marker);
+      if (idx != -1) {
+        final b64 = trimmed.substring(idx + marker.length).trim();
+        if (b64.isNotEmpty) {
+          return StudentAvatar.custom(dataBase64: b64);
+        }
+      }
+    }
+    return StudentAvatar.defaultSilhouette;
+  }
+
+  String toAvatarUrl() {
+    if (type == StudentAvatarType.custom &&
+        dataBase64 != null &&
+        dataBase64!.isNotEmpty) {
+      return 'data:image/jpeg;base64,$dataBase64';
+    }
+    return 'preset:${presetId.isEmpty ? 'default' : presetId}';
+  }
 
   factory StudentAvatar.fromJson(Map<String, dynamic> json) {
     final typeStr = json['type'] as String? ?? 'preset';

@@ -5,6 +5,7 @@ import '../../../core/models/user_profile.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/api_endpoints.dart';
 import '../../../core/storage/auth_storage.dart';
+import '../../progress/models/progress_models.dart';
 import '../models/dashboard_data.dart';
 import '../widgets/curriculum_bento_grid.dart';
 import '../widgets/formula_flashcards_carousel.dart';
@@ -39,12 +40,42 @@ class DashboardScreen extends StatefulWidget {
 }
 
 class _DashboardScreenState extends State<DashboardScreen> {
+  static const Set<String> _naturalCodes = {'MAT', 'PHY', 'BIO', 'CHE', 'ENG'};
+  static const Set<String> _socialCodes = {'MAT', 'ECO', 'GEO', 'HIS', 'ENG'};
+
+  int _trackFilteredCompletedCount(Set<String> completedUnits) {
+    final stream = widget.user?.stream?.toLowerCase().trim();
+    if (stream != 'social' && stream != 'natural') {
+      return completedUnits.length;
+    }
+    final allowed = stream == 'social' ? _socialCodes : _naturalCodes;
+    return completedUnits.where((unitCode) {
+      final dashIdx = unitCode.indexOf('-');
+      final prefix = (dashIdx > 0 ? unitCode.substring(0, dashIdx) : unitCode)
+          .toUpperCase()
+          .trim();
+      return allowed.contains(prefix);
+    }).length;
+  }
+
+  String get _taskStorageKey {
+    final id = widget.user?.id.trim() ?? '';
+    if (id.isNotEmpty) return id;
+    final acx = widget.user?.acedexId.trim() ?? '';
+    if (acx.isNotEmpty) return acx;
+    return 'guest';
+  }
+
   int get _readinessScore {
-    final completedCount =
-        AuthStorage.instance.completedUnitsNotifier.value.length;
+    final completedCount = _trackFilteredCompletedCount(
+      AuthStorage.instance.completedUnitsNotifier.value,
+    );
     final effectiveMastered =
         completedCount > _unitsMastered ? completedCount : _unitsMastered;
-    final total = _totalUnits > 0 ? _totalUnits : 237;
+    final fallbackTotal = ProgressAnalyticsData.defaultTotalUnitsForStream(
+      widget.user?.stream ?? 'natural',
+    );
+    final total = _totalUnits > 0 ? _totalUnits : fallbackTotal;
     if (effectiveMastered == 0) return 0;
     return ((effectiveMastered / total) * 100).round().clamp(0, 100);
   }
@@ -115,7 +146,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
     _flashcards = defaultFlashcardsData;
 
     _unitsMastered = widget.initialUnitsMastered ?? 0;
-    _totalUnits = widget.initialTotalUnits ?? 237;
+    _totalUnits = widget.initialTotalUnits ??
+        ProgressAnalyticsData.defaultTotalUnitsForStream(
+          widget.user?.stream ?? 'natural',
+        );
     _accuracyPct = widget.initialAccuracyPct ?? 0.0;
     final now = DateTime.now();
     final defaultExamDate = now.isBefore(DateTime(now.year, 6, 8, 9, 0))
@@ -123,9 +157,36 @@ class _DashboardScreenState extends State<DashboardScreen> {
         : DateTime(now.year + 1, 6, 8, 9, 0);
     _examDate = widget.initialExamDate ?? defaultExamDate;
 
+    if (widget.initialTasks == null) {
+      unawaited(_loadCachedStudyTasks());
+    }
     unawaited(_fetchLiveDashboardData());
     unawaited(AuthStorage.instance.getCompletedUnits());
     unawaited(AuthStorage.instance.loadDailyFocus());
+  }
+
+  Future<void> _loadCachedStudyTasks() async {
+    final cached = await AuthStorage.instance.getStudyTasks(_taskStorageKey);
+    if (cached != null && mounted && _tasks.isEmpty) {
+      setState(() {
+        _tasks = cached.map(StudyTaskItem.fromJson).toList();
+      });
+    }
+  }
+
+  Future<void> _persistAndSyncStudyTasks() async {
+    if (widget.initialTasks != null) return;
+    final serialized = _tasks.map((t) => t.toJson()).toList();
+    await AuthStorage.instance.saveStudyTasks(_taskStorageKey, serialized);
+    try {
+      await ApiClient.instance.put(
+        ApiEndpoints.progressTasks,
+        body: {'tasks': serialized},
+        requiresAuth: true,
+      );
+    } catch (_) {
+      // Cached locally; will resync on next edit/reconnect
+    }
   }
 
   @override
@@ -180,6 +241,37 @@ class _DashboardScreenState extends State<DashboardScreen> {
     } catch (_) {
       // Offline fallback: June 8, 2026
     }
+
+    if (widget.initialTasks == null) {
+      try {
+        final tasksRes = await ApiClient.instance.get(
+          ApiEndpoints.progressTasks,
+          requiresAuth: true,
+        );
+        final data = tasksRes['data'] ?? tasksRes;
+        final rawTasks = data is Map<String, dynamic> ? data['tasks'] : null;
+        if (rawTasks is List && mounted) {
+          final remoteTasks = rawTasks
+              .whereType<Map<String, dynamic>>()
+              .map(StudyTaskItem.fromJson)
+              .where((t) => t.title.isNotEmpty)
+              .toList();
+          if (remoteTasks.isNotEmpty) {
+            setState(() {
+              _tasks = remoteTasks;
+            });
+            await AuthStorage.instance.saveStudyTasks(
+              _taskStorageKey,
+              remoteTasks.map((t) => t.toJson()).toList(),
+            );
+          } else if (_tasks.isNotEmpty) {
+            unawaited(_persistAndSyncStudyTasks());
+          }
+        }
+      } catch (_) {
+        // Offline fallback: keep local cached tasks
+      }
+    }
   }
 
   void _onToggleStanding() {
@@ -196,6 +288,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         _tasks[index] = current.copyWith(completed: !current.completed);
       }
     });
+    unawaited(_persistAndSyncStudyTasks());
   }
 
   void _onAddTask(String title, String subject, String duration) {
@@ -210,18 +303,21 @@ class _DashboardScreenState extends State<DashboardScreen> {
         ),
       );
     });
+    unawaited(_persistAndSyncStudyTasks());
   }
 
   void _onAddStudyPlan(StudyTaskItem item) {
     setState(() {
       _tasks.add(item);
     });
+    unawaited(_persistAndSyncStudyTasks());
   }
 
   void _onDeleteTask(String id) {
     setState(() {
       _tasks.removeWhere((t) => t.id == id);
     });
+    unawaited(_persistAndSyncStudyTasks());
   }
 
   @override
@@ -253,9 +349,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ValueListenableBuilder<Set<String>>(
                 valueListenable: AuthStorage.instance.completedUnitsNotifier,
                 builder: (context, completedUnits, _) {
-                  final effectiveUnitsMastered = completedUnits.isNotEmpty
-                      ? completedUnits.length
-                      : _unitsMastered;
+                  final trackCompletedCount =
+                      _trackFilteredCompletedCount(completedUnits);
+                  final effectiveUnitsMastered =
+                      trackCompletedCount > _unitsMastered
+                          ? trackCompletedCount
+                          : _unitsMastered;
 
                   return CurriculumBentoGrid(
                     unitsMastered: effectiveUnitsMastered,

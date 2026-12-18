@@ -4,6 +4,7 @@ import '../../../core/economy/economy.dart';
 import '../../../core/models/user_profile.dart';
 import '../../../core/storage/auth_storage.dart';
 import '../../../core/ui/ui.dart';
+import '../../auth/services/auth_service.dart';
 import '../../dashboard/screens/dashboard_screen.dart';
 import '../../ai_study/screens/ai_study_screen.dart';
 import '../../profile/screens/profile_screen.dart';
@@ -35,6 +36,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     AuthStorage.instance.sessionExpiredNotifier
         .addListener(_onSessionExpired);
+    unawaited(AuthService().getProfile());
     // Brief graceful initial skeleton on Home launch
     _loadingTabs.add(0);
     Future.delayed(const Duration(milliseconds: 320), () {
@@ -58,6 +60,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       // Proactively re-validate & silently refresh session tokens while app remains open
+      unawaited(AuthService().getProfile());
       unawaited(EconomyService.instance.syncWalletSilent());
     }
   }

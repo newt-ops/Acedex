@@ -6,6 +6,7 @@ import '../../../../core/models/student_avatar.dart';
 import '../../../../core/storage/auth_storage.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/ui/ui.dart';
+import '../../auth/services/auth_service.dart';
 
 /// Minimalist Bottom Sheet: Profile Photo Picker (Device Upload + 5 Circular Presets)
 class CandidateAvatarPickerSheet extends StatefulWidget {
@@ -65,9 +66,9 @@ class _CandidateAvatarPickerSheetState
       final picker = ImagePicker();
       final image = await picker.pickImage(
         source: ImageSource.gallery,
-        maxWidth: 600,
-        maxHeight: 600,
-        imageQuality: 85,
+        maxWidth: 400,
+        maxHeight: 400,
+        imageQuality: 75,
       );
       if (image != null && mounted) {
         final bytes = await image.readAsBytes();
@@ -84,8 +85,15 @@ class _CandidateAvatarPickerSheetState
   Future<void> _saveAvatar() async {
     if (_isSaving) return;
     setState(() => _isSaving = true);
-    await Future.delayed(const Duration(milliseconds: 420));
+    await Future.delayed(const Duration(milliseconds: 300));
     await AuthStorage.instance.saveAvatar(_stagedAvatar);
+    try {
+      await AuthService().updateProfile(
+        avatarUrl: _stagedAvatar.toAvatarUrl(),
+      );
+    } catch (_) {
+      // Keep local avatar saved cleanly when offline or during offline unit tests
+    }
     if (mounted) {
       setState(() => _isSaving = false);
       Navigator.of(context).pop();

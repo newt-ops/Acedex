@@ -194,7 +194,7 @@ class AboutCreditsSheet extends StatelessWidget {
                               ),
                             ),
                             Text(
-                              'v2.3.1 · Tepi, Ethiopia',
+                              'v2.3.2 · Tepi, Ethiopia',
                               style: TextStyle(
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.w500,

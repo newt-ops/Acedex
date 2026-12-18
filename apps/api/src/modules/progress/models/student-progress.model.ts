@@ -46,6 +46,14 @@ export interface IDailyActivitySubdoc {
   correctAnswers: number;
 }
 
+export interface IStudyTaskSubdoc {
+  id: string;
+  title: string;
+  subject: string;
+  duration: string;
+  completed: boolean;
+}
+
 export interface IStudentWalletSubdoc {
   balance: number;
   lifetimeEarned: number;
@@ -87,6 +95,7 @@ export interface IStudentProgressDocument extends Document {
   aiStudyProgram?: AiStudyProgram;
   topicModules: ITopicModuleProgressSubdoc[];
   dailyActivity: IDailyActivitySubdoc[];
+  studyTasks: IStudyTaskSubdoc[];
   wallet: IStudentWalletSubdoc;
   createdAt: Date;
   updatedAt: Date;
@@ -156,6 +165,17 @@ const DailyActivitySchema = new Schema<IDailyActivitySubdoc>(
   { _id: false }
 );
 
+const StudyTaskSchema = new Schema<IStudyTaskSubdoc>(
+  {
+    id: { type: String, required: true, trim: true },
+    title: { type: String, required: true, trim: true },
+    subject: { type: String, required: true, trim: true },
+    duration: { type: String, required: true, trim: true },
+    completed: { type: Boolean, default: false },
+  },
+  { _id: false }
+);
+
 const StudentProgressSchema = new Schema<IStudentProgressDocument>(
   {
     userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, unique: true, index: true },
@@ -185,6 +205,7 @@ const StudentProgressSchema = new Schema<IStudentProgressDocument>(
     aiStudyProgram: { type: Schema.Types.Mixed, default: undefined },
     topicModules: { type: [TopicModuleProgressSchema], default: [] },
     dailyActivity: { type: [DailyActivitySchema], default: [] },
+    studyTasks: { type: [StudyTaskSchema], default: [] },
     wallet: {
       balance: { type: Number, default: 25, min: 0 },
       lifetimeEarned: { type: Number, default: 25, min: 0 },

@@ -173,7 +173,7 @@ void main() {
       expect(find.text('18,940 XP'), findsOneWidget);
     });
 
-    testWidgets('Study plan: toggling a task updates progress badge and celebration',
+    testWidgets('Study plan: toggling tasks updates progress badge without congratulation banner',
         (tester) async {
       configureViewport(tester);
       await tester.pumpWidget(createDashboardHarness(tasks: sampleTasks));
@@ -189,17 +189,17 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('4 of 4 done'), findsOneWidget);
-      expect(find.text('All daily goals complete! +50 XP'), findsOneWidget);
+      expect(find.text('All daily goals complete! +50 XP'), findsNothing);
       expect(
         find.descendant(
           of: find.byType(StudyPlanSection),
           matching: find.text('100%'),
         ),
-        findsOneWidget,
+        findsNothing,
       );
     });
 
-    testWidgets('Study plan: tapping Add opens AddStudyPlanSheet and adds a new task', (tester) async {
+    testWidgets('Study plan: AddStudyPlanSheet uses custom duration wheel without start/end range', (tester) async {
       configureViewport(tester);
       await tester.pumpWidget(createDashboardHarness());
       await tester.pump();
@@ -210,32 +210,35 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(AddStudyPlanSheet), findsOneWidget);
-      // Removed uppercase section labels, mode controls, slider, and helper text stay absent
+      // Removed uppercase section labels, start/end time range, mode controls, slider
       expect(find.text('SUBJECT'), findsNothing);
       expect(find.text('TOPIC'), findsNothing);
       expect(find.text('TIME RANGE'), findsNothing);
       expect(find.text('MODE'), findsNothing);
       expect(find.text('START'), findsNothing);
       expect(find.text('END'), findsNothing);
-      expect(find.text('Deep Focus'), findsNothing);
-      expect(find.text('Past Paper'), findsNothing);
-      expect(find.text('Quick Review'), findsNothing);
-      expect(find.text('Customize your session & time block'), findsNothing);
-      expect(find.text('Natural Science • 100 pts'), findsNothing);
-      expect(find.text('Tap chip or type custom'), findsNothing);
+      expect(find.byKey(const Key('start_time_picker_button')), findsNothing);
+      expect(find.byKey(const Key('end_time_picker_button')), findsNothing);
       expect(find.byType(RangeSlider), findsNothing);
-
-      // Mock subject suggestion chips are completely removed; user types manually
       expect(find.text('Electromagnetism • Unit 4'), findsNothing);
-      expect(find.text('Optics Formulas'), findsNothing);
-      expect(find.text('Definite Integrals • Unit 5'), findsNothing);
 
-      // Time row + duration shortcut keeps range consistent (04:30 PM + 2h = 06:30 PM)
-      expect(find.byKey(const Key('start_time_picker_button')), findsOneWidget);
-      expect(find.byKey(const Key('end_time_picker_button')), findsOneWidget);
-      await tester.tap(find.text('2h'));
+      // Default 45m, tap Custom to show wheel dial, then pick 2h preset
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('selected_duration_readout')),
+          matching: find.text('45m'),
+        ),
+        findsNothing, // Text widget itself has key 'selected_duration_readout'
+      );
+      expect(find.byKey(const Key('selected_duration_readout')), findsOneWidget);
+      await tester.tap(find.text('Custom'));
       await tester.pumpAndSettle();
-      expect(find.text('06:30 PM'), findsOneWidget);
+      expect(find.byKey(const Key('custom_duration_wheel_picker')), findsOneWidget);
+      expect(find.byKey(const Key('duration_hours_wheel')), findsOneWidget);
+      expect(find.byKey(const Key('duration_minutes_wheel')), findsOneWidget);
+
+      await tester.tap(find.text('2h').first);
+      await tester.pumpAndSettle();
 
       final inputFinder = find.byType(TextField);
       expect(inputFinder, findsOneWidget);
@@ -249,6 +252,48 @@ void main() {
       expect(find.byType(AddStudyPlanSheet), findsNothing);
       expect(find.text('Physics: Wave Optics Review'), findsOneWidget);
       expect(find.text('0 of 1 done'), findsOneWidget);
+    });
+
+    testWidgets('Curriculum Pulse scopes total and mastered units to user track', (tester) async {
+      configureViewport(tester);
+      final initialUnits = AuthStorage.instance.completedUnitsNotifier.value;
+      addTearDown(() => AuthStorage.instance.completedUnitsNotifier.value = initialUnits);
+      SharedPreferences.setMockInitialValues({
+        'acedex_completed_units': [
+          'PHY-G12-U01',
+          'ECO-G12-U01',
+          'HIS-G12-U02',
+        ],
+      });
+      await AuthStorage.instance.getCompletedUnits();
+
+      const socialUser = UserProfile(
+        id: 'usr_soc_1',
+        acedexId: 'ACX-26-0002',
+        displayName: 'Hanna Tesfaye',
+        phone: '+251911223345',
+        gender: 'female',
+        grade: 12,
+        stream: 'social',
+        role: 'student',
+        status: 'active',
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: DashboardScreen(
+              user: socialUser,
+              initialTasks: const [],
+              initialExamDate: DateTime(2026, 6, 8, 9, 0),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Social track totals 140 units and ignores PHY-G12-U01 (only ECO + HIS count -> 2)
+      expect(find.text('2 / 140'), findsOneWidget);
     });
 
     testWidgets('Study plan: tasks can be deleted with the delete icon', (tester) async {

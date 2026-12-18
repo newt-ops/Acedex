@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/ui/ui.dart';
+import '../../auth/services/auth_service.dart';
 import '../models/profile_models.dart';
 
 /// Cupertino Bottom Sheet: Edit Candidate Registration Details
@@ -96,6 +98,23 @@ class _EditRegistrationSheetState extends State<EditRegistrationSheet> {
     );
 
     widget.onSaveRecord(updated);
+
+    final parsedGrade = int.tryParse(_grade.replaceAll(RegExp(r'[^0-9]'), ''));
+    final normalizedStream = _stream.toLowerCase().contains('social')
+        ? 'social'
+        : 'natural';
+    unawaited(
+      AuthService()
+          .updateProfile(
+            displayName: cleanName,
+            gender: _gender.toLowerCase(),
+            grade: parsedGrade,
+            stream: parsedGrade != null && parsedGrade >= 11
+                ? normalizedStream
+                : null,
+          )
+          .catchError((_) => null),
+    );
 
     if (mounted) {
       setState(() => _isSaving = false);

@@ -3,6 +3,7 @@ import { Types } from 'mongoose';
 import { CurriculumService } from './curriculum.service';
 import { AuthenticatedRequest } from '../../middleware/auth.middleware';
 import { StudentProgressModel } from '../progress/models/student-progress.model';
+import { UserModel } from '../users/user.model';
 import { UnitModel } from './models/unit.model';
 import { QuestionModel } from './models/question.model';
 import { sendSuccess } from '../../common/utils/response';
@@ -224,9 +225,51 @@ export class CurriculumController {
     req: AuthenticatedRequest,
     res: Response
   ): Promise<Response> {
-    const totalUnits = await UnitModel.countDocuments(); // 237 across G9-12
-    const publishedUnits = await UnitModel.countDocuments({ isPublished: true }); // 237 published
-    const totalQuestions = await QuestionModel.countDocuments(); // 3,555 questions
+    const studentId = req.user?.id;
+    let stream: StudentStream | null = req.user?.stream || null;
+    let progress = null;
+
+    if (studentId) {
+      const [userDoc, progressDoc] = await Promise.all([
+        UserModel.findById(new Types.ObjectId(studentId)).select('stream').lean(),
+        StudentProgressModel.findOne({ userId: new Types.ObjectId(studentId) }).lean(),
+      ]);
+      if (userDoc?.stream === 'natural' || userDoc?.stream === 'social') {
+        stream = userDoc.stream;
+      }
+      progress = progressDoc;
+    }
+
+    const curriculumCodes =
+      stream === 'social'
+        ? ['MAT', 'ECO', 'GEO', 'HIS', 'ENG']
+        : stream === 'natural'
+          ? ['MAT', 'PHY', 'BIO', 'CHE', 'ENG']
+          : null;
+
+    let totalUnits = 0;
+    let publishedUnits = 0;
+    let totalQuestions = 0;
+
+    if (curriculumCodes) {
+      const streamUnits = await UnitModel.find({
+        subjectCode: { $in: curriculumCodes },
+      })
+        .select('_id isPublished')
+        .lean();
+      totalUnits = streamUnits.length;
+      publishedUnits = streamUnits.filter((u) => u.isPublished).length;
+      totalQuestions =
+        streamUnits.length > 0
+          ? await QuestionModel.countDocuments({
+              unitId: { $in: streamUnits.map((u) => u._id) },
+            })
+          : 0;
+    } else {
+      totalUnits = await UnitModel.countDocuments();
+      publishedUnits = await UnitModel.countDocuments({ isPublished: true });
+      totalQuestions = await QuestionModel.countDocuments();
+    }
 
     let unitsMastered = 0;
     let accuracy = 0.0;
@@ -234,21 +277,18 @@ export class CurriculumController {
     let standingPercentile = 5;
     let standingXp = 2480;
 
-    const studentId = req.user?.id;
-    if (studentId) {
-      const progress = await StudentProgressModel.findOne({
-        userId: new Types.ObjectId(studentId),
-      });
-      if (progress) {
-        unitsMastered = (progress.units || []).filter(
-          (u) => u.passed || u.isStudyCompleted
-        ).length;
-        accuracy = progress.overallStats.averageScore || 0;
-        focusMinutes = Math.round(
-          (progress.overallStats.totalTimeSpentSeconds || 0) / 60
-        );
-        standingXp = (progress as any).xp || 2480;
-      }
+    if (progress) {
+      unitsMastered = (progress.units || []).filter((u) => {
+        const isDone = u.passed || u.isStudyCompleted;
+        if (!isDone) return false;
+        if (!curriculumCodes) return true;
+        return curriculumCodes.includes((u.subjectCode || '').toUpperCase());
+      }).length;
+      accuracy = progress.overallStats.averageScore || 0;
+      focusMinutes = Math.round(
+        (progress.overallStats.totalTimeSpentSeconds || 0) / 60
+      );
+      standingXp = (progress as any).xp || 2480;
     }
 
     return sendSuccess(

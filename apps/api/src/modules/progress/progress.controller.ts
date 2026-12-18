@@ -67,4 +67,45 @@ export class ProgressController {
       next(err);
     }
   }
+
+  public static async getTasks(
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> {
+    try {
+      const authReq = req as AuthenticatedRequest;
+      if (!authReq.user) {
+        throw new UnauthorizedError('Authentication required');
+      }
+      const tasks = await ProgressService.getStudyTasks(authReq.user.id);
+      res.status(200).json({
+        success: true,
+        data: { tasks },
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  public static async syncTasks(
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> {
+    try {
+      const authReq = req as AuthenticatedRequest;
+      if (!authReq.user) {
+        throw new UnauthorizedError('Authentication required');
+      }
+      const rawTasks = (req.body as { tasks?: unknown } | undefined)?.tasks;
+      const tasks = await ProgressService.syncStudyTasks(authReq.user.id, rawTasks);
+      res.status(200).json({
+        success: true,
+        data: { tasks },
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
 }

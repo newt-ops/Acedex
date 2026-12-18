@@ -34,6 +34,8 @@ class AuthStorage {
   static const String _keyUnlockedAssessmentUnits =
       'acedex_unlocked_assessment_units';
   static const String _keyBiometricPinPrefix = 'acedex_bio_pin_v1_';
+  static const String _keySessionPinPrefix = 'acedex_session_pin_v1_';
+  static const String _keyStudyTasksPrefix = 'acedex_study_tasks_v1_';
 
   final ValueNotifier<bool> sessionExpiredNotifier = ValueNotifier<bool>(false);
 
@@ -349,6 +351,52 @@ class AuthStorage {
     return _deobfuscatePin(cleanPhone, raw);
   }
 
+  Future<void> saveSessionPin(String phone, String pin) async {
+    final cleanPhone = phone.trim();
+    if (cleanPhone.isEmpty || !RegExp(r'^\d{6}$').hasMatch(pin)) return;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      '$_keySessionPinPrefix$cleanPhone',
+      _obfuscatePin(cleanPhone, pin),
+    );
+  }
+
+  Future<String?> getSessionPin(String phone) async {
+    final cleanPhone = phone.trim();
+    if (cleanPhone.isEmpty) return null;
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString('$_keySessionPinPrefix$cleanPhone');
+    if (raw == null || raw.isEmpty) return null;
+    return _deobfuscatePin(cleanPhone, raw);
+  }
+
+  Future<void> saveStudyTasks(
+    String userKey,
+    List<Map<String, dynamic>> tasksJson,
+  ) async {
+    final cleanKey = userKey.trim();
+    if (cleanKey.isEmpty) return;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      '$_keyStudyTasksPrefix$cleanKey',
+      jsonEncode(tasksJson),
+    );
+  }
+
+  Future<List<Map<String, dynamic>>?> getStudyTasks(String userKey) async {
+    final cleanKey = userKey.trim();
+    if (cleanKey.isEmpty) return null;
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString('$_keyStudyTasksPrefix$cleanKey');
+    if (raw == null || raw.isEmpty) return null;
+    try {
+      final decoded = jsonDecode(raw) as List<dynamic>;
+      return decoded.whereType<Map<String, dynamic>>().toList();
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<void> clear() async {
     _cachedToken = null;
     _cachedRefreshToken = null;
@@ -370,7 +418,15 @@ class AuthStorage {
     await prefs.remove(_keyDailyFocusCompletedMinutes);
     await prefs.remove(_keyUnlockedAssessmentUnits);
     await prefs.remove('acedex_progress_analytics');
-    for (final key in prefs.getKeys().where((k) => k.startsWith(_keyAiSubjectModulesPrefix)).toList()) {
+    for (final key in prefs
+        .getKeys()
+        .where(
+          (k) =>
+              k.startsWith(_keyAiSubjectModulesPrefix) ||
+              k.startsWith(_keySessionPinPrefix) ||
+              k.startsWith(_keyStudyTasksPrefix),
+        )
+        .toList()) {
       await prefs.remove(key);
     }
   }

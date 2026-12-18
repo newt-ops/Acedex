@@ -16,4 +16,8 @@ router.get('/analytics', ProgressController.getAnalytics);
 // GET /api/v1/progress/subjects/:subjectCode - unit-by-unit progress for a subject
 router.get('/subjects/:subjectCode', ProgressController.getSubjectProgress);
 
+// Daily Study Plan Tasks (cross-session sync)
+router.get('/tasks', ProgressController.getTasks);
+router.put('/tasks', ProgressController.syncTasks);
+
 export default router;

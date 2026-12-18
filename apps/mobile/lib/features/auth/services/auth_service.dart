@@ -1,4 +1,5 @@
 import '../../../core/models/auth_tokens.dart';
+import '../../../core/models/student_avatar.dart';
 import '../../../core/models/user_profile.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/api_endpoints.dart';
@@ -87,7 +88,11 @@ class AuthService {
     await _storage.saveTokens(tokens);
     await _storage.saveProfile(user);
     await _storage.saveLastPhone(cleanPhone);
+    await _storage.saveSessionPin(cleanPhone, pin);
     await _storage.setSeenSplash(true);
+    if (user.avatarUrl != null && user.avatarUrl!.isNotEmpty) {
+      await _storage.saveAvatar(StudentAvatar.fromAvatarUrl(user.avatarUrl));
+    }
 
     return user;
   }
@@ -141,7 +146,11 @@ class AuthService {
     await _storage.saveTokens(tokens);
     await _storage.saveProfile(user);
     await _storage.saveLastPhone(cleanPhone);
+    await _storage.saveSessionPin(cleanPhone, pin);
     await _storage.setSeenSplash(true);
+    if (user.avatarUrl != null && user.avatarUrl!.isNotEmpty) {
+      await _storage.saveAvatar(StudentAvatar.fromAvatarUrl(user.avatarUrl));
+    }
 
     return user;
   }
@@ -152,13 +161,55 @@ class AuthService {
         ApiEndpoints.me,
         requiresAuth: true,
       );
-      final data = response['data'] as Map<String, dynamic>;
-      final user = UserProfile.fromJson(data['user'] as Map<String, dynamic>);
+      final data = response['data'];
+      if (data is! Map<String, dynamic>) {
+        return await _storage.getProfile();
+      }
+      final userMap = (data['user'] is Map<String, dynamic>)
+          ? data['user'] as Map<String, dynamic>
+          : data;
+      final user = UserProfile.fromJson(userMap);
       await _storage.saveProfile(user);
+      if (user.avatarUrl != null && user.avatarUrl!.isNotEmpty) {
+        await _storage.saveAvatar(StudentAvatar.fromAvatarUrl(user.avatarUrl));
+      }
       return user;
     } catch (_) {
       return await _storage.getProfile();
     }
+  }
+
+  Future<UserProfile?> updateProfile({
+    String? displayName,
+    String? avatarUrl,
+    String? gender,
+    int? grade,
+    String? stream,
+  }) async {
+    final body = <String, dynamic>{};
+    if (displayName != null) body['displayName'] = displayName.trim();
+    if (avatarUrl != null) body['avatarUrl'] = avatarUrl;
+    if (gender != null) body['gender'] = gender.toLowerCase();
+    if (grade != null) body['grade'] = grade;
+    if (stream != null) body['stream'] = stream.toLowerCase();
+    if (body.isEmpty) return await _storage.getProfile();
+
+    final response = await _client.patch(
+      ApiEndpoints.me,
+      body: body,
+      requiresAuth: true,
+    );
+    final data = response['data'];
+    if (data is! Map<String, dynamic>) return null;
+    final userMap = (data['user'] is Map<String, dynamic>)
+        ? data['user'] as Map<String, dynamic>
+        : data;
+    final user = UserProfile.fromJson(userMap);
+    await _storage.saveProfile(user);
+    if (user.avatarUrl != null && user.avatarUrl!.isNotEmpty) {
+      await _storage.saveAvatar(StudentAvatar.fromAvatarUrl(user.avatarUrl));
+    }
+    return user;
   }
 
   Future<void> logout() async {

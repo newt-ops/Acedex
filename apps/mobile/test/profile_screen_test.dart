@@ -211,11 +211,21 @@ void main() {
     await tester.pump(const Duration(milliseconds: 2300));
   });
 
-  testWidgets('sign out button triggers onSignOut callback', (tester) async {
+  testWidgets('sign out button shows confirmation dialog before calling onSignOut', (tester) async {
     bool didSignOut = false;
     await pumpProfileScreen(tester, onSignOut: () => didSignOut = true);
 
     await tester.tap(find.text('Sign Out'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Sign out of your account on this device?'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(didSignOut, isFalse);
+
+    await tester.tap(find.text('Sign Out'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sign Out').last);
     await tester.pumpAndSettle();
 
     expect(didSignOut, isTrue);

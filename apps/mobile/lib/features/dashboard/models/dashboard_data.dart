@@ -22,6 +22,24 @@ class StudyTaskItem {
     this.focusMode,
   });
 
+  factory StudyTaskItem.fromJson(Map<String, dynamic> json) {
+    return StudyTaskItem(
+      id: json['id'] as String? ?? '',
+      title: json['title'] as String? ?? '',
+      subject: json['subject'] as String? ?? 'General',
+      duration: json['duration'] as String? ?? '30m',
+      completed: json['completed'] == true,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'title': title,
+    'subject': subject,
+    'duration': duration,
+    'completed': completed,
+  };
+
   StudyTaskItem copyWith({
     String? id,
     String? title,

@@ -85,22 +85,25 @@ class _AddStudyPlanSheetState extends State<AddStudyPlanSheet> {
   final FocusNode _topicFocusNode = FocusNode();
   bool _isTopicFocused = false;
 
-  int _startMinutes = 16 * 60 + 30; // 04:30 PM
-  int _endMinutes = 17 * 60 + 30; // 05:30 PM
+  int _durationMinutes = 45;
+  bool _showCustomDial = false;
+  late FixedExtentScrollController _hourWheelCtrl;
+  late FixedExtentScrollController _minuteWheelCtrl;
   bool _isSaving = false;
 
   _PlanSubject get _currentSubject =>
       _planSubjects.firstWhere((s) => s.id == _selectedSubjectId);
 
-  int get _durationMinutes {
-    final diff = _endMinutes - _startMinutes;
-    return diff > 0 ? diff : (24 * 60) + diff;
-  }
-
   @override
   void initState() {
     super.initState();
     _topicController = TextEditingController();
+    _hourWheelCtrl = FixedExtentScrollController(
+      initialItem: _durationMinutes ~/ 60,
+    );
+    _minuteWheelCtrl = FixedExtentScrollController(
+      initialItem: (_durationMinutes % 60) ~/ 5,
+    );
     _topicFocusNode.addListener(() {
       if (mounted) {
         setState(() {
@@ -112,18 +115,11 @@ class _AddStudyPlanSheetState extends State<AddStudyPlanSheet> {
 
   @override
   void dispose() {
+    _hourWheelCtrl.dispose();
+    _minuteWheelCtrl.dispose();
     _topicFocusNode.dispose();
     _topicController.dispose();
     super.dispose();
-  }
-
-  String _formatTime12h(int totalMins) {
-    final normalized = ((totalMins % (24 * 60)) + (24 * 60)) % (24 * 60);
-    final h24 = normalized ~/ 60;
-    final mins = normalized % 60;
-    final period = h24 >= 12 ? 'PM' : 'AM';
-    final h12 = h24 % 12 == 0 ? 12 : h24 % 12;
-    return '${h12.toString().padLeft(2, '0')}:${mins.toString().padLeft(2, '0')} $period';
   }
 
   String _formatDurationText(int durationMins) {
@@ -134,11 +130,6 @@ class _AddStudyPlanSheetState extends State<AddStudyPlanSheet> {
     return '${mins}m';
   }
 
-  TimeOfDay _toTimeOfDay(int totalMins) {
-    final normalized = ((totalMins % (24 * 60)) + (24 * 60)) % (24 * 60);
-    return TimeOfDay(hour: normalized ~/ 60, minute: normalized % 60);
-  }
-
   void _onSelectSubject(String id) {
     if (_selectedSubjectId == id) return;
     setState(() {
@@ -146,42 +137,48 @@ class _AddStudyPlanSheetState extends State<AddStudyPlanSheet> {
     });
   }
 
-  Future<void> _pickStartTime() async {
-    final picked = await showTimePicker(
-      context: context,
-      initialTime: _toTimeOfDay(_startMinutes),
-    );
-    if (!mounted || picked == null) return;
-    final nextStart = picked.hour * 60 + picked.minute;
-    final currentDuration = _durationMinutes;
+  void _applyDurationPreset(int presetMins) {
+    HapticFeedback.selectionClick();
     setState(() {
-      _startMinutes = nextStart;
-      // Preserve positive range if new start overtakes or matches end
-      if (_startMinutes == _endMinutes ||
-          _durationMinutes > 16 * 60) {
-        _endMinutes = (_startMinutes + currentDuration) % (24 * 60);
+      _durationMinutes = presetMins;
+      _showCustomDial = false;
+    });
+  }
+
+  void _toggleCustomDial() {
+    HapticFeedback.selectionClick();
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _showCustomDial = !_showCustomDial;
+      if (_showCustomDial) {
+        _hourWheelCtrl.dispose();
+        _minuteWheelCtrl.dispose();
+        _hourWheelCtrl = FixedExtentScrollController(
+          initialItem: (_durationMinutes ~/ 60).clamp(0, 8),
+        );
+        _minuteWheelCtrl = FixedExtentScrollController(
+          initialItem: ((_durationMinutes % 60) ~/ 5).clamp(0, 11),
+        );
       }
     });
   }
 
-  Future<void> _pickEndTime() async {
-    final picked = await showTimePicker(
-      context: context,
-      initialTime: _toTimeOfDay(_endMinutes),
-    );
-    if (!mounted || picked == null) return;
-    final nextEnd = picked.hour * 60 + picked.minute;
-    if (nextEnd == _startMinutes) return;
-    setState(() {
-      _endMinutes = nextEnd;
-    });
-  }
-
-  void _applyDurationPreset(int presetMins) {
-    HapticFeedback.selectionClick();
-    setState(() {
-      _endMinutes = (_startMinutes + presetMins) % (24 * 60);
-    });
+  void _onWheelDurationChanged() {
+    final h = _hourWheelCtrl.hasClients ? _hourWheelCtrl.selectedItem.clamp(0, 8) : 0;
+    final mStep = _minuteWheelCtrl.hasClients ? _minuteWheelCtrl.selectedItem.clamp(0, 11) : 0;
+    var nextTotal = h * 60 + mStep * 5;
+    if (nextTotal < 5) {
+      nextTotal = 5;
+      if (_minuteWheelCtrl.hasClients) {
+        _minuteWheelCtrl.jumpToItem(1);
+      }
+    }
+    if (nextTotal != _durationMinutes) {
+      HapticFeedback.selectionClick();
+      setState(() {
+        _durationMinutes = nextTotal;
+      });
+    }
   }
 
   Future<void> _handleSave() async {
@@ -196,10 +193,7 @@ class _AddStudyPlanSheetState extends State<AddStudyPlanSheet> {
     await Future.delayed(const Duration(milliseconds: 650));
     if (!mounted) return;
 
-    final durationMins = _durationMinutes;
-    final durationStr = _formatDurationText(durationMins);
-    final timeSpan =
-        '${_formatTime12h(_startMinutes)} – ${_formatTime12h(_endMinutes)}';
+    final durationStr = _formatDurationText(_durationMinutes);
 
     final newItem = StudyTaskItem(
       id: 'task-${DateTime.now().millisecondsSinceEpoch}',
@@ -207,7 +201,6 @@ class _AddStudyPlanSheetState extends State<AddStudyPlanSheet> {
       subject: _currentSubject.name,
       duration: durationStr,
       completed: false,
-      timeSpan: timeSpan,
     );
 
     widget.onSave(newItem);
@@ -498,79 +491,37 @@ class _AddStudyPlanSheetState extends State<AddStudyPlanSheet> {
                     Divider(height: 1, thickness: 1, color: lineBorder),
                     const SizedBox(height: 16),
 
-                    // 4. Compact Time Control Row: Start [04:30 PM] -> End [05:30 PM]  1h
+                    // 4. Custom Study Duration Selector (presets + interactive wheel dial)
                     Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Expanded(
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerLeft,
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  'Start',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
-                                    color: subtextColor,
-                                  ),
-                                ),
-                                const SizedBox(width: 6),
-                                _buildTimeButton(
-                                  key: const Key('start_time_picker_button'),
-                                  semanticsLabel:
-                                      'Start time ${_formatTime12h(_startMinutes)}',
-                                  timeLabel: _formatTime12h(_startMinutes),
-                                  surfaceColor: surfaceColor,
-                                  lineBorder: lineBorder,
-                                  textColor: theme.colorScheme.onSurface,
-                                  onTap: _pickStartTime,
-                                ),
-                                Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 6,
-                                  ),
-                                  child: Text(
-                                    '→',
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w600,
-                                      color: subtextColor,
-                                    ),
-                                  ),
-                                ),
-                                Text(
-                                  'End',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
-                                    color: subtextColor,
-                                  ),
-                                ),
-                                const SizedBox(width: 6),
-                                _buildTimeButton(
-                                  key: const Key('end_time_picker_button'),
-                                  semanticsLabel:
-                                      'End time ${_formatTime12h(_endMinutes)}',
-                                  timeLabel: _formatTime12h(_endMinutes),
-                                  surfaceColor: surfaceColor,
-                                  lineBorder: lineBorder,
-                                  textColor: theme.colorScheme.onSurface,
-                                  onTap: _pickEndTime,
-                                ),
-                              ],
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            HugeIcon(
+                              icon: HugeIcons.strokeRoundedClock01,
+                              color: subtextColor,
+                              size: 16,
                             ),
-                          ),
+                            const SizedBox(width: 7),
+                            Text(
+                              'Duration',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: subtextColor,
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(width: 10),
                         Text(
                           _formatDurationText(durationMins),
+                          key: const Key('selected_duration_readout'),
                           style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
                             fontFeatures: const [FontFeature.tabularFigures()],
-                            color: subtextColor,
+                            color: theme.colorScheme.onSurface,
                           ),
                         ),
                       ],
@@ -582,7 +533,8 @@ class _AddStudyPlanSheetState extends State<AddStudyPlanSheet> {
                     Row(
                       children: [
                         ..._presetDurations.map((presetMins) {
-                          final isSelected = durationMins == presetMins;
+                          final isSelected =
+                              !_showCustomDial && durationMins == presetMins;
                           final label = _formatDurationText(presetMins);
                           return Expanded(
                             child: Padding(
@@ -592,8 +544,8 @@ class _AddStudyPlanSheetState extends State<AddStudyPlanSheet> {
                                 isSelected: isSelected,
                                 surfaceColor: surfaceColor,
                                 lineBorder: lineBorder,
-                                activeBg: theme.colorScheme.onSurface,
-                                activeFg: theme.scaffoldBackgroundColor,
+                                activeBg: primaryColor,
+                                activeFg: Colors.white,
                                 inactiveFg: subtextColor,
                                 onTap: () => _applyDurationPreset(presetMins),
                               ),
@@ -603,16 +555,97 @@ class _AddStudyPlanSheetState extends State<AddStudyPlanSheet> {
                         Expanded(
                           child: _buildDurationChip(
                             label: 'Custom',
-                            isSelected: isCustomDuration,
+                            isSelected: _showCustomDial || isCustomDuration,
                             surfaceColor: surfaceColor,
                             lineBorder: lineBorder,
-                            activeBg: theme.colorScheme.onSurface,
-                            activeFg: theme.scaffoldBackgroundColor,
+                            activeBg: primaryColor,
+                            activeFg: Colors.white,
                             inactiveFg: subtextColor,
-                            onTap: _pickEndTime,
+                            onTap: _toggleCustomDial,
                           ),
                         ),
                       ],
+                    ),
+
+                    // Custom Acedex Dual-Wheel Duration Dial
+                    AnimatedSize(
+                      duration: const Duration(milliseconds: 240),
+                      curve: Curves.easeOutCubic,
+                      child: _showCustomDial
+                          ? Padding(
+                              padding: const EdgeInsets.only(top: 14),
+                              child: Container(
+                                key: const Key('custom_duration_wheel_picker'),
+                                height: 126,
+                                decoration: BoxDecoration(
+                                  color: surfaceColor,
+                                  borderRadius: BorderRadius.circular(18),
+                                  border: Border.all(color: lineBorder),
+                                ),
+                                child: Stack(
+                                  alignment: Alignment.center,
+                                  children: [
+                                    // Highlighted center selection band
+                                    Container(
+                                      height: 36,
+                                      margin: const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: primaryColor.withValues(
+                                          alpha: isDark ? 0.16 : 0.09,
+                                        ),
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                    ),
+                                    Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        _buildWheelColumn(
+                                          key: const Key('duration_hours_wheel'),
+                                          controller: _hourWheelCtrl,
+                                          itemCount: 9,
+                                          labelBuilder: (i) => '${i}h',
+                                          selectedIdx: durationMins ~/ 60,
+                                          primaryColor: primaryColor,
+                                          textColor:
+                                              theme.colorScheme.onSurface,
+                                          subtextColor: subtextColor,
+                                          onChanged: (_) =>
+                                              _onWheelDurationChanged(),
+                                        ),
+                                        Container(
+                                          width: 1,
+                                          height: 54,
+                                          margin: const EdgeInsets.symmetric(
+                                            horizontal: 8,
+                                          ),
+                                          color: lineBorder,
+                                        ),
+                                        _buildWheelColumn(
+                                          key: const Key(
+                                            'duration_minutes_wheel',
+                                          ),
+                                          controller: _minuteWheelCtrl,
+                                          itemCount: 12,
+                                          labelBuilder: (i) =>
+                                              '${(i * 5).toString().padLeft(2, '0')}m',
+                                          selectedIdx: (durationMins % 60) ~/ 5,
+                                          primaryColor: primaryColor,
+                                          textColor:
+                                              theme.colorScheme.onSurface,
+                                          subtextColor: subtextColor,
+                                          onChanged: (_) =>
+                                              _onWheelDurationChanged(),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            )
+                          : const SizedBox.shrink(),
                     ),
                   ],
                 ),
@@ -678,37 +711,45 @@ class _AddStudyPlanSheetState extends State<AddStudyPlanSheet> {
     );
   }
 
-  Widget _buildTimeButton({
+  Widget _buildWheelColumn({
     required Key key,
-    required String semanticsLabel,
-    required String timeLabel,
-    required Color surfaceColor,
-    required Color lineBorder,
+    required FixedExtentScrollController controller,
+    required int itemCount,
+    required String Function(int) labelBuilder,
+    required int selectedIdx,
+    required Color primaryColor,
     required Color textColor,
-    required VoidCallback onTap,
+    required Color subtextColor,
+    required ValueChanged<int> onChanged,
   }) {
-    return Semantics(
-      button: true,
-      label: semanticsLabel,
-      child: AcedexBounceable(
+    return SizedBox(
+      width: 78,
+      height: 112,
+      child: ListWheelScrollView.useDelegate(
         key: key,
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-          decoration: BoxDecoration(
-            color: surfaceColor,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: lineBorder),
-          ),
-          child: Text(
-            timeLabel,
-            style: TextStyle(
-              fontSize: 12.5,
-              fontWeight: FontWeight.w700,
-              fontFeatures: const [FontFeature.tabularFigures()],
-              color: textColor,
-            ),
-          ),
+        controller: controller,
+        itemExtent: 36,
+        diameterRatio: 1.5,
+        physics: const FixedExtentScrollPhysics(),
+        onSelectedItemChanged: onChanged,
+        childDelegate: ListWheelChildBuilderDelegate(
+          childCount: itemCount,
+          builder: (context, index) {
+            final isSelected = index == selectedIdx;
+            return Center(
+              child: Text(
+                labelBuilder(index),
+                style: TextStyle(
+                  fontSize: isSelected ? 16 : 13.5,
+                  fontWeight: isSelected ? FontWeight.w800 : FontWeight.w500,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                  color: isSelected
+                      ? primaryColor
+                      : subtextColor.withValues(alpha: 0.72),
+                ),
+              ),
+            );
+          },
         ),
       ),
     );

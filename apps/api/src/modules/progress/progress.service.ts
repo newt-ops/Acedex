@@ -3,6 +3,7 @@ import {
   StudentProgressModel,
   IStudentProgressDocument,
   IProgressUnitSubdoc,
+  IStudyTaskSubdoc,
 } from './models/student-progress.model';
 import { UnitModel } from '../curriculum/models/unit.model';
 import { SubjectModel } from '../curriculum/models/subject.model';
@@ -1499,5 +1500,78 @@ export class ProgressService {
       heatmapDays,
       simulatorSubjects,
     };
+  }
+
+  public static async getStudyTasks(userId: string): Promise<IStudyTaskSubdoc[]> {
+    const userObjectId = new Types.ObjectId(userId);
+    const progress = await StudentProgressModel.findOne({ userId: userObjectId })
+      .select('studyTasks')
+      .lean();
+    if (!progress || !Array.isArray(progress.studyTasks)) {
+      return [];
+    }
+    return progress.studyTasks.map((t) => ({
+      id: String(t.id),
+      title: String(t.title),
+      subject: String(t.subject),
+      duration: String(t.duration),
+      completed: Boolean(t.completed),
+    }));
+  }
+
+  public static async syncStudyTasks(
+    userId: string,
+    rawTasks: unknown
+  ): Promise<IStudyTaskSubdoc[]> {
+    const userObjectId = new Types.ObjectId(userId);
+    const items = Array.isArray(rawTasks) ? rawTasks : [];
+    const sanitized: IStudyTaskSubdoc[] = items
+      .filter((t): t is Record<string, unknown> => Boolean(t && typeof t === 'object'))
+      .slice(0, 100)
+      .map((t, index) => ({
+        id:
+          typeof t.id === 'string' && t.id.trim().length > 0
+            ? t.id.trim().slice(0, 80)
+            : `task-${index}`,
+        title:
+          typeof t.title === 'string'
+            ? t.title.trim().slice(0, 180)
+            : 'Study Task',
+        subject:
+          typeof t.subject === 'string' && t.subject.trim().length > 0
+            ? t.subject.trim().slice(0, 48)
+            : 'General',
+        duration:
+          typeof t.duration === 'string' && t.duration.trim().length > 0
+            ? t.duration.trim().slice(0, 24)
+            : '30m',
+        completed: Boolean(t.completed),
+      }))
+      .filter((t) => t.title.length > 0);
+
+    await StudentProgressModel.findOneAndUpdate(
+      { userId: userObjectId },
+      {
+        $set: { studyTasks: sanitized },
+        $setOnInsert: {
+          userId: userObjectId,
+          overallStats: {
+            totalAssessmentsTaken: 0,
+            totalAssessmentsPassed: 0,
+            averageScore: 0,
+            totalTimeSpentSeconds: 0,
+          },
+          streak: {
+            currentStreak: 0,
+            longestStreak: 0,
+            lastActivityDate: '',
+            previousBrokenStreak: 0,
+          },
+        },
+      },
+      { upsert: true, new: true }
+    );
+
+    return sanitized;
   }
 }
