@@ -85,15 +85,38 @@ class _CandidateAvatarPickerSheetState
   Future<void> _saveAvatar() async {
     if (_isSaving) return;
     setState(() => _isSaving = true);
-    await Future.delayed(const Duration(milliseconds: 300));
-    await AuthStorage.instance.saveAvatar(_stagedAvatar);
-    try {
-      await AuthService().updateProfile(
-        avatarUrl: _stagedAvatar.toAvatarUrl(),
-      );
-    } catch (_) {
-      // Keep local avatar saved cleanly when offline or during offline unit tests
+
+    var finalAvatar = _stagedAvatar;
+    final authService = AuthService();
+
+    // If custom device photo is staged, upload to Cloudinary hierarchical avatar folder first
+    if (finalAvatar.type == StudentAvatarType.custom &&
+        finalAvatar.dataBase64 != null &&
+        finalAvatar.dataBase64!.isNotEmpty &&
+        (finalAvatar.imageUrl == null || finalAvatar.imageUrl!.isEmpty)) {
+      try {
+        final cloudUrl = await authService.uploadMediaImage(
+          dataUrl: 'data:image/jpeg;base64,${finalAvatar.dataBase64!}',
+          scope: 'avatar',
+        );
+        if (cloudUrl != null && cloudUrl.isNotEmpty) {
+          finalAvatar = StudentAvatar.custom(
+            dataBase64: finalAvatar.dataBase64,
+            imageUrl: cloudUrl,
+          );
+        }
+      } catch (_) {
+        // Keep local bytes cached cleanly when offline
+      }
     }
+
+    await AuthStorage.instance.saveAvatar(finalAvatar);
+    try {
+      await authService.updateProfile(avatarUrl: finalAvatar.toAvatarUrl());
+    } catch (_) {
+      // Keep local avatar saved cleanly when offline or during unit tests
+    }
+
     if (mounted) {
       setState(() => _isSaving = false);
       Navigator.of(context).pop();

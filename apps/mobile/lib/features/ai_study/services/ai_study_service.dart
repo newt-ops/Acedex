@@ -2,6 +2,9 @@ import 'dart:async';
 import '../../../core/economy/economy.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/api_endpoints.dart';
+import '../../../core/network/api_exception.dart';
+import '../../../core/offline/offline_outbox_service.dart';
+import '../../../core/offline/offline_vault_service.dart';
 import '../../../core/storage/auth_storage.dart';
 import '../models/ai_study_models.dart';
 
@@ -48,7 +51,9 @@ class AiStudyService implements AiStudyRepository {
 
   @override
   Future<AiTopicProgramOverview?> getCachedOverview() async {
-    final json = await _storage.getAiTopicOverview();
+    final json =
+        (await _storage.getAiTopicOverview()) ??
+        (await OfflineVaultService.instance.getTopicProgramOverview());
     if (json == null) return null;
     try {
       final overview = AiTopicProgramOverview.fromJson(json);
@@ -85,7 +90,9 @@ class AiStudyService implements AiStudyRepository {
 
   @override
   Future<List<TopicModuleItem>?> getCachedSubjectModules(String subjectCode) async {
-    final cached = await _storage.getSubjectTopicModules(subjectCode);
+    final cached =
+        (await _storage.getSubjectTopicModules(subjectCode)) ??
+        (await OfflineVaultService.instance.getSubjectTopicModules(subjectCode));
     if (cached == null) return null;
     try {
       return cached.map(TopicModuleItem.fromJson).toList();
@@ -186,52 +193,94 @@ class AiStudyService implements AiStudyRepository {
       'isCompleted': ?isCompleted,
     };
 
-    final res = await _apiClient.post(
-      ApiEndpoints.topicModuleProgress(moduleId),
-      requiresAuth: true,
-      body: body,
-    );
-    final data = (res['data'] as Map<String, dynamic>?) ?? res;
-    final moduleJson = (data['module'] as Map<String, dynamic>?) ?? data;
-
-    final coinsAwarded = (data['coinsAwarded'] as num?)?.toInt();
-    final newCoinBalance = (data['newCoinBalance'] as num?)?.toInt();
-    if (coinsAwarded != null || newCoinBalance != null) {
-      EconomyService.instance.applyServerBalanceUpdate(
-        coinsAwarded: coinsAwarded,
-        newCoinBalance: newCoinBalance,
+    try {
+      final res = await _apiClient.post(
+        ApiEndpoints.topicModuleProgress(moduleId),
+        requiresAuth: true,
+        body: body,
       );
-    }
+      final data = (res['data'] as Map<String, dynamic>?) ?? res;
+      final moduleJson = (data['module'] as Map<String, dynamic>?) ?? data;
 
-    // When backend returns the full module object, parse directly;
-    // when it returns the lightweight progress patch ({ completedSteps, isCompleted,
-    // progressPercentage }), merge cleanly onto existingModule so metadata isn't wiped.
-    if (existingModule != null &&
-        (moduleJson['title'] as String? ?? '').isEmpty) {
-      final updatedSteps = (moduleJson['completedSteps'] as List<dynamic>?)
-              ?.map((e) => (e as num).toInt())
-              .toList() ??
-          existingModule.completedSteps;
-      final updatedDone =
-          moduleJson['isCompleted'] as bool? ?? existingModule.isCompleted;
-      final updatedPct =
-          (moduleJson['progressPercentage'] as num?)?.toInt() ??
-              existingModule.progressPercentage;
+      final coinsAwarded = (data['coinsAwarded'] as num?)?.toInt();
+      final newCoinBalance = (data['newCoinBalance'] as num?)?.toInt();
+      if (coinsAwarded != null || newCoinBalance != null) {
+        EconomyService.instance.applyServerBalanceUpdate(
+          coinsAwarded: coinsAwarded,
+          newCoinBalance: newCoinBalance,
+        );
+      }
+
+      if (existingModule != null &&
+          (moduleJson['title'] as String? ?? '').isEmpty) {
+        final updatedSteps = (moduleJson['completedSteps'] as List<dynamic>?)
+                ?.map((e) => (e as num).toInt())
+                .toList() ??
+            existingModule.completedSteps;
+        final updatedDone =
+            moduleJson['isCompleted'] as bool? ?? existingModule.isCompleted;
+        final updatedPct =
+            (moduleJson['progressPercentage'] as num?)?.toInt() ??
+                existingModule.progressPercentage;
+
+        return existingModule.copyWith(
+          completedSteps: updatedSteps,
+          isCompleted: updatedDone,
+          progressPercentage: updatedPct,
+          coinsAwarded: coinsAwarded,
+          newCoinBalance: newCoinBalance,
+        );
+      }
+
+      return TopicModuleItem.fromJson({
+        ...moduleJson,
+        'coinsAwarded': ?coinsAwarded,
+        'newCoinBalance': ?newCoinBalance,
+      });
+    } on ApiException catch (e) {
+      if (!e.isNetworkError || existingModule == null) rethrow;
+
+      await OfflineOutboxService.instance.enqueue(
+        type: 'topic_module_progress',
+        method: 'POST',
+        endpoint: ApiEndpoints.topicModuleProgress(moduleId),
+        body: body,
+      );
+
+      final stepSet = existingModule.completedSteps.toSet();
+      var nextCompleted = existingModule.isCompleted;
+      if (isCompleted != null) {
+        nextCompleted = isCompleted;
+        if (isCompleted) {
+          stepSet.addAll(existingModule.sequence.map((s) => s.stepNumber));
+        } else {
+          stepSet.clear();
+        }
+      } else if (stepNumber != null) {
+        final shouldAdd = stepCompleted ?? !stepSet.contains(stepNumber);
+        if (shouldAdd) {
+          stepSet.add(stepNumber);
+        } else {
+          stepSet.remove(stepNumber);
+        }
+        final total = existingModule.sequence.length;
+        nextCompleted = total > 0 && stepSet.length >= total;
+      }
+
+      final sortedSteps = stepSet.toList()..sort();
+      final totalSteps = existingModule.sequence.length;
+      final pct = nextCompleted
+          ? 100
+          : (totalSteps > 0
+                ? ((sortedSteps.length / totalSteps) * 100).round().clamp(0, 99)
+                : 0);
 
       return existingModule.copyWith(
-        completedSteps: updatedSteps,
-        isCompleted: updatedDone,
-        progressPercentage: updatedPct,
-        coinsAwarded: coinsAwarded,
-        newCoinBalance: newCoinBalance,
+        completedSteps: sortedSteps,
+        isCompleted: nextCompleted,
+        progressPercentage: pct,
       );
     }
-
-    return TopicModuleItem.fromJson({
-      ...moduleJson,
-      'coinsAwarded': ?coinsAwarded,
-      'newCoinBalance': ?newCoinBalance,
-    });
   }
 
   @override
@@ -241,26 +290,55 @@ class AiStudyService implements AiStudyRepository {
     String? moduleId,
   }) async {
     final cleanCode = unitCode.toUpperCase().trim();
-    final res = await _apiClient.post(
-      ApiEndpoints.topicUnitMastery(cleanCode),
-      requiresAuth: true,
-      body: {
-        'completed': completed,
-        if (moduleId != null && moduleId.isNotEmpty) 'moduleId': moduleId,
-      },
-    );
-    final data = (res['data'] as Map<String, dynamic>?) ?? res;
-    final result = TopicUnitMasteryResult.fromJson(data);
-    if (result.coinsAwarded != null || result.newCoinBalance != null) {
-      EconomyService.instance.applyServerBalanceUpdate(
-        coinsAwarded: result.coinsAwarded,
-        newCoinBalance: result.newCoinBalance,
+    final reqBody = <String, dynamic>{
+      'completed': completed,
+      if (moduleId != null && moduleId.isNotEmpty) 'moduleId': moduleId,
+    };
+
+    try {
+      final res = await _apiClient.post(
+        ApiEndpoints.topicUnitMastery(cleanCode),
+        requiresAuth: true,
+        body: reqBody,
+      );
+      final data = (res['data'] as Map<String, dynamic>?) ?? res;
+      final result = TopicUnitMasteryResult.fromJson(data);
+      if (result.coinsAwarded != null || result.newCoinBalance != null) {
+        EconomyService.instance.applyServerBalanceUpdate(
+          coinsAwarded: result.coinsAwarded,
+          newCoinBalance: result.newCoinBalance,
+        );
+      }
+      await _storage.setUnitCompletion(
+        result.unitCode.isNotEmpty ? result.unitCode : cleanCode,
+        result.isStudyCompleted,
+      );
+      await OfflineVaultService.instance.updateUnitStudyLocal(
+        unitIdOrCode: cleanCode,
+        studyStatus: result.isStudyCompleted ? 'completed' : 'not_started',
+        completed: result.isStudyCompleted,
+      );
+      return result;
+    } on ApiException catch (e) {
+      if (!e.isNetworkError) rethrow;
+
+      await _storage.setUnitCompletion(cleanCode, completed);
+      await OfflineVaultService.instance.updateUnitStudyLocal(
+        unitIdOrCode: cleanCode,
+        studyStatus: completed ? 'completed' : 'not_started',
+        completed: completed,
+      );
+      await OfflineOutboxService.instance.enqueue(
+        type: 'topic_unit_mastery',
+        method: 'POST',
+        endpoint: ApiEndpoints.topicUnitMastery(cleanCode),
+        body: reqBody,
+      );
+
+      return TopicUnitMasteryResult(
+        unitCode: cleanCode,
+        isStudyCompleted: completed,
       );
     }
-    await _storage.setUnitCompletion(
-      result.unitCode.isNotEmpty ? result.unitCode : cleanCode,
-      result.isStudyCompleted,
-    );
-    return result;
   }
 }

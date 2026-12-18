@@ -8,8 +8,11 @@ class ApiEndpoints {
   static const String checkPhone = '/api/v1/auth/check-phone';
   static const String me = '/api/v1/auth/me';
   static const String refresh = '/api/v1/auth/refresh';
+  static const String mediaUpload = '/api/v1/media/upload';
 
   // Curriculum & Live Metrics
+  static const String curriculumOfflineBundle =
+      '/api/v1/curriculum/offline-bundle';
   static const String examCountdown = '/api/v1/curriculum/exam-countdown';
   static const String curriculumPulse = '/api/v1/curriculum/pulse';
   static String curriculumSubjects({int? grade, String? stream}) {
@@ -44,6 +47,7 @@ class ApiEndpoints {
 
   // AI Cross-Grade Topic Study & Gemini Planner
   static const String topicProgram = '/api/v1/topics/program';
+  static const String topicsOfflineBundle = '/api/v1/topics/offline-bundle';
   static String subjectTopicModules(String subjectCode) =>
       '/api/v1/topics/subjects/${subjectCode.toUpperCase()}/modules';
   static String topicModuleProgress(String moduleId) =>

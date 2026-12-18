@@ -4,6 +4,7 @@ import 'package:hugeicons/hugeicons.dart';
 import '../../../core/economy/economy.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/ui/animations/bounceable.dart';
+import '../../../core/ui/badges/acedex_code_badge.dart';
 import '../../../core/ui/feedback/acedex_skeleton.dart';
 import '../../../core/ui/progress/acedex_dots_loader.dart';
 import '../models/study_models.dart';
@@ -147,7 +148,7 @@ class _SyllabusUnitAccordionState extends State<SyllabusUnitAccordion> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final primaryColor = theme.colorScheme.primary;
+    final primaryColor = isDark ? AppColors.accentDark : AppColors.accentLight;
     final successColor = isDark ? AppColors.darkSuccess : AppColors.success;
     final surfaceColor =
         isDark ? AppColors.darkSurface : AppColors.lightSurface;
@@ -341,33 +342,10 @@ class _SyllabusUnitAccordionState extends State<SyllabusUnitAccordion> {
                         ),
                         child: Row(
                           children: [
-                            // Compact leading Unit Index
-                            Container(
-                              width: 34,
-                              height: 34,
-                              decoration: BoxDecoration(
-                                color: isUnitComplete
-                                    ? primaryColor.withValues(alpha: 0.14)
-                                    : raisedBg,
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(
-                                  color: isUnitComplete
-                                      ? primaryColor.withValues(alpha: 0.35)
-                                      : lineBorder,
-                                ),
-                              ),
-                              alignment: Alignment.center,
-                              child: Text(
-                                unit.code,
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: -0.2,
-                                  color: isUnitComplete
-                                      ? primaryColor
-                                      : theme.colorScheme.onSurface,
-                                ),
-                              ),
+                            // Compact leading Unit Index matching M1 badge
+                            AcedexCodeBadge(
+                              code: unit.code,
+                              isCompleted: isUnitComplete,
                             ),
 
                             const SizedBox(width: 12),

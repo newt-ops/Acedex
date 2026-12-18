@@ -424,33 +424,13 @@ class _LoginFormState extends State<LoginForm> {
                     ),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            'This phone number is not registered yet.',
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w600,
-                              color: errorColor,
-                            ),
-                          ),
-                          const SizedBox(height: 3),
-                          GestureDetector(
-                            onTap: widget.onSwitchToRegister,
-                            child: Text(
-                              'Tap here to create an account',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                                color: accentText,
-                                decoration: TextDecoration.underline,
-                                decorationColor: accentText,
-                              ),
-                            ),
-                          ),
-                        ],
+                      child: Text(
+                        'This phone number is not registered yet.',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                          color: errorColor,
+                        ),
                       ),
                     ),
                   ],

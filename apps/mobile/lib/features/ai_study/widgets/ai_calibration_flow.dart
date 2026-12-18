@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:hugeicons/hugeicons.dart';
 import '../../../core/ads/ads.dart';
 import '../../../core/models/user_profile.dart';
@@ -53,7 +54,10 @@ class _AiCalibrationFlowState extends State<AiCalibrationFlow>
   late String _tierId;
   late int _targetScore;
   late List<String> _weakSubjectCodes;
-  late String _budgetId;
+  late int _dailyMinutes;
+  bool _showCustomDurationDial = false;
+  late FixedExtentScrollController _hourWheelCtrl;
+  late FixedExtentScrollController _minuteWheelCtrl;
   late String _peakWindow;
   late String _prepStageId;
 
@@ -86,12 +90,13 @@ class _AiCalibrationFlowState extends State<AiCalibrationFlow>
       _weakSubjectCodes = defaultSubjects;
     }
 
-    _budgetId = AiStudyPresets.dailyBudgets
-        .firstWhere(
-          (b) => b.dailyMinutes == (seed?.dailyMinutes ?? 90),
-          orElse: () => AiStudyPresets.dailyBudgets[1],
-        )
-        .id;
+    _dailyMinutes = (seed?.dailyMinutes ?? 90).clamp(15, 360);
+    _hourWheelCtrl = FixedExtentScrollController(
+      initialItem: (_dailyMinutes ~/ 60).clamp(0, 6),
+    );
+    _minuteWheelCtrl = FixedExtentScrollController(
+      initialItem: ((_dailyMinutes % 60) ~/ 5).clamp(0, 11),
+    );
     _peakWindow = seed?.peakWindow ?? 'Morning';
     _prepStageId = seed?.prepStageId ?? 'reviewing';
 
@@ -104,6 +109,8 @@ class _AiCalibrationFlowState extends State<AiCalibrationFlow>
   @override
   void dispose() {
     _diagTimer?.cancel();
+    _hourWheelCtrl.dispose();
+    _minuteWheelCtrl.dispose();
     _pulseController.dispose();
     super.dispose();
   }
@@ -117,11 +124,64 @@ class _AiCalibrationFlowState extends State<AiCalibrationFlow>
     });
   }
 
-  AiDailyBudgetOption get _selectedBudget =>
-      AiStudyPresets.dailyBudgets.firstWhere(
-        (b) => b.id == _budgetId,
-        orElse: () => AiStudyPresets.dailyBudgets[1],
-      );
+  String _formatDailyDuration(int mins) {
+    final h = mins ~/ 60;
+    final m = mins % 60;
+    if (h > 0 && m > 0) return '${h}h ${m}m';
+    if (h > 0) return '${h}h';
+    return '${m}m';
+  }
+
+  String _formatWeeklyHoursLabel(int mins) {
+    final hrsPerWeek = (mins * 7) / 60.0;
+    final formatted = hrsPerWeek == hrsPerWeek.roundToDouble()
+        ? hrsPerWeek.toInt().toString()
+        : hrsPerWeek.toStringAsFixed(1);
+    return '$formatted hrs / week';
+  }
+
+  void _applyPresetMinutes(int mins) {
+    HapticFeedback.selectionClick();
+    setState(() {
+      _dailyMinutes = mins;
+      _showCustomDurationDial = false;
+    });
+  }
+
+  void _toggleCustomDurationDial() {
+    HapticFeedback.selectionClick();
+    setState(() {
+      _showCustomDurationDial = !_showCustomDurationDial;
+      if (_showCustomDurationDial) {
+        _hourWheelCtrl.dispose();
+        _minuteWheelCtrl.dispose();
+        _hourWheelCtrl = FixedExtentScrollController(
+          initialItem: (_dailyMinutes ~/ 60).clamp(0, 6),
+        );
+        _minuteWheelCtrl = FixedExtentScrollController(
+          initialItem: ((_dailyMinutes % 60) ~/ 5).clamp(0, 11),
+        );
+      }
+    });
+  }
+
+  void _onWheelDurationChanged() {
+    final h = _hourWheelCtrl.hasClients ? _hourWheelCtrl.selectedItem.clamp(0, 6) : 0;
+    final mStep = _minuteWheelCtrl.hasClients ? _minuteWheelCtrl.selectedItem.clamp(0, 11) : 0;
+    var total = h * 60 + mStep * 5;
+    if (total < 15) {
+      total = 15;
+      if (_minuteWheelCtrl.hasClients && h == 0) {
+        _minuteWheelCtrl.jumpToItem(3);
+      }
+    }
+    if (total != _dailyMinutes) {
+      HapticFeedback.selectionClick();
+      setState(() {
+        _dailyMinutes = total;
+      });
+    }
+  }
 
   Future<void> _handleGeneratePressed() async {
     if (!widget.canGenerateToday) {
@@ -174,7 +234,7 @@ class _AiCalibrationFlowState extends State<AiCalibrationFlow>
       tierId: _tierId,
       targetScore: _targetScore,
       weakSubjectCodes: List<String>.from(_weakSubjectCodes),
-      dailyMinutes: _selectedBudget.dailyMinutes,
+      dailyMinutes: _dailyMinutes,
       peakWindow: _peakWindow,
       prepStageId: _prepStageId,
     );
@@ -297,7 +357,7 @@ class _AiCalibrationFlowState extends State<AiCalibrationFlow>
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         HugeIcon(
-                          icon: HugeIcons.strokeRoundedAiSparkles,
+                          icon: HugeIcons.strokeRoundedAiBrain03,
                           color: accent,
                           size: 12,
                         ),
@@ -410,7 +470,7 @@ class _AiCalibrationFlowState extends State<AiCalibrationFlow>
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          'STEP 1 OF 4 • GOAL CALIBRATION',
+          'STEP 1 OF 4',
           style: TextStyle(
             fontSize: 10.5,
             fontWeight: FontWeight.w800,
@@ -694,7 +754,7 @@ class _AiCalibrationFlowState extends State<AiCalibrationFlow>
           children: [
             Flexible(
               child: Text(
-                'STEP 2 OF 4 • DIAGNOSTIC FOCUS',
+                'STEP 2 OF 4',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
@@ -892,6 +952,8 @@ class _AiCalibrationFlowState extends State<AiCalibrationFlow>
     Color line,
     Color subtext,
   ) {
+    const presetMinutes = [30, 45, 60, 90, 120];
+    final isCustomValue = !presetMinutes.contains(_dailyMinutes);
     final activePeak = AiStudyPresets.peakWindows.firstWhere(
       (p) => p.id == _peakWindow,
       orElse: () => AiStudyPresets.peakWindows[0],
@@ -901,7 +963,7 @@ class _AiCalibrationFlowState extends State<AiCalibrationFlow>
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          'STEP 3 OF 4 • TIME ARCHITECTURE',
+          'STEP 3 OF 4',
           style: TextStyle(
             fontSize: 10.5,
             fontWeight: FontWeight.w800,
@@ -919,103 +981,181 @@ class _AiCalibrationFlowState extends State<AiCalibrationFlow>
             color: Theme.of(context).colorScheme.onSurface,
           ),
         ),
-        const SizedBox(height: 4),
-        Text(
-          'Acedex AI paces your daily topic blocks to prevent burnout.',
-          style: TextStyle(fontSize: 12.5, color: subtext),
-        ),
         const SizedBox(height: 14),
 
-        GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          itemCount: AiStudyPresets.dailyBudgets.length,
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 2,
-            crossAxisSpacing: 10,
-            mainAxisSpacing: 10,
-            childAspectRatio: 1.38,
+        // Custom Study Duration Selector Card
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: surface,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: line),
           ),
-          itemBuilder: (context, idx) {
-            final b = AiStudyPresets.dailyBudgets[idx];
-            final selected = _budgetId == b.id;
-
-            return AcedexBounceable(
-              onTap: () => setState(() => _budgetId = b.id),
-              child: Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: selected ? accentSoft : surface,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: selected ? accent : line,
-                    width: 1.5,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      HugeIcon(
+                        icon: HugeIcons.strokeRoundedClock01,
+                        color: accent,
+                        size: 16,
+                      ),
+                      const SizedBox(width: 7),
+                      Text(
+                        _formatDailyDuration(_dailyMinutes),
+                        key: const Key('ai_calibration_duration_readout'),
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.4,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                          color: Theme.of(context).colorScheme.onSurface,
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Flexible(
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                            decoration: BoxDecoration(
-                              color: selected ? accent : raised,
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                            child: Text(
-                              b.tag,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 9.5,
-                                fontWeight: FontWeight.w800,
-                                color: selected ? onAccent : subtext,
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        _CheckCircle(
-                          selected: selected,
-                          accent: accent,
-                          onAccent: onAccent,
-                          raised: raised,
-                          line: line,
-                          size: 20,
-                        ),
-                      ],
+                  Text(
+                    _formatWeeklyHoursLabel(_dailyMinutes),
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                      color: subtext,
                     ),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          b.label,
-                          style: TextStyle(
-                            fontSize: 19,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -0.3,
-                            color: Theme.of(context).colorScheme.onSurface,
-                          ),
-                        ),
-                        Text(
-                          b.weeklyLabel,
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            color: selected ? accent : subtext,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-            );
-          },
+              const SizedBox(height: 12),
+
+              Wrap(
+                spacing: 7,
+                runSpacing: 7,
+                children: [
+                  for (final mins in presetMinutes)
+                    AcedexBounceable(
+                      onTap: () => _applyPresetMinutes(mins),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 160),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: !_showCustomDurationDial && _dailyMinutes == mins
+                              ? accent
+                              : raised,
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(
+                            color: !_showCustomDurationDial && _dailyMinutes == mins
+                                ? accent
+                                : line,
+                          ),
+                        ),
+                        child: Text(
+                          _formatDailyDuration(mins),
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: !_showCustomDurationDial && _dailyMinutes == mins
+                                ? onAccent
+                                : Theme.of(context).colorScheme.onSurface,
+                          ),
+                        ),
+                      ),
+                    ),
+                  AcedexBounceable(
+                    onTap: _toggleCustomDurationDial,
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 160),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: (_showCustomDurationDial || isCustomValue)
+                            ? accent
+                            : raised,
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(
+                          color: (_showCustomDurationDial || isCustomValue)
+                              ? accent
+                              : line,
+                        ),
+                      ),
+                      child: Text(
+                        'Custom',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: (_showCustomDurationDial || isCustomValue)
+                              ? onAccent
+                              : subtext,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+
+              AnimatedSize(
+                duration: const Duration(milliseconds: 240),
+                curve: Curves.easeOutCubic,
+                child: _showCustomDurationDial
+                    ? Padding(
+                        padding: const EdgeInsets.only(top: 14),
+                        child: SizedBox(
+                          key: const Key('ai_custom_duration_wheel_picker'),
+                          height: 122,
+                          child: AcedexWheelPickerBox(
+                            backgroundColor: raised,
+                            borderColor: line,
+                            padding: EdgeInsets.zero,
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                AcedexWheelColumn(
+                                  height: 110,
+                                  controller: _hourWheelCtrl,
+                                  itemCount: 7,
+                                  labelBuilder: (i) => '${i}h',
+                                  selectedIndex: _dailyMinutes ~/ 60,
+                                  selectedColor: accent,
+                                  unselectedColor: subtext,
+                                  onChanged: (_) => _onWheelDurationChanged(),
+                                ),
+                                Container(
+                                  width: 1,
+                                  height: 52,
+                                  margin: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                  ),
+                                  color: line,
+                                ),
+                                AcedexWheelColumn(
+                                  height: 110,
+                                  controller: _minuteWheelCtrl,
+                                  itemCount: 12,
+                                  labelBuilder: (i) =>
+                                      '${(i * 5).toString().padLeft(2, '0')}m',
+                                  selectedIndex: (_dailyMinutes % 60) ~/ 5,
+                                  selectedColor: accent,
+                                  unselectedColor: subtext,
+                                  onChanged: (_) => _onWheelDurationChanged(),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      )
+                    : const SizedBox.shrink(),
+              ),
+            ],
+          ),
         ),
 
         const SizedBox(height: 14),
@@ -1152,7 +1292,7 @@ class _AiCalibrationFlowState extends State<AiCalibrationFlow>
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          'STEP 4 OF 4 • BASELINE CHECK',
+          'STEP 4 OF 4',
           style: TextStyle(
             fontSize: 10.5,
             fontWeight: FontWeight.w800,
@@ -1270,44 +1410,6 @@ class _AiCalibrationFlowState extends State<AiCalibrationFlow>
           );
         }),
 
-        const SizedBox(height: 8),
-
-        // Rewarded Ad & 1-Per-Day Policy Banner
-        Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: surface,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: line),
-          ),
-          child: Row(
-            children: [
-              HugeIcon(
-                icon: widget.canGenerateToday
-                    ? HugeIcons.strokeRoundedPlay
-                    : HugeIcons.strokeRoundedClock01,
-                color: widget.canGenerateToday ? accent : AppColors.warning,
-                size: 16,
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  widget.canGenerateToday
-                      ? (widget.requiresAd
-                          ? 'Watch 1 short rewarded ad to generate your personalized Acedex AI study program (1 generation per day).'
-                          : 'Ready to generate your personalized Acedex AI study program (1 generation per day).')
-                      : 'You already generated an AI plan today. You can regenerate again tomorrow.',
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w600,
-                    color: subtext,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-
         const SizedBox(height: 16),
 
         AcedexButton(
@@ -1315,7 +1417,7 @@ class _AiCalibrationFlowState extends State<AiCalibrationFlow>
           size: AcedexButtonSize.lg,
           leadingIcon: HugeIcon(
             icon: widget.canGenerateToday
-                ? HugeIcons.strokeRoundedAiSparkles
+                ? HugeIcons.strokeRoundedAiBrain03
                 : HugeIcons.strokeRoundedClock01,
             color: onAccent,
             size: 18,
@@ -1404,7 +1506,7 @@ class _AiCalibrationFlowState extends State<AiCalibrationFlow>
                       ),
                       alignment: Alignment.center,
                       child: HugeIcon(
-                        icon: HugeIcons.strokeRoundedAiSparkles,
+                        icon: HugeIcons.strokeRoundedAiBrain03,
                         color: onAccent,
                         size: 13,
                       ),
@@ -1576,7 +1678,7 @@ class _AiCalibrationFlowState extends State<AiCalibrationFlow>
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           HugeIcon(
-                            icon: HugeIcons.strokeRoundedAiSparkles,
+                            icon: HugeIcons.strokeRoundedAiBrain03,
                             color: onAccent,
                             size: 11,
                           ),
@@ -1668,7 +1770,7 @@ class _AiCalibrationFlowState extends State<AiCalibrationFlow>
                           ),
                         ),
                         Text(
-                          '${_selectedBudget.label} • ${program.calibration.peakWindow}',
+                          '${_formatDailyDuration(_dailyMinutes)} • ${program.calibration.peakWindow}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -1727,7 +1829,7 @@ class _AiCalibrationFlowState extends State<AiCalibrationFlow>
                   ),
                   const SizedBox(width: 8),
                   Text(
-                    _selectedBudget.weeklyLabel,
+                    _formatWeeklyHoursLabel(_dailyMinutes),
                     style: TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w800,
@@ -1892,7 +1994,6 @@ class _CheckCircle extends StatelessWidget {
   final Color onAccent;
   final Color raised;
   final Color line;
-  final double size;
 
   const _CheckCircle({
     required this.selected,
@@ -1900,11 +2001,11 @@ class _CheckCircle extends StatelessWidget {
     required this.onAccent,
     required this.raised,
     required this.line,
-    this.size = 22,
   });
 
   @override
   Widget build(BuildContext context) {
+    const size = 22.0;
     return Container(
       width: size,
       height: size,

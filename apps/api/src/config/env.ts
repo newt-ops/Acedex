@@ -35,6 +35,10 @@ const envSchema = z.object({
     .string()
     .default('gemini-1.5-flash,gemini-2.0-flash-lite,gemini-2.5-flash'),
   GEMINI_THINKING_BUDGET: z.coerce.number().int().min(0).default(0),
+  CLOUDINARY_CLOUD_NAME: z.string().optional(),
+  CLOUDINARY_API_KEY: z.string().optional(),
+  CLOUDINARY_API_SECRET: z.string().optional(),
+  CLOUDINARY_FOLDER: z.string().default('acedex'),
 });
 
 const parsed = envSchema.safeParse(process.env);

@@ -17,6 +17,9 @@ router.use(requireAuth);
 // GET /api/v1/topics/program - Fetch saved AI study program & 0%-baseline subject summaries
 router.get('/program', asyncHandler(TopicsController.getProgramOverview));
 
+// GET /api/v1/topics/offline-bundle - Complete offline topics + saved AI study plan bundle
+router.get('/offline-bundle', asyncHandler(TopicsController.getOfflineBundle));
+
 // POST /api/v1/topics/program - Generate & persist Gemini + Topic Bank study program
 router.post(
   '/program',

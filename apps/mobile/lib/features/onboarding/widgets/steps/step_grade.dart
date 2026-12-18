@@ -29,36 +29,30 @@ class StepGrade extends StatelessWidget {
     final softAccent =
         isDark ? AppColors.darkAccentSoft : AppColors.lightAccentSoft;
 
-    final isSenior = selectedGrade >= 11;
-
     final gradeDetails = [
       (
         grade: 9,
         label: 'G9',
         title: 'Grade 9',
-        track: 'General Curriculum',
         icon: HugeIcons.strokeRoundedBook02,
       ),
       (
         grade: 10,
         label: 'G10',
         title: 'Grade 10',
-        track: 'General Curriculum',
-        icon: HugeIcons.strokeRoundedMortarboard02,
+        icon: HugeIcons.strokeRoundedBook02,
       ),
       (
         grade: 11,
         label: 'G11',
         title: 'Grade 11',
-        track: 'Stream Specialization',
-        icon: HugeIcons.strokeRoundedAtom02,
+        icon: HugeIcons.strokeRoundedBook02,
       ),
       (
         grade: 12,
         label: 'G12',
         title: 'Grade 12',
-        track: 'National Exam Track',
-        icon: HugeIcons.strokeRoundedGlobalEducation,
+        icon: HugeIcons.strokeRoundedBook02,
       ),
     ];
 
@@ -176,46 +170,6 @@ class StepGrade extends StatelessWidget {
                       ],
                     ),
 
-                    const SizedBox(height: 14),
-
-                    // Hint banner based on grade level
-                    AnimatedContainer(
-                      duration: const Duration(milliseconds: 250),
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 14, vertical: 10),
-                      decoration: BoxDecoration(
-                        color: surface,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: line, width: 1),
-                      ),
-                      child: Row(
-                        children: [
-                          HugeIcon(
-                            icon: isSenior
-                                ? HugeIcons.strokeRoundedHierarchy
-                                : HugeIcons.strokeRoundedCheckmarkBadge01,
-                            color: accent,
-                            size: 18,
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              isSenior
-                                  ? 'Grades 11 & 12 feature Natural or Social Science stream tracks.'
-                                  : 'Grades 9 & 10 follow the Ethiopian National Unified Curriculum.',
-                              style: TextStyle(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w500,
-                                color: isDark
-                                    ? AppColors.darkSubtext
-                                    : AppColors.lightSubtext,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-
                     const Spacer(),
                     const SizedBox(height: 16),
 
@@ -244,7 +198,7 @@ class StepGrade extends StatelessWidget {
   }
 
   Widget _buildGradeCard({
-    required ({int grade, String label, String title, String track, List<List<dynamic>> icon})
+    required ({int grade, String label, String title, List<List<dynamic>> icon})
         detail,
     required bool isSelected,
     required Color accent,
@@ -353,17 +307,6 @@ class StepGrade extends StatelessWidget {
                   ),
                 ),
               ],
-            ),
-            const SizedBox(height: 2),
-            Text(
-              detail.track,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w500,
-                color: isDark ? AppColors.darkSubtext : AppColors.lightSubtext,
-              ),
             ),
           ],
         ),

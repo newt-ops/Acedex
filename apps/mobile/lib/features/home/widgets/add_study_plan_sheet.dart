@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:hugeicons/hugeicons.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/ui/animations/bounceable.dart';
+import '../../../core/ui/inputs/acedex_wheel_picker.dart';
 import '../../../core/ui/progress/acedex_dots_loader.dart';
 import '../models/dashboard_data.dart';
 
@@ -602,16 +603,15 @@ class _AddStudyPlanSheetState extends State<AddStudyPlanSheet> {
                                       mainAxisAlignment:
                                           MainAxisAlignment.center,
                                       children: [
-                                        _buildWheelColumn(
-                                          key: const Key('duration_hours_wheel'),
+                                        AcedexWheelColumn(
+                                          wheelKey:
+                                              const Key('duration_hours_wheel'),
                                           controller: _hourWheelCtrl,
                                           itemCount: 9,
                                           labelBuilder: (i) => '${i}h',
-                                          selectedIdx: durationMins ~/ 60,
-                                          primaryColor: primaryColor,
-                                          textColor:
-                                              theme.colorScheme.onSurface,
-                                          subtextColor: subtextColor,
+                                          selectedIndex: durationMins ~/ 60,
+                                          selectedColor: primaryColor,
+                                          unselectedColor: subtextColor,
                                           onChanged: (_) =>
                                               _onWheelDurationChanged(),
                                         ),
@@ -623,19 +623,18 @@ class _AddStudyPlanSheetState extends State<AddStudyPlanSheet> {
                                           ),
                                           color: lineBorder,
                                         ),
-                                        _buildWheelColumn(
-                                          key: const Key(
+                                        AcedexWheelColumn(
+                                          wheelKey: const Key(
                                             'duration_minutes_wheel',
                                           ),
                                           controller: _minuteWheelCtrl,
                                           itemCount: 12,
                                           labelBuilder: (i) =>
                                               '${(i * 5).toString().padLeft(2, '0')}m',
-                                          selectedIdx: (durationMins % 60) ~/ 5,
-                                          primaryColor: primaryColor,
-                                          textColor:
-                                              theme.colorScheme.onSurface,
-                                          subtextColor: subtextColor,
+                                          selectedIndex:
+                                              (durationMins % 60) ~/ 5,
+                                          selectedColor: primaryColor,
+                                          unselectedColor: subtextColor,
                                           onChanged: (_) =>
                                               _onWheelDurationChanged(),
                                         ),
@@ -706,50 +705,6 @@ class _AddStudyPlanSheetState extends State<AddStudyPlanSheet> {
               },
             ),
           ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildWheelColumn({
-    required Key key,
-    required FixedExtentScrollController controller,
-    required int itemCount,
-    required String Function(int) labelBuilder,
-    required int selectedIdx,
-    required Color primaryColor,
-    required Color textColor,
-    required Color subtextColor,
-    required ValueChanged<int> onChanged,
-  }) {
-    return SizedBox(
-      width: 78,
-      height: 112,
-      child: ListWheelScrollView.useDelegate(
-        key: key,
-        controller: controller,
-        itemExtent: 36,
-        diameterRatio: 1.5,
-        physics: const FixedExtentScrollPhysics(),
-        onSelectedItemChanged: onChanged,
-        childDelegate: ListWheelChildBuilderDelegate(
-          childCount: itemCount,
-          builder: (context, index) {
-            final isSelected = index == selectedIdx;
-            return Center(
-              child: Text(
-                labelBuilder(index),
-                style: TextStyle(
-                  fontSize: isSelected ? 16 : 13.5,
-                  fontWeight: isSelected ? FontWeight.w800 : FontWeight.w500,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                  color: isSelected
-                      ? primaryColor
-                      : subtextColor.withValues(alpha: 0.72),
-                ),
-              ),
-            );
-          },
         ),
       ),
     );

@@ -489,4 +489,149 @@ export class CurriculumService {
       questions: examQuestions,
     };
   }
+
+  /**
+   * Builds a complete Grades 9-12 track-filtered offline bundle containing subjects,
+   * published units with student mastery metadata, quick notes, and assessment questions
+   * with answer keys for offline practice & grading.
+   */
+  public static async getOfflineBundle(
+    userId: string,
+    stream?: StudentStream | null
+  ): Promise<{
+    syncedAt: string;
+    stream: StudentStream | null;
+    grades: number[];
+    subjects: ISubject[];
+    unitsByKey: Record<string, any[]>;
+    notesByUnitCode: Record<string, any>;
+    assessmentsByUnitCode: Record<string, any[]>;
+  }> {
+    const subjects = await this.getSubjects(undefined, stream);
+    const subjectCodes = subjects.map((s) => s.code);
+
+    const [units, progress] = await Promise.all([
+      UnitModel.find({
+        grade: { $in: [9, 10, 11, 12] },
+        subjectCode: { $in: subjectCodes },
+        isPublished: true,
+        status: 'published',
+      })
+        .sort({ grade: 1, subjectCode: 1, unitNumber: 1 })
+        .read('secondaryPreferred')
+        .lean(),
+      StudentProgressModel.findOne({ userId: new Types.ObjectId(userId) }).lean(),
+    ]);
+
+    const studentUnitMap = new Map(
+      (progress?.units || []).map((u) => [u.unitCode?.toUpperCase().trim(), u])
+    );
+
+    const unitCodes = units.map((u) => u.code);
+    const mainDb = mongoose.connection.useDb('acedex');
+
+    const [quickNoteDocs, questions] = await Promise.all([
+      unitCodes.length > 0
+        ? mainDb
+            .collection('quick_notes')
+            .find({ unitCode: { $in: unitCodes } })
+            .toArray()
+        : Promise.resolve([]),
+      unitCodes.length > 0
+        ? QuestionModel.find({ unitCode: { $in: unitCodes }, isPublished: true })
+            .sort({ externalId: 1 })
+            .read('secondaryPreferred')
+            .lean()
+        : Promise.resolve([]),
+    ]);
+
+    const questionExtIds = questions.map((q) => q.externalId);
+    const answerKeys =
+      questionExtIds.length > 0
+        ? await AnswerKeyModel.find({ externalId: { $in: questionExtIds } })
+            .select('externalId correctOptionId explanation')
+            .read('secondaryPreferred')
+            .lean()
+        : [];
+    const keyMap = new Map(answerKeys.map((k) => [k.externalId, k]));
+
+    const quickNoteMap = new Map<string, any>();
+    for (const doc of quickNoteDocs) {
+      if (doc.unitCode) {
+        quickNoteMap.set(String(doc.unitCode).toUpperCase().trim(), doc);
+      }
+    }
+
+    const unitsByKey: Record<string, any[]> = {};
+    const notesByUnitCode: Record<string, any> = {};
+    const assessmentsByUnitCode: Record<string, any[]> = {};
+
+    for (const u of units) {
+      const codeUpper = u.code.toUpperCase().trim();
+      const key = `${u.grade}_${u.subjectCode}`;
+      const rec = studentUnitMap.get(codeUpper);
+      const isCompleted = rec ? rec.isStudyCompleted === true : false;
+      const studyStatus = rec
+        ? rec.studyStatus || (isCompleted ? 'completed' : 'not_started')
+        : 'not_started';
+
+      const decoratedUnit = {
+        ...u,
+        id: u._id.toString(),
+        studyStatus,
+        isStudyCompleted: isCompleted,
+        isExamUnlocked: isCompleted,
+        bestScore: rec ? rec.bestScore : 0,
+        bestPercentage: rec ? rec.bestPercentage : 0,
+        passed: rec ? rec.passed : false,
+      };
+      (unitsByKey[key] ??= []).push(decoratedUnit);
+
+      const dedicatedNote = quickNoteMap.get(codeUpper);
+      if (dedicatedNote) {
+        notesByUnitCode[codeUpper] = dedicatedNote;
+      } else if ((u as any).quickNotes) {
+        const qn = (u as any).quickNotes;
+        notesByUnitCode[codeUpper] = {
+          unitCode: u.code,
+          unitTitle: u.title,
+          unitNumber: u.unitNumber,
+          grade: u.grade,
+          subjectCode: u.subjectCode,
+          examWeight: qn.examWeight || '',
+          summaryPoints: qn.summaryPoints || [],
+          formulas: qn.formulas || [],
+          examTip: qn.examTip || '',
+          keyDefinitions: qn.keyDefinitions || [],
+          eueeFocusTopics: qn.eueeFocusTopics || [],
+          updatedAt: qn.updatedAt || u.updatedAt,
+        };
+      }
+    }
+
+    for (const q of questions) {
+      const codeUpper = q.unitCode.toUpperCase().trim();
+      const k = keyMap.get(q.externalId);
+      (assessmentsByUnitCode[codeUpper] ??= []).push({
+        id: q.externalId,
+        type: 'multiple_choice',
+        difficulty: q.difficulty,
+        question: q.question,
+        options: q.options,
+        correctOptionId: k?.correctOptionId || 'A',
+        explanation: k?.explanation || '',
+        sourceReference: q.sourceReference,
+      });
+    }
+
+    return {
+      syncedAt: new Date().toISOString(),
+      stream: stream || null,
+      grades: [9, 10, 11, 12],
+      subjects,
+      unitsByKey,
+      notesByUnitCode,
+      assessmentsByUnitCode,
+    };
+  }
 }

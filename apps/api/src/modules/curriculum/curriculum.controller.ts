@@ -31,6 +31,16 @@ export class CurriculumController {
     return sendSuccess(res, subjects, 200);
   }
 
+  public static async getOfflineBundle(
+    req: AuthenticatedRequest,
+    res: Response
+  ): Promise<Response> {
+    const streamQuery = req.query.stream as StudentStream | undefined;
+    const stream = streamQuery || req.user?.stream || null;
+    const bundle = await CurriculumService.getOfflineBundle(req.user!.id, stream);
+    return sendSuccess(res, bundle, 200);
+  }
+
   public static async getUnits(
     req: AuthenticatedRequest,
     res: Response

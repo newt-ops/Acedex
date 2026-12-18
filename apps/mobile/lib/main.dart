@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'core/models/user_profile.dart';
+import 'core/notifications/daily_reminder_service.dart';
+import 'core/offline/offline_vault_service.dart';
 import 'core/storage/auth_storage.dart';
 import 'core/theme/app_theme.dart';
 import 'core/ui/ui.dart';
@@ -9,6 +11,7 @@ import 'features/auth/screens/auth_screen.dart';
 import 'features/auth/screens/login_pin_screen.dart';
 import 'features/home/screens/home_screen.dart';
 import 'features/onboarding/screens/onboarding_screen.dart';
+import 'features/reminders/screens/daily_reminder_setup_screen.dart';
 import 'features/splash/screens/loading_screen.dart';
 import 'features/splash/screens/minimal_loading_screen.dart';
 
@@ -28,11 +31,20 @@ void main() async {
   );
 
   final storage = AuthStorage.instance;
+  await OfflineVaultService.instance.initMetadata();
   final token = await storage.getToken();
   final profile = await storage.getProfile();
   final hasSeenOnboarding = await storage.hasSeenOnboarding();
   final hasSeenSplash = await storage.hasSeenSplash();
   final lastPhone = await storage.getLastPhone() ?? profile?.phone;
+  final pinLockEnabled = await storage.isAppPinLockEnabled();
+  if (await storage.isDailyReminderEnabled()) {
+    final t = await storage.getDailyReminderTime();
+    await DailyReminderService.instance.scheduleDailyReminder(
+      hour: t.hour,
+      minute: t.minute,
+    );
+  }
 
   final prefs = await SharedPreferences.getInstance();
   final savedTheme = prefs.getString('acedex_theme_mode');
@@ -50,7 +62,7 @@ void main() async {
       hasSeenOnboarding: hasSeenOnboarding,
       hasSeenSplash: hasSeenSplash,
       lastPhone: lastPhone,
-      requirePinOnLaunch: true,
+      requirePinOnLaunch: pinLockEnabled,
     ),
   );
 }
@@ -160,6 +172,19 @@ class AcedexApp extends StatelessWidget {
             '/onboarding': (context) => const OnboardingScreen(),
           },
           onGenerateRoute: (settings) {
+            if (settings.name == '/reminder-setup') {
+              final args = settings.arguments as Map<String, dynamic>?;
+              final user = args?['user'] as UserProfile? ?? initialUser;
+              final phone = args?['phone'] as String? ?? lastPhone;
+              return MaterialPageRoute<void>(
+                settings: settings,
+                builder: (_) => DailyReminderSetupScreen(
+                  user: user,
+                  phone: phone,
+                  isOnboardingFlow: true,
+                ),
+              );
+            }
             if (settings.name == '/home') {
               final user = settings.arguments as UserProfile? ?? initialUser;
               return PageRouteBuilder<void>(

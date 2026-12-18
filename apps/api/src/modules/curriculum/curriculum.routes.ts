@@ -6,6 +6,7 @@ import { asyncHandler } from '../../common/utils/async-handler';
 const router = Router();
 
 router.get('/grades', CurriculumController.getGrades);
+router.get('/offline-bundle', requireAuth, asyncHandler(CurriculumController.getOfflineBundle));
 router.get('/subjects', optionalAuth, asyncHandler(CurriculumController.getSubjects));
 router.get('/units', optionalAuth, asyncHandler(CurriculumController.getUnits));
 router.get('/units/:unitId', asyncHandler(CurriculumController.getUnitById));

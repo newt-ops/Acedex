@@ -59,7 +59,7 @@ class AcedexBottomNavBar extends StatefulWidget {
     ),
     const AcedexNavItem(
       label: 'AI Study',
-      icon: HugeIcons.strokeRoundedAiSparkles,
+      icon: HugeIcons.strokeRoundedAiBrain03,
     ),
     const AcedexNavItem(
       label: 'Progress',

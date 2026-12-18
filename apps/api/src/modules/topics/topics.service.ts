@@ -813,4 +813,38 @@ export class TopicsService {
       ...(updatedModule ? { updatedModule } : {}),
     };
   }
+
+  /**
+   * Builds a complete offline topics bundle with the saved AI study program
+   * and all cross-grade topic modules across the student's stream subjects.
+   */
+  public static async getOfflineBundle(userId: string): Promise<{
+    syncedAt: string;
+    programOverview: AiTopicProgramOverviewResponse;
+    modulesBySubject: Record<string, TopicModuleItem[]>;
+  }> {
+    const programOverview = await this.getProgramOverview(userId);
+    const subjectCodes: string[] = Array.from(
+      new Set(
+        programOverview.subjectSummaries.map((s: AiTopicSubjectSummary) =>
+          s.subjectCode.toUpperCase().trim()
+        )
+      )
+    );
+
+    const moduleLists = await Promise.all(
+      subjectCodes.map((code: string) => this.getSubjectModules(userId, code))
+    );
+
+    const modulesBySubject: Record<string, TopicModuleItem[]> = {};
+    for (let i = 0; i < subjectCodes.length; i++) {
+      modulesBySubject[subjectCodes[i]] = moduleLists[i];
+    }
+
+    return {
+      syncedAt: new Date().toISOString(),
+      programOverview,
+      modulesBySubject,
+    };
+  }
 }

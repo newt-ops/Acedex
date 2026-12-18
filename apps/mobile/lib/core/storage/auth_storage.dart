@@ -36,8 +36,15 @@ class AuthStorage {
   static const String _keyBiometricPinPrefix = 'acedex_bio_pin_v1_';
   static const String _keySessionPinPrefix = 'acedex_session_pin_v1_';
   static const String _keyStudyTasksPrefix = 'acedex_study_tasks_v1_';
+  static const String _keyAppPinLockEnabled = 'acedex_app_pin_lock_enabled';
+  static const String _keyDailyReminderEnabled = 'acedex_daily_reminder_enabled';
+  static const String _keyDailyReminderHour = 'acedex_daily_reminder_hour';
+  static const String _keyDailyReminderMinute = 'acedex_daily_reminder_minute';
+  static const String _keyNeedsReminderOnboardingPrefix =
+      'acedex_needs_reminder_onboarding_v1_';
 
   final ValueNotifier<bool> sessionExpiredNotifier = ValueNotifier<bool>(false);
+  final ValueNotifier<bool> appPinLockEnabledNotifier = ValueNotifier<bool>(true);
 
   final ValueNotifier<StudentAvatar> avatarNotifier =
       ValueNotifier<StudentAvatar>(StudentAvatar.defaultSilhouette);
@@ -368,6 +375,73 @@ class AuthStorage {
     final raw = prefs.getString('$_keySessionPinPrefix$cleanPhone');
     if (raw == null || raw.isEmpty) return null;
     return _deobfuscatePin(cleanPhone, raw);
+  }
+
+  Future<bool> verifyLocalPin(String phone, String candidatePin) async {
+    final cleanPhone = phone.trim();
+    if (cleanPhone.isEmpty || candidatePin.trim().isEmpty) return false;
+    final saved = (await getSessionPin(cleanPhone)) ??
+        (await getBiometricPin(cleanPhone));
+    if (saved == null) return false;
+    return saved == candidatePin.trim();
+  }
+
+  Future<bool> isAppPinLockEnabled() async {
+    final prefs = await SharedPreferences.getInstance();
+    final enabled = prefs.getBool(_keyAppPinLockEnabled) ?? true;
+    appPinLockEnabledNotifier.value = enabled;
+    return enabled;
+  }
+
+  Future<void> setAppPinLockEnabled(bool enabled) async {
+    appPinLockEnabledNotifier.value = enabled;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_keyAppPinLockEnabled, enabled);
+  }
+
+  Future<bool> isDailyReminderEnabled() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(_keyDailyReminderEnabled) ?? false;
+  }
+
+  Future<({int hour, int minute})> getDailyReminderTime() async {
+    final prefs = await SharedPreferences.getInstance();
+    final hour = (prefs.getInt(_keyDailyReminderHour) ?? 19).clamp(0, 23);
+    final minute = (prefs.getInt(_keyDailyReminderMinute) ?? 30).clamp(0, 59);
+    return (hour: hour, minute: minute);
+  }
+
+  Future<void> setDailyReminder({
+    required bool enabled,
+    int? hour,
+    int? minute,
+  }) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_keyDailyReminderEnabled, enabled);
+    if (hour != null) {
+      await prefs.setInt(_keyDailyReminderHour, hour.clamp(0, 23));
+    }
+    if (minute != null) {
+      await prefs.setInt(_keyDailyReminderMinute, minute.clamp(0, 59));
+    }
+  }
+
+  Future<void> setNeedsReminderOnboarding(String phone, bool needed) async {
+    final clean = phone.trim();
+    if (clean.isEmpty) return;
+    final prefs = await SharedPreferences.getInstance();
+    if (needed) {
+      await prefs.setBool('$_keyNeedsReminderOnboardingPrefix$clean', true);
+    } else {
+      await prefs.remove('$_keyNeedsReminderOnboardingPrefix$clean');
+    }
+  }
+
+  Future<bool> needsReminderOnboarding(String phone) async {
+    final clean = phone.trim();
+    if (clean.isEmpty) return false;
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool('$_keyNeedsReminderOnboardingPrefix$clean') ?? false;
   }
 
   Future<void> saveStudyTasks(

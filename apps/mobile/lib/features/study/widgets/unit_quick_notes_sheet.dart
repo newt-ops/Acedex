@@ -7,6 +7,7 @@ import '../../../core/math/acedex_math_text.dart';
 import '../../../core/math/latex_normalizer.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/api_endpoints.dart';
+import '../../../core/offline/offline_vault_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/ui/animations/bounceable.dart';
 import '../../../core/ui/feedback/acedex_skeleton.dart';
@@ -87,6 +88,43 @@ class _UnitQuickNotesSheetState extends State<UnitQuickNotesSheet> {
     );
   }
 
+  UnitNotesData? _parseNotesMap(Map<String, dynamic> data, String remoteCode) {
+    final rawPoints = (data['summaryPoints'] as List<dynamic>? ?? [])
+        .map((e) => e.toString().trim())
+        .where((s) => s.isNotEmpty)
+        .toList();
+    final rawFormulas = (data['formulas'] as List<dynamic>? ?? [])
+        .whereType<Map<String, dynamic>>()
+        .map(
+          (f) => UnitFormulaData(
+            label: f['label'] as String? ?? 'Key Formula',
+            expr: f['expr'] as String? ?? '',
+          ),
+        )
+        .where((f) => f.expr.isNotEmpty)
+        .toList();
+    final tip = (data['examTip'] as String? ?? '').trim();
+
+    if (rawPoints.isEmpty && rawFormulas.isEmpty && tip.isEmpty) {
+      return null;
+    }
+
+    final fallback = _buildFallbackNotes();
+    final live = UnitNotesData(
+      unitCode: data['unitCode'] as String? ?? widget.unit.code,
+      unitTitle: data['unitTitle'] as String? ?? widget.unit.title,
+      subjectName: widget.subject.name,
+      examWeight: (data['examWeight'] as String?)?.isNotEmpty == true
+          ? data['examWeight'] as String
+          : widget.unit.examWeight,
+      summaryPoints: rawPoints.isNotEmpty ? rawPoints : fallback.summaryPoints,
+      formulas: rawFormulas,
+      examTip: tip,
+    );
+    _liveNotesCache[remoteCode] = live;
+    return live;
+  }
+
   Future<void> _loadLiveNotes(String remoteCode) async {
     try {
       final res = await ApiClient.instance.get(
@@ -95,36 +133,8 @@ class _UnitQuickNotesSheetState extends State<UnitQuickNotesSheet> {
       );
       final data = res['data'];
       if (data is Map<String, dynamic>) {
-        final rawPoints = (data['summaryPoints'] as List<dynamic>? ?? [])
-            .map((e) => e.toString().trim())
-            .where((s) => s.isNotEmpty)
-            .toList();
-        final rawFormulas = (data['formulas'] as List<dynamic>? ?? [])
-            .whereType<Map<String, dynamic>>()
-            .map(
-              (f) => UnitFormulaData(
-                label: f['label'] as String? ?? 'Key Formula',
-                expr: f['expr'] as String? ?? '',
-              ),
-            )
-            .where((f) => f.expr.isNotEmpty)
-            .toList();
-        final tip = (data['examTip'] as String? ?? '').trim();
-
-        if (rawPoints.isNotEmpty || rawFormulas.isNotEmpty || tip.isNotEmpty) {
-          final fallback = _buildFallbackNotes();
-          final live = UnitNotesData(
-            unitCode: data['unitCode'] as String? ?? widget.unit.code,
-            unitTitle: data['unitTitle'] as String? ?? widget.unit.title,
-            subjectName: widget.subject.name,
-            examWeight: (data['examWeight'] as String?)?.isNotEmpty == true
-                ? data['examWeight'] as String
-                : widget.unit.examWeight,
-            summaryPoints: rawPoints.isNotEmpty ? rawPoints : fallback.summaryPoints,
-            formulas: rawFormulas,
-            examTip: tip,
-          );
-          _liveNotesCache[remoteCode] = live;
+        final live = _parseNotesMap(data, remoteCode);
+        if (live != null) {
           if (!mounted) return;
           setState(() {
             _notes = live;
@@ -134,7 +144,18 @@ class _UnitQuickNotesSheetState extends State<UnitQuickNotesSheet> {
         }
       }
     } catch (_) {
-      // Offline / non-200 / test fallback handled uniformly below.
+      final vaultNote =
+          await OfflineVaultService.instance.getUnitNotes(remoteCode);
+      if (vaultNote != null) {
+        final offlineParsed = _parseNotesMap(vaultNote, remoteCode);
+        if (offlineParsed != null && mounted) {
+          setState(() {
+            _notes = offlineParsed;
+            _isLoading = false;
+          });
+          return;
+        }
+      }
     }
 
     if (!mounted) return;

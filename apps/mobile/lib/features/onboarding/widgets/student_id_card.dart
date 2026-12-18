@@ -23,6 +23,7 @@ class StudentIdCard extends StatefulWidget {
   final void Function(int targetStep)? onEditStep;
   final bool initialFlipped;
   final ValueChanged<bool>? onFlipChanged;
+  final bool enableFlip;
 
   const StudentIdCard({
     super.key,
@@ -30,6 +31,7 @@ class StudentIdCard extends StatefulWidget {
     this.onEditStep,
     this.initialFlipped = false,
     this.onFlipChanged,
+    this.enableFlip = true,
   });
 
   @override
@@ -127,6 +129,19 @@ class StudentIdCardState extends State<StudentIdCard>
     final isFemale = widget.draft.gender.toLowerCase() == 'female';
     final isNatural =
         (widget.draft.stream ?? 'natural').toLowerCase() == 'natural';
+
+    if (!widget.enableFlip) {
+      return _buildFrontFace(
+        isDark: isDark,
+        accent: accent,
+        softAccent: softAccent,
+        line: line,
+        textColor: textColor,
+        subtext: subtext,
+        isFemale: isFemale,
+        isNatural: isNatural,
+      );
+    }
 
     return AnimatedBuilder(
       animation: _flipAnimation,

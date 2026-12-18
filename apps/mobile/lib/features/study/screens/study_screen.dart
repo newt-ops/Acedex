@@ -8,10 +8,14 @@ import '../../../core/economy/economy.dart';
 import '../../../core/models/user_profile.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/api_endpoints.dart';
+import '../../../core/network/api_exception.dart';
+import '../../../core/offline/offline_outbox_service.dart';
+import '../../../core/offline/offline_vault_service.dart';
 import '../../../core/storage/auth_storage.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/ui/ui.dart';
 import '../models/study_models.dart';
+import '../services/study_curriculum_helper.dart';
 import '../widgets/curriculum_hero_card.dart';
 import '../widgets/grade_track_sheet.dart';
 import '../widgets/smart_notes_reader_sheet.dart';
@@ -230,50 +234,17 @@ class _StudyScreenState extends State<StudyScreen> {
       );
       final subjData = subjRes['data'] ?? subjRes;
       if (subjData is List && subjData.isNotEmpty) {
-        final Map<String, SubjectCurriculum> newMap = {};
-
-        for (final s in subjData) {
-          final streamCategory = (s['streamCategory'] as String? ?? '').toLowerCase();
-          if (streamCategory.isNotEmpty) {
-            if (_studentStream == 'natural' && streamCategory == 'social') continue;
-            if (_studentStream == 'social' && streamCategory == 'natural') continue;
-          }
-
-          final code = (s['code'] as String? ?? '').toUpperCase();
-          final name = s['name'] as String? ?? '';
-          final slug = (s['slug'] as String? ?? name.toLowerCase()).trim();
-          final existing = _curriculumMap[slug] ?? _curriculumMap[code.toLowerCase()];
-
-          newMap[slug] = SubjectCurriculum(
-            id: slug,
-            name: name,
-            mastery: existing?.mastery ?? 0,
-            lastTopicId: existing?.lastTopicId ?? '$slug-u1',
-            iconData: existing?.iconData ?? _resolveSubjectIcon(code),
-            color: existing?.color ?? _resolveSubjectColor(code),
-            units: existing?.units ?? [],
-          );
-        }
-
-        if (newMap.isNotEmpty && mounted) {
-          setState(() {
-            _curriculumMap = newMap;
-            if (!_curriculumMap.containsKey(_activeSubjectId)) {
-              _activeSubjectId = _curriculumMap.keys.first;
-            }
-            _loadingUnitsSubjectId = _activeSubjectId;
-          });
-
-          // Fetch Units for the active subject
-          await _fetchUnitsForSubject(_activeSubject);
-          if (mounted) {
-            setState(() => _loadingUnitsSubjectId = null);
-          }
-        }
+        await _applySubjectsList(subjData);
       }
     } catch (e) {
       debugPrint('[StudyScreen] Network fetch error: $e');
-      if (mounted && _curriculumMap.isEmpty) {
+      final offlineSubjects = await OfflineVaultService.instance.getSubjects(
+        grade: grade,
+        stream: stream,
+      );
+      if (offlineSubjects != null && offlineSubjects.isNotEmpty) {
+        await _applySubjectsList(offlineSubjects);
+      } else if (mounted && _curriculumMap.isEmpty) {
         setState(() {
           _errorMessage =
               'Unable to connect to database. Please check your internet connection.';
@@ -282,6 +253,29 @@ class _StudyScreenState extends State<StudyScreen> {
     } finally {
       if (mounted) {
         setState(() => _isLoading = false);
+      }
+    }
+  }
+
+  Future<void> _applySubjectsList(List<dynamic> subjData) async {
+    final newMap = StudyCurriculumHelper.buildSubjectsMap(
+      subjData,
+      studentStream: _studentStream,
+      existingMap: _curriculumMap,
+    );
+
+    if (newMap.isNotEmpty && mounted) {
+      setState(() {
+        _curriculumMap = newMap;
+        if (!_curriculumMap.containsKey(_activeSubjectId)) {
+          _activeSubjectId = _curriculumMap.keys.first;
+        }
+        _loadingUnitsSubjectId = _activeSubjectId;
+      });
+
+      await _fetchUnitsForSubject(_activeSubject);
+      if (mounted) {
+        setState(() => _loadingUnitsSubjectId = null);
       }
     }
   }
@@ -295,139 +289,74 @@ class _StudyScreenState extends State<StudyScreen> {
       );
       final unitsData = res['data'] ?? res;
       if (unitsData is List && unitsData.isNotEmpty) {
-        final serverCompletedIds = <String>[];
-        final serverUncompletedIds = <String>[];
-        final List<StudyUnit> liveUnits = unitsData.map((raw) {
-          final unitNum = raw['unitNumber'] as int? ?? 1;
-          final code = 'U$unitNum';
-          final unitCode = raw['code'] as String? ??
-              '${subj.subjectCode}-G${grade.toString().padLeft(2, '0')}-U${unitNum.toString().padLeft(2, '0')}';
-          final title = raw['title'] as String? ?? 'Unit $unitNum';
-          final qCount = raw['questionCount'] as int? ?? 15;
-          final unitId = raw['_id'] as String? ?? unitCode;
-          final hasServerStatus =
-              raw.containsKey('isStudyCompleted') || raw.containsKey('passed');
-          final serverDone =
-              raw['isStudyCompleted'] == true || raw['passed'] == true;
-          final isDone = hasServerStatus
-              ? serverDone
-              : (AuthStorage.instance.completedUnitsNotifier.value.contains(unitId) ||
-                    AuthStorage.instance.completedUnitsNotifier.value.contains(unitCode));
-          if (hasServerStatus) {
-            if (serverDone) {
-              serverCompletedIds..add(unitId)..add(unitCode);
-            } else {
-              serverUncompletedIds..add(unitId)..add(unitCode);
-            }
-          }
-          final bestScore = raw['bestScore'] as int?;
-
-          return StudyUnit(
-            id: unitId,
-            code: code,
-            unitCode: unitCode,
-            title: title,
-            examWeight: '$qCount Questions',
-            expanded: false,
-            topics: const [],
-            isCompleted: isDone,
-            assessmentScore: bestScore != null && bestScore > 0 ? bestScore : null,
-          );
-        }).toList();
-        if (serverCompletedIds.isNotEmpty) {
-          unawaited(AuthStorage.instance.setUnitCompletions(serverCompletedIds, true));
-        }
-        if (serverUncompletedIds.isNotEmpty) {
-          unawaited(AuthStorage.instance.setUnitCompletions(serverUncompletedIds, false));
-        }
-
-        final doneCount = liveUnits.where((u) => u.isCompleted).length;
-        final masteryPct = liveUnits.isNotEmpty
-            ? ((doneCount / liveUnits.length) * 100).round().clamp(0, 100)
-            : 0;
-
-        if (mounted) {
-          setState(() {
-            _curriculumMap[subj.id] = subj.copyWith(
-              units: liveUnits,
-              mastery: masteryPct,
-            );
-          });
-        }
-      } else if (subj.units.isEmpty && mounted) {
-        final fallbackUnits = _resolveFallbackUnits(subj.subjectCode, grade);
-        final doneCount = fallbackUnits.where((u) => u.isCompleted).length;
-        final masteryPct = fallbackUnits.isNotEmpty
-            ? ((doneCount / fallbackUnits.length) * 100).round().clamp(0, 100)
-            : 0;
-        setState(() {
-          _curriculumMap[subj.id] = subj.copyWith(
-            units: fallbackUnits,
-            mastery: masteryPct,
-          );
-        });
+        await _applyUnitsList(unitsData, subj);
+      } else {
+        await _loadOfflineOrFallbackUnits(subj, grade);
       }
     } catch (e) {
       debugPrint('[StudyScreen] Error fetching units for ${subj.name}: $e');
-      if (subj.units.isEmpty && mounted) {
-        final fallbackUnits = _resolveFallbackUnits(subj.subjectCode, grade);
-        final doneCount = fallbackUnits.where((u) => u.isCompleted).length;
-        final masteryPct = fallbackUnits.isNotEmpty
-            ? ((doneCount / fallbackUnits.length) * 100).round().clamp(0, 100)
-            : 0;
-        setState(() {
-          _curriculumMap[subj.id] = subj.copyWith(
-            units: fallbackUnits,
-            mastery: masteryPct,
-          );
-        });
-      }
+      await _loadOfflineOrFallbackUnits(subj, grade);
     }
   }
 
-  List<List<dynamic>> _resolveSubjectIcon(String code) {
-    switch (code) {
-      case 'PHY':
-        return HugeIcons.strokeRoundedAtom01;
-      case 'MAT':
-        return HugeIcons.strokeRoundedCalculate;
-      case 'CHE':
-        return HugeIcons.strokeRoundedTestTube01;
-      case 'BIO':
-        return HugeIcons.strokeRoundedDna01;
-      case 'ENG':
-        return HugeIcons.strokeRoundedBookOpen01;
-      case 'ECO':
-        return HugeIcons.strokeRoundedAnalytics01;
-      case 'GEO':
-        return HugeIcons.strokeRoundedMapsLocation01;
-      case 'HIS':
-        return HugeIcons.strokeRoundedHourglass;
-      default:
-        return HugeIcons.strokeRoundedBook02;
+  Future<void> _applyUnitsList(
+    List<dynamic> unitsData,
+    SubjectCurriculum subj,
+  ) async {
+    final parsed = StudyCurriculumHelper.buildUnitsList(
+      unitsData,
+      subject: subj,
+      grade: _selectedGrade,
+      locallyCompleted: AuthStorage.instance.completedUnitsNotifier.value,
+    );
+
+    if (parsed.completedIds.isNotEmpty) {
+      unawaited(
+        AuthStorage.instance.setUnitCompletions(parsed.completedIds, true),
+      );
+    }
+    if (parsed.uncompletedIds.isNotEmpty) {
+      unawaited(
+        AuthStorage.instance.setUnitCompletions(parsed.uncompletedIds, false),
+      );
+    }
+
+    if (mounted) {
+      setState(() {
+        _curriculumMap[subj.id] = subj.copyWith(
+          units: parsed.units,
+          mastery: parsed.masteryPct,
+        );
+      });
     }
   }
 
-  Color _resolveSubjectColor(String code) {
-    switch (code) {
-      case 'PHY':
-        return AppColors.emerald;
-      case 'MAT':
-        return const Color(0xFF2563EB);
-      case 'CHE':
-        return const Color(0xFF0D9488);
-      case 'BIO':
-        return const Color(0xFF16A34A);
-      case 'ENG':
-        return const Color(0xFFEA580C);
-      case 'ECO':
-        return const Color(0xFFCA8A04);
-      case 'GEO':
-        return const Color(0xFF0284C7);
-      case 'HIS':
-        return const Color(0xFF9333EA);
-      default:
-        return AppColors.emerald;
+  Future<void> _loadOfflineOrFallbackUnits(
+    SubjectCurriculum subj,
+    int grade,
+  ) async {
+    final offlineUnits = await OfflineVaultService.instance.getUnits(
+      grade: grade,
+      subjectCode: subj.subjectCode,
+      stream: _studentStream,
+    );
+    if (offlineUnits != null && offlineUnits.isNotEmpty) {
+      await _applyUnitsList(offlineUnits, subj);
+      return;
+    }
+
+    if (subj.units.isEmpty && mounted) {
+      final fallbackUnits = _resolveFallbackUnits(subj.subjectCode, grade);
+      final doneCount = fallbackUnits.where((u) => u.isCompleted).length;
+      final masteryPct = fallbackUnits.isNotEmpty
+          ? ((doneCount / fallbackUnits.length) * 100).round().clamp(0, 100)
+          : 0;
+      setState(() {
+        _curriculumMap[subj.id] = subj.copyWith(
+          units: fallbackUnits,
+          mastery: masteryPct,
+        );
+      });
     }
   }
 
@@ -478,13 +407,22 @@ class _StudyScreenState extends State<StudyScreen> {
     unawaited(AuthStorage.instance.setUnitCompletion(unitId, targetState));
     unawaited(AuthStorage.instance.setUnitCompletion(unitCode, targetState));
     unawaited(AuthStorage.instance.addDailyFocusMinutes(targetState ? 15 : -15));
+    unawaited(
+      OfflineVaultService.instance.updateUnitStudyLocal(
+        unitIdOrCode: unitCode,
+        studyStatus: targetState ? 'completed' : 'not_started',
+        completed: targetState,
+        stream: _studentStream,
+      ),
+    );
 
-    // Persist real user status directly in database and credit Ace Coins milestone
+    // Persist real user status directly in database or enqueue to offline outbox
+    final statusPayload = {'status': targetState ? 'completed' : 'not_started'};
     unawaited(
       ApiClient.instance
           .post(
             ApiEndpoints.updateUnitStatus(unitCode),
-            body: {'status': targetState ? 'completed' : 'not_started'},
+            body: statusPayload,
             requiresAuth: true,
           )
           .then((res) {
@@ -505,40 +443,15 @@ class _StudyScreenState extends State<StudyScreen> {
               }
             }
           })
-          .catchError((_) {}),
+          .catchError((_) async {
+            await OfflineOutboxService.instance.enqueue(
+              type: 'unit_status',
+              method: 'POST',
+              endpoint: ApiEndpoints.updateUnitStatus(unitCode),
+              body: statusPayload,
+            );
+          }),
     );
-  }
-
-  List<DrillQuestionItem> _parseQuestionsFromApi(
-    List<dynamic> data,
-    StudyUnit unit,
-    String unitCode,
-  ) {
-    return data.map((raw) {
-      final optionsRaw = raw['options'] as List? ?? [];
-      final optionsList = optionsRaw.map((o) {
-        if (o is Map) {
-          return '${o['id']}. ${o['text']}';
-        }
-        return o.toString();
-      }).toList();
-
-      final correctOpt = raw['correctOptionId'] as String? ?? 'A';
-      final correctIdx = correctOpt == 'B'
-          ? 1
-          : (correctOpt == 'C' ? 2 : (correctOpt == 'D' ? 3 : 0));
-
-      return DrillQuestionItem(
-        topicCode: raw['id'] ?? raw['externalId'] ?? unitCode,
-        difficulty: (raw['difficulty'] as String? ?? 'Standard'),
-        q: raw['question'] as String? ?? '',
-        options: optionsList,
-        correctIndex: correctIdx,
-        explanation: raw['explanation'] as String? ?? '',
-        topicTitle: '${unit.code} • ${unit.title}',
-        sourceReference: raw['sourceReference'] as String?,
-      );
-    }).toList();
   }
 
   Future<void> _handleUnlockUnitAssessment(StudyUnit unit) async {
@@ -590,65 +503,50 @@ class _StudyScreenState extends State<StudyScreen> {
 
     List<DrillQuestionItem> assessmentQuestions = [];
 
-    // 1. Try /curriculum/units/$unitId/assessment
-    try {
-      final res = await ApiClient.instance.get(
-        ApiEndpoints.unitAssessment(unitId),
-        requiresAuth: false,
-      );
-      final data = res['data'] ?? res;
-      if (data is List && data.isNotEmpty) {
-        assessmentQuestions = _parseQuestionsFromApi(data, unit, unitCode);
-      }
-    } catch (_) {
-      if (unitId != unitCode) {
-        try {
-          final res = await ApiClient.instance.get(
-            ApiEndpoints.unitAssessment(unitCode),
-            requiresAuth: false,
-          );
-          final data = res['data'] ?? res;
-          if (data is List && data.isNotEmpty) {
-            assessmentQuestions = _parseQuestionsFromApi(data, unit, unitCode);
-          }
-        } catch (_) {}
-      }
-    }
+    final candidateEndpoints = <String>[
+      ApiEndpoints.unitAssessment(unitId),
+      if (unitId != unitCode) ApiEndpoints.unitAssessment(unitCode),
+      ApiEndpoints.unitQuestions(unitId),
+      if (unitId != unitCode) ApiEndpoints.unitQuestions(unitCode),
+    ];
 
-    // 2. If assessment endpoint returns 404, query /curriculum/units/$unitId/questions
-    if (assessmentQuestions.isEmpty) {
+    for (final endpoint in candidateEndpoints) {
       try {
-        final res = await ApiClient.instance.get(
-          ApiEndpoints.unitQuestions(unitId),
-          requiresAuth: false,
-        );
+        final res = await ApiClient.instance.get(endpoint, requiresAuth: false);
         final data = res['data'] ?? res;
         if (data is List && data.isNotEmpty) {
-          assessmentQuestions = _parseQuestionsFromApi(data, unit, unitCode);
+          assessmentQuestions = StudyCurriculumHelper.parseQuestions(
+            data,
+            unit,
+            unitCode,
+          );
+          break;
         }
-      } catch (_) {
-        if (unitId != unitCode) {
-          try {
-            final res = await ApiClient.instance.get(
-              ApiEndpoints.unitQuestions(unitCode),
-              requiresAuth: false,
-            );
-            final data = res['data'] ?? res;
-            if (data is List && data.isNotEmpty) {
-              assessmentQuestions = _parseQuestionsFromApi(data, unit, unitCode);
-            }
-          } catch (_) {}
-        }
+      } catch (_) {}
+    }
+
+    if (assessmentQuestions.isEmpty) {
+      final offlineQs =
+          await OfflineVaultService.instance.getUnitAssessmentQuestions(
+        unitCode,
+        stream: _studentStream,
+      );
+      if (offlineQs != null && offlineQs.isNotEmpty) {
+        assessmentQuestions = StudyCurriculumHelper.parseQuestions(
+          offlineQs,
+          unit,
+          unitCode,
+        );
       }
     }
 
     if (!mounted) return;
 
     if (assessmentQuestions.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Unable to load assessment questions from database. Please check your connection.'),
-        ),
+      AcedexToast.show(
+        context,
+        message: 'Sync offline pack first to practice offline.',
+        type: AcedexToastType.warning,
       );
       return;
     }
@@ -708,16 +606,20 @@ class _StudyScreenState extends State<StudyScreen> {
       onAssessmentCompletedWithAnswers: (answers, durationSeconds) {
         final focusMins = math.max(1, (durationSeconds / 60).round());
         unawaited(AuthStorage.instance.addDailyFocusMinutes(focusMins));
+        final attemptId =
+            'ATT-$unitCode-${DateTime.now().microsecondsSinceEpoch}';
+        final submitBody = <String, dynamic>{
+          'unitId': unitCode,
+          'attemptId': attemptId,
+          'answers': answers,
+          'durationSeconds': durationSeconds,
+        };
 
         unawaited(
           ApiClient.instance
               .post(
                 ApiEndpoints.assessmentsSubmit,
-                body: {
-                  'unitId': unitCode,
-                  'answers': answers,
-                  'durationSeconds': durationSeconds,
-                },
+                body: submitBody,
                 requiresAuth: true,
               )
               .then((res) {
@@ -747,30 +649,24 @@ class _StudyScreenState extends State<StudyScreen> {
                   );
                 }
               })
-              .catchError((_) async {
-                try {
-                  final res = await ApiClient.instance.post(
-                    ApiEndpoints.updateUnitStatus(unitCode),
-                    body: {'status': 'completed'},
-                    requiresAuth: true,
+              .catchError((err) async {
+                final isNetErr = err is ApiException ? err.isNetworkError : true;
+                if (isNetErr) {
+                  await OfflineVaultService.instance.gradeAssessmentOffline(
+                    unitIdOrCode: unitCode,
+                    attemptId: attemptId,
+                    durationSeconds: durationSeconds,
+                    answers: answers,
+                    stream: _studentStream,
                   );
-                  final data = (res['data'] as Map<String, dynamic>?) ?? res;
-                  final coinsAwarded = (data['coinsAwarded'] as num?)?.toInt();
-                  final newBalance = (data['newCoinBalance'] as num?)?.toInt();
-                  if (coinsAwarded != null || newBalance != null) {
-                    EconomyService.instance.applyServerBalanceUpdate(
-                      coinsAwarded: coinsAwarded,
-                      newCoinBalance: newBalance,
-                    );
-                    if (mounted && coinsAwarded != null && coinsAwarded > 0) {
-                      AcedexToast.show(
-                        context,
-                        message: '+$coinsAwarded Ace Coins earned!',
-                        type: AcedexToastType.success,
-                      );
-                    }
-                  }
-                } catch (_) {}
+                  await OfflineOutboxService.instance.enqueue(
+                    id: attemptId,
+                    type: 'assessment_submit',
+                    method: 'POST',
+                    endpoint: ApiEndpoints.assessmentsSubmit,
+                    body: submitBody,
+                  );
+                }
               }),
         );
       },

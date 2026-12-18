@@ -68,6 +68,14 @@ class StudentAvatarWidget extends StatelessWidget {
         } catch (_) {
           return _buildFallback(isDark);
         }
+      } else if (avatar.imageUrl != null && avatar.imageUrl!.isNotEmpty) {
+        return Image.network(
+          avatar.imageUrl!,
+          width: size,
+          height: size,
+          fit: BoxFit.cover,
+          errorBuilder: (_, _, _) => _buildFallback(isDark),
+        );
       }
       return _buildFallback(isDark);
     }

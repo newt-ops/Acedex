@@ -82,4 +82,16 @@ export class TopicsController {
     );
     return sendSuccess(res, result, 200);
   }
+
+  /**
+   * GET /api/v1/topics/offline-bundle
+   * Returns saved AI study program + all cross-grade modules for offline storage
+   */
+  public static async getOfflineBundle(
+    req: AuthenticatedRequest,
+    res: Response
+  ): Promise<Response> {
+    const data = await TopicsService.getOfflineBundle(req.user!.id);
+    return sendSuccess(res, data, 200);
+  }
 }

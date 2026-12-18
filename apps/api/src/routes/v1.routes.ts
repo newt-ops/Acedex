@@ -12,6 +12,7 @@ import adminRoutes from '../modules/admin/admin.routes';
 import { collectorRoutes } from '../modules/collector/collector.routes';
 import notesCollectorRoutes from '../modules/notes-collector/notes-collector.routes';
 import { verifyRoutes } from '../modules/verify/verify.routes';
+import { mediaRoutes } from '../modules/media/media.routes';
 
 const router = Router();
 
@@ -53,5 +54,8 @@ router.use('/notes-collector', notesCollectorRoutes);
 
 // Public QR Candidate Verification
 router.use('/verify', verifyRoutes);
+
+// Media & Cloudinary Asset Storage
+router.use('/media', mediaRoutes);
 
 export const v1Routes = router;

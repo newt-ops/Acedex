@@ -2,10 +2,12 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../core/economy/economy.dart';
 import '../../../core/models/user_profile.dart';
+import '../../../core/offline/offline_outbox_service.dart';
+import '../../../core/offline/offline_vault_service.dart';
 import '../../../core/storage/auth_storage.dart';
 import '../../../core/ui/ui.dart';
 import '../../auth/services/auth_service.dart';
-import '../../dashboard/screens/dashboard_screen.dart';
+import 'dashboard_screen.dart';
 import '../../ai_study/screens/ai_study_screen.dart';
 import '../../profile/screens/profile_screen.dart';
 import '../../progress/screens/progress_screen.dart';
@@ -34,9 +36,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    AuthStorage.instance.sessionExpiredNotifier
-        .addListener(_onSessionExpired);
+    AuthStorage.instance.sessionExpiredNotifier.addListener(_onSessionExpired);
     unawaited(AuthService().getProfile());
+    unawaited(OfflineOutboxService.instance.flushQueue());
+    unawaited(
+      OfflineVaultService.instance.syncIfStale(stream: widget.user?.stream),
+    );
     // Brief graceful initial skeleton on Home launch
     _loadingTabs.add(0);
     Future.delayed(const Duration(milliseconds: 320), () {
@@ -51,8 +56,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    AuthStorage.instance.sessionExpiredNotifier
-        .removeListener(_onSessionExpired);
+    AuthStorage.instance.sessionExpiredNotifier.removeListener(
+      _onSessionExpired,
+    );
     super.dispose();
   }
 
@@ -62,6 +68,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       // Proactively re-validate & silently refresh session tokens while app remains open
       unawaited(AuthService().getProfile());
       unawaited(EconomyService.instance.syncWalletSilent());
+      unawaited(OfflineOutboxService.instance.flushQueue());
     }
   }
 
@@ -88,10 +95,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         arguments: {'phone': phone.trim()},
       );
     } else {
-      Navigator.of(context).pushNamedAndRemoveUntil(
-        '/auth',
-        (route) => false,
-      );
+      Navigator.of(context).pushNamedAndRemoveUntil('/auth', (route) => false);
     }
   }
 
@@ -99,6 +103,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     await AuthStorage.instance.clear();
     EconomyService.instance.reset();
     if (!context.mounted) return;
+    AcedexToast.show(
+      context,
+      message: 'Signed out successfully',
+      type: AcedexToastType.info,
+    );
     Navigator.of(context).pushReplacementNamed('/auth');
   }
 

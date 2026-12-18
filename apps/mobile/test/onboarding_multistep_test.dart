@@ -95,9 +95,10 @@ void main() {
   });
 
   group('Live Phone Registration Detector (Step 2)', () {
-    testWidgets('Shows available state when phone is unrecorded',
+    testWidgets('Enables continue state when phone is unrecorded without verbose label',
         (WidgetTester tester) async {
       final mockAuth = MockAuthService()..returnPhoneAlreadyRegistered = false;
+      bool continued = false;
 
       await tester.pumpWidget(
         MaterialApp(
@@ -106,7 +107,7 @@ void main() {
               initialPhone: '',
               authService: mockAuth,
               onPhoneChanged: (_) {},
-              onContinue: () {},
+              onContinue: () => continued = true,
               onBack: () {},
             ),
           ),
@@ -119,7 +120,10 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Phone number is available for registration'),
-          findsOneWidget);
+          findsNothing);
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
+      expect(continued, isTrue);
     });
 
     testWidgets('Shows warning banner and prevents continue when phone is already registered',

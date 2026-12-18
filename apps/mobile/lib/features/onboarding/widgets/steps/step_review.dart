@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/ui/animations/bounceable.dart';
 import '../../../../core/ui/buttons/acedex_button.dart';
 import '../../models/student_registration_draft.dart';
 import '../legal_document_sheet.dart';
@@ -28,8 +27,6 @@ class StepReview extends StatefulWidget {
 }
 
 class _StepReviewState extends State<StepReview> {
-  final GlobalKey<StudentIdCardState> _cardKey = GlobalKey<StudentIdCardState>();
-  bool _isBack = false;
   bool _acceptedLegal = false;
 
   @override
@@ -37,8 +34,6 @@ class _StepReviewState extends State<StepReview> {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final accent = isDark ? AppColors.darkAccent : AppColors.lightAccent;
-    final softAccent =
-        isDark ? AppColors.darkAccentSoft : AppColors.lightAccentSoft;
     final subtext = isDark ? AppColors.darkSubtext : AppColors.lightSubtext;
     final lineColor = isDark ? AppColors.darkLine : AppColors.lightLine;
 
@@ -73,123 +68,33 @@ class _StepReviewState extends State<StepReview> {
                       ),
                       const SizedBox(height: 8),
 
-                      // Main Title + Flip Pass Pill Button Row
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Review your details',
-                                  style: TextStyle(
-                                    fontSize: 28,
-                                    fontWeight: FontWeight.w800,
-                                    letterSpacing: -0.6,
-                                    color: isDark ? AppColors.darkText : AppColors.lightText,
-                                  ),
-                                ),
-                                const SizedBox(height: 6),
-                                Text(
-                                  'Tap any field to edit, or tap card to flip.',
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w500,
-                                    color: subtext,
-                                    height: 1.35,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-
-                          // Interactive Flip Pass Button Pill
-                          AcedexBounceable(
-                            scaleFactor: 0.94,
-                            onTap: () {
-                              _cardKey.currentState?.toggleFlip();
-                            },
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 10, vertical: 6),
-                              decoration: BoxDecoration(
-                                color: softAccent,
-                                borderRadius: BorderRadius.circular(999),
-                                border: Border.all(
-                                  color: accent.withValues(alpha: 0.35),
-                                  width: 1,
-                                ),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  HugeIcon(
-                                    icon: HugeIcons.strokeRoundedRotateRight01,
-                                    color: accent,
-                                    size: 13,
-                                  ),
-                                  const SizedBox(width: 4),
-                                  Text(
-                                    _isBack ? 'Show Front' : 'Flip Pass',
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w700,
-                                      color: accent,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
+                      Text(
+                        'Review your details',
+                        style: TextStyle(
+                          fontSize: 28,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.6,
+                          color: isDark ? AppColors.darkText : AppColors.lightText,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Tap any field to edit.',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                          color: subtext,
+                          height: 1.35,
+                        ),
                       ),
 
                       const SizedBox(height: 20),
 
-                      // 180° Flippable Student Candidate Pass
+                      // Locked Front-Face Candidate Pass (no flip shift)
                       StudentIdCard(
-                        key: _cardKey,
                         draft: widget.draft,
                         onEditStep: widget.onEditStep,
-                        onFlipChanged: (flipped) {
-                          setState(() {
-                            _isBack = flipped;
-                          });
-                        },
-                      ),
-
-                      const SizedBox(height: 14),
-
-                      // Helper Note with Rotate Icon (Defensively wrapped to avoid overflow)
-                      Center(
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            HugeIcon(
-                              icon: HugeIcons.strokeRoundedRotateRight01,
-                              color: subtext,
-                              size: 13,
-                            ),
-                            const SizedBox(width: 5),
-                            Flexible(
-                              child: Text(
-                                _isBack
-                                    ? 'Showing Digital Credential Back & Official QR Code'
-                                    : 'Tap card to flip & view your digital credential QR',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w500,
-                                  color: subtext,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
+                        enableFlip: false,
                       ),
                     ],
                   ),
@@ -263,8 +168,6 @@ class _StepReviewState extends State<StepReview> {
                                         fontSize: 12.5,
                                         color: accent,
                                         fontWeight: FontWeight.w700,
-                                        decoration: TextDecoration.underline,
-                                        decorationColor: accent,
                                       ),
                                     ),
                                   ),
@@ -287,8 +190,6 @@ class _StepReviewState extends State<StepReview> {
                                         fontSize: 12.5,
                                         color: accent,
                                         fontWeight: FontWeight.w700,
-                                        decoration: TextDecoration.underline,
-                                        decorationColor: accent,
                                       ),
                                     ),
                                   ),

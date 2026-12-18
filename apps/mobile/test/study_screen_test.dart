@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hugeicons/hugeicons.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:acedex/core/config/feature_flags.dart';
 import 'package:acedex/core/economy/economy.dart';
 import 'package:acedex/core/models/user_profile.dart';
@@ -13,6 +14,10 @@ import 'package:acedex/features/study/widgets/topic_drill_engine_sheet.dart';
 import 'package:acedex/features/study/widgets/unit_quick_notes_sheet.dart';
 
 void main() {
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+  });
+
   const testUser = UserProfile(
     id: 'usr_test_study',
     acedexId: 'ACX-26-0002',

@@ -4,7 +4,10 @@ import '../../../core/config/feature_flags.dart';
 import '../../../core/models/user_profile.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/api_endpoints.dart';
+import '../../../core/offline/offline_outbox_service.dart';
+import '../../../core/offline/offline_vault_service.dart';
 import '../../../core/storage/auth_storage.dart';
+import '../../../core/ui/feedback/acedex_toast.dart';
 import '../../progress/models/progress_models.dart';
 import '../models/dashboard_data.dart';
 import '../widgets/curriculum_bento_grid.dart';
@@ -70,8 +73,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final completedCount = _trackFilteredCompletedCount(
       AuthStorage.instance.completedUnitsNotifier.value,
     );
-    final effectiveMastered =
-        completedCount > _unitsMastered ? completedCount : _unitsMastered;
+    final effectiveMastered = completedCount > _unitsMastered
+        ? completedCount
+        : _unitsMastered;
     final fallbackTotal = ProgressAnalyticsData.defaultTotalUnitsForStream(
       widget.user?.stream ?? 'natural',
     );
@@ -84,20 +88,24 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   static int _parseDurationMinutes(String duration) {
     int total = 0;
-    final hourMatch =
-        RegExp(r'(\d+)\s*h', caseSensitive: false).firstMatch(duration);
+    final hourMatch = RegExp(
+      r'(\d+)\s*h',
+      caseSensitive: false,
+    ).firstMatch(duration);
     if (hourMatch != null) {
       total += (int.tryParse(hourMatch.group(1)!) ?? 0) * 60;
     }
-    final minMatch =
-        RegExp(r'(\d+)\s*(?:m|min)', caseSensitive: false).firstMatch(duration);
+    final minMatch = RegExp(
+      r'(\d+)\s*(?:m|min)',
+      caseSensitive: false,
+    ).firstMatch(duration);
     if (minMatch != null) {
       total += int.tryParse(minMatch.group(1)!) ?? 0;
     }
     if (total == 0) {
       total =
           int.tryParse(RegExp(r'\d+').firstMatch(duration)?.group(0) ?? '') ??
-              0;
+          0;
     }
     return total;
   }
@@ -134,19 +142,23 @@ class _DashboardScreenState extends State<DashboardScreen> {
   @override
   void initState() {
     super.initState();
-    AuthStorage.instance.completedUnitsNotifier
-        .addListener(_onExternalMetricsChanged);
-    AuthStorage.instance.dailyFocusGoalMinutesNotifier
-        .addListener(_onExternalMetricsChanged);
-    AuthStorage.instance.dailyFocusCompletedMinutesNotifier
-        .addListener(_onExternalMetricsChanged);
+    AuthStorage.instance.completedUnitsNotifier.addListener(
+      _onExternalMetricsChanged,
+    );
+    AuthStorage.instance.dailyFocusGoalMinutesNotifier.addListener(
+      _onExternalMetricsChanged,
+    );
+    AuthStorage.instance.dailyFocusCompletedMinutesNotifier.addListener(
+      _onExternalMetricsChanged,
+    );
     _tasks = widget.initialTasks != null
         ? List.from(widget.initialTasks!)
         : List.from(defaultStudyTasks);
     _flashcards = defaultFlashcardsData;
 
     _unitsMastered = widget.initialUnitsMastered ?? 0;
-    _totalUnits = widget.initialTotalUnits ??
+    _totalUnits =
+        widget.initialTotalUnits ??
         ProgressAnalyticsData.defaultTotalUnitsForStream(
           widget.user?.stream ?? 'natural',
         );
@@ -185,18 +197,27 @@ class _DashboardScreenState extends State<DashboardScreen> {
         requiresAuth: true,
       );
     } catch (_) {
-      // Cached locally; will resync on next edit/reconnect
+      await OfflineOutboxService.instance.enqueue(
+        id: 'study_tasks_sync',
+        type: 'study_tasks_sync',
+        method: 'PUT',
+        endpoint: ApiEndpoints.progressTasks,
+        body: {'tasks': serialized},
+      );
     }
   }
 
   @override
   void dispose() {
-    AuthStorage.instance.completedUnitsNotifier
-        .removeListener(_onExternalMetricsChanged);
-    AuthStorage.instance.dailyFocusGoalMinutesNotifier
-        .removeListener(_onExternalMetricsChanged);
-    AuthStorage.instance.dailyFocusCompletedMinutesNotifier
-        .removeListener(_onExternalMetricsChanged);
+    AuthStorage.instance.completedUnitsNotifier.removeListener(
+      _onExternalMetricsChanged,
+    );
+    AuthStorage.instance.dailyFocusGoalMinutesNotifier.removeListener(
+      _onExternalMetricsChanged,
+    );
+    AuthStorage.instance.dailyFocusCompletedMinutesNotifier.removeListener(
+      _onExternalMetricsChanged,
+    );
     super.dispose();
   }
 
@@ -220,7 +241,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
         });
       }
     } catch (_) {
-      // Offline fallback: keep real baseline (237 units from database)
+      // Offline fallback: preserve track-scoped local mastered getter
+      final cachedSubjects = await OfflineVaultService.instance.getSubjects(
+        stream: widget.user?.stream,
+      );
+      if (mounted &&
+          cachedSubjects != null &&
+          cachedSubjects.isNotEmpty &&
+          _totalUnits <= 0) {
+        setState(() {
+          _totalUnits = cachedSubjects.length * 10;
+        });
+      }
     }
 
     try {
@@ -281,14 +313,23 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   void _onToggleTask(String id) {
+    bool? nextCompleted;
     setState(() {
       final index = _tasks.indexWhere((t) => t.id == id);
       if (index != -1) {
         final current = _tasks[index];
-        _tasks[index] = current.copyWith(completed: !current.completed);
+        nextCompleted = !current.completed;
+        _tasks[index] = current.copyWith(completed: nextCompleted);
       }
     });
     unawaited(_persistAndSyncStudyTasks());
+    if (nextCompleted == true && mounted) {
+      AcedexToast.show(
+        context,
+        message: 'Task completed',
+        type: AcedexToastType.success,
+      );
+    }
   }
 
   void _onAddTask(String title, String subject, String duration) {
@@ -304,6 +345,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
       );
     });
     unawaited(_persistAndSyncStudyTasks());
+    if (mounted) {
+      AcedexToast.show(
+        context,
+        message: 'Task added to plan',
+        type: AcedexToastType.success,
+      );
+    }
   }
 
   void _onAddStudyPlan(StudyTaskItem item) {
@@ -311,6 +359,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
       _tasks.add(item);
     });
     unawaited(_persistAndSyncStudyTasks());
+    if (mounted) {
+      AcedexToast.show(
+        context,
+        message: 'Task added to plan',
+        type: AcedexToastType.success,
+      );
+    }
   }
 
   void _onDeleteTask(String id) {
@@ -318,6 +373,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
       _tasks.removeWhere((t) => t.id == id);
     });
     unawaited(_persistAndSyncStudyTasks());
+    if (mounted) {
+      AcedexToast.show(
+        context,
+        message: 'Task deleted',
+        type: AcedexToastType.info,
+      );
+    }
   }
 
   @override
@@ -336,8 +398,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ),
         SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
-          padding:
-              const EdgeInsets.only(left: 16, right: 16, top: 12, bottom: 148),
+          padding: const EdgeInsets.only(
+            left: 16,
+            right: 16,
+            top: 12,
+            bottom: 148,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -349,12 +415,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ValueListenableBuilder<Set<String>>(
                 valueListenable: AuthStorage.instance.completedUnitsNotifier,
                 builder: (context, completedUnits, _) {
-                  final trackCompletedCount =
-                      _trackFilteredCompletedCount(completedUnits);
+                  final trackCompletedCount = _trackFilteredCompletedCount(
+                    completedUnits,
+                  );
                   final effectiveUnitsMastered =
                       trackCompletedCount > _unitsMastered
-                          ? trackCompletedCount
-                          : _unitsMastered;
+                      ? trackCompletedCount
+                      : _unitsMastered;
 
                   return CurriculumBentoGrid(
                     unitsMastered: effectiveUnitsMastered,
@@ -377,9 +444,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
               if (FeatureFlags.enableFlashcards) ...[
                 const SizedBox(height: 20),
-                FormulaFlashcardsCarousel(
-                  flashcards: _flashcards,
-                ),
+                FormulaFlashcardsCarousel(flashcards: _flashcards),
               ],
             ],
           ),

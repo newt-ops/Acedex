@@ -5,13 +5,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:acedex/core/config/feature_flags.dart';
 import 'package:acedex/core/models/user_profile.dart';
 import 'package:acedex/core/storage/auth_storage.dart';
-import 'package:acedex/features/dashboard/models/dashboard_data.dart';
-import 'package:acedex/features/dashboard/screens/dashboard_screen.dart';
-import 'package:acedex/features/dashboard/widgets/add_study_plan_sheet.dart';
-import 'package:acedex/features/dashboard/widgets/curriculum_bento_grid.dart';
-import 'package:acedex/features/dashboard/widgets/formula_flashcards_carousel.dart';
-import 'package:acedex/features/dashboard/widgets/hero_countdown_card.dart';
-import 'package:acedex/features/dashboard/widgets/study_plan_section.dart';
+import 'package:acedex/features/home/models/dashboard_data.dart';
+import 'package:acedex/features/home/screens/dashboard_screen.dart';
+import 'package:acedex/features/home/widgets/add_study_plan_sheet.dart';
+import 'package:acedex/features/home/widgets/curriculum_bento_grid.dart';
+import 'package:acedex/features/home/widgets/formula_flashcards_carousel.dart';
+import 'package:acedex/features/home/widgets/hero_countdown_card.dart';
+import 'package:acedex/features/home/widgets/study_plan_section.dart';
 
 void main() {
   const testUser = UserProfile(
@@ -171,6 +171,7 @@ void main() {
       expect(find.byTooltip('All-Time Standing'), findsOneWidget);
       expect(find.text('Top 3%'), findsOneWidget);
       expect(find.text('18,940 XP'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 4));
     });
 
     testWidgets('Study plan: toggling tasks updates progress badge without congratulation banner',
@@ -197,6 +198,7 @@ void main() {
         ),
         findsNothing,
       );
+      await tester.pump(const Duration(seconds: 4));
     });
 
     testWidgets('Study plan: AddStudyPlanSheet uses custom duration wheel without start/end range', (tester) async {
@@ -252,6 +254,7 @@ void main() {
       expect(find.byType(AddStudyPlanSheet), findsNothing);
       expect(find.text('Physics: Wave Optics Review'), findsOneWidget);
       expect(find.text('0 of 1 done'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 4));
     });
 
     testWidgets('Curriculum Pulse scopes total and mastered units to user track', (tester) async {
@@ -316,6 +319,7 @@ void main() {
 
       expect(find.text('Physics: Electromagnetism Formula Review'), findsNothing);
       expect(find.text('1 of 3 done'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 4));
     });
 
     testWidgets('Formula flashcard: tap flips card 180 degrees to show formula and tip',

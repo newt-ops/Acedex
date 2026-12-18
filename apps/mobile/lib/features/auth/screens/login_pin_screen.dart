@@ -155,6 +155,8 @@ class _LoginPinScreenState extends State<LoginPinScreen>
       await AuthStorage.instance.saveLastPhone(cleanPhone);
       await _biometricService.savePin(cleanPhone, _pin);
       await AuthStorage.instance.setSeenSplash(true);
+      final needsReminderSetup =
+          await AuthStorage.instance.needsReminderOnboarding(cleanPhone);
       if (!mounted) return;
 
       _verifyWaveController.stop();
@@ -166,10 +168,57 @@ class _LoginPinScreenState extends State<LoginPinScreen>
       await Future<void>.delayed(const Duration(milliseconds: 260));
       if (!mounted) return;
 
-      Navigator.of(
-        context,
-      ).pushNamedAndRemoveUntil('/home', (route) => false, arguments: user);
-    } on ApiException catch (_) {
+      if (needsReminderSetup) {
+        Navigator.of(context).pushNamedAndRemoveUntil(
+          '/reminder-setup',
+          (route) => false,
+          arguments: {'user': user, 'phone': cleanPhone},
+        );
+      } else {
+        Navigator.of(
+          context,
+        ).pushNamedAndRemoveUntil('/home', (route) => false, arguments: user);
+      }
+    } on ApiException catch (e) {
+      if (e.isNetworkError) {
+        final cleanPhone = AuthService.normalizePhone(widget.phone);
+        final cachedProfile = await AuthStorage.instance.getProfile();
+        final token = await AuthStorage.instance.getToken();
+        final pinMatches =
+            await AuthStorage.instance.verifyLocalPin(cleanPhone, _pin);
+        if (pinMatches &&
+            token != null &&
+            token.isNotEmpty &&
+            cachedProfile != null &&
+            cachedProfile.phone != null &&
+            AuthService.normalizePhone(cachedProfile.phone!) == cleanPhone) {
+          final needsReminderSetup =
+              await AuthStorage.instance.needsReminderOnboarding(cleanPhone);
+          if (!mounted) return;
+          _verifyWaveController.stop();
+          HapticFeedback.mediumImpact();
+          setState(() {
+            _isLoading = false;
+            _isVerified = true;
+          });
+          await Future<void>.delayed(const Duration(milliseconds: 220));
+          if (!mounted) return;
+          if (needsReminderSetup) {
+            Navigator.of(context).pushNamedAndRemoveUntil(
+              '/reminder-setup',
+              (route) => false,
+              arguments: {'user': cachedProfile, 'phone': cleanPhone},
+            );
+          } else {
+            Navigator.of(context).pushNamedAndRemoveUntil(
+              '/home',
+              (route) => false,
+              arguments: cachedProfile,
+            );
+          }
+          return;
+        }
+      }
       if (!mounted) return;
       _verifyWaveController.stop();
       HapticFeedback.heavyImpact();

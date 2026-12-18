@@ -47,6 +47,8 @@ class _AiStudyScreenState extends State<AiStudyScreen> {
   _AiStudyPhase _phase = _AiStudyPhase.welcome;
   bool _initialLoading = true;
   bool _loadingModules = false;
+  bool _isOfflineWithoutProgram = false;
+  bool _retryingConnection = false;
   String? _modulesError;
 
   AiTopicProgramOverview? _overview;
@@ -149,13 +151,19 @@ class _AiStudyScreenState extends State<AiStudyScreen> {
       final liveOverview = await _repository.fetchProgramOverview();
       if (!mounted) return;
       _applyOverview(liveOverview);
-      setState(() => _initialLoading = false);
+      setState(() {
+        _initialLoading = false;
+        _isOfflineWithoutProgram = false;
+        _retryingConnection = false;
+      });
       if (_phase == _AiStudyPhase.workspace &&
           _selectedSubjectCode.isNotEmpty) {
         await _loadSubjectModules(_selectedSubjectCode);
       }
-    } catch (_) {
+    } catch (e) {
       if (!mounted) return;
+      final hadProgram = _overview?.hasProgram ?? false;
+      final isNetErr = e is ApiException ? e.isNetworkError : true;
       _overview ??= AiTopicProgramOverview(
         hasProgram: false,
         canGenerateToday: true,
@@ -173,8 +181,18 @@ class _AiStudyScreenState extends State<AiStudyScreen> {
             )
             .toList(),
       );
-      setState(() => _initialLoading = false);
+      setState(() {
+        _initialLoading = false;
+        _retryingConnection = false;
+        _isOfflineWithoutProgram = !hadProgram && isNetErr;
+      });
     }
+  }
+
+  Future<void> _retryConnection() async {
+    if (_retryingConnection) return;
+    setState(() => _retryingConnection = true);
+    await _bootstrap();
   }
 
   void _applyOverview(AiTopicProgramOverview overview) {
@@ -682,6 +700,13 @@ class _AiStudyScreenState extends State<AiStudyScreen> {
 
     switch (_phase) {
       case _AiStudyPhase.welcome:
+        if (_isOfflineWithoutProgram) {
+          return AcedexNoInternetView(
+            message: 'Connect to generate your AI plan',
+            isRetrying: _retryingConnection,
+            onRetry: _retryConnection,
+          );
+        }
         return AiWelcomeView(
           user: widget.user,
           canGenerateToday: overview.canGenerateToday,

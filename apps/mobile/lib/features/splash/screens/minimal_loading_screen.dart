@@ -73,11 +73,16 @@ class _MinimalLoadingScreenState extends State<MinimalLoadingScreen>
     _pulseController.stop();
 
     final storage = AuthStorage.instance;
+    final pinLockEnabled = await storage.isAppPinLockEnabled();
+    final token = await storage.getToken();
+    final profile = await storage.getProfile();
     final lastPhone = widget.lastPhone ?? await storage.getLastPhone();
 
     if (!mounted) return;
 
-    if (lastPhone != null && lastPhone.trim().isNotEmpty) {
+    if (!pinLockEnabled && token != null && token.isNotEmpty && profile != null) {
+      Navigator.of(context).pushReplacementNamed('/home', arguments: profile);
+    } else if (lastPhone != null && lastPhone.trim().isNotEmpty) {
       Navigator.of(context).pushReplacementNamed(
         '/auth/pin',
         arguments: {'phone': lastPhone.trim()},

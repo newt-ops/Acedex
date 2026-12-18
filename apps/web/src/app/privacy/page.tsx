@@ -60,7 +60,7 @@ export default function PrivacyPage() {
           Privacy Policy
         </h1>
         <p className="mt-2 text-[13.5px] text-muted-foreground">
-          Effective: December 2026 &bull; Applies to Acedex Mobile (v2.3.2), Web Portal, and Public API
+          Effective: December 2026 &bull; Applies to Acedex Mobile (v2.4.0), Web Portal, and Public API
         </p>
 
         <div className="mt-8 space-y-5">

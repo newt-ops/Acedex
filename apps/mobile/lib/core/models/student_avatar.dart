@@ -13,12 +13,14 @@ class StudentAvatar {
   final String presetId;
   final String? dataBase64;
   final String? filePath;
+  final String? imageUrl;
 
   const StudentAvatar({
     this.type = StudentAvatarType.preset,
     this.presetId = 'default',
     this.dataBase64,
     this.filePath,
+    this.imageUrl,
   });
 
   /// Default silhouette preset
@@ -32,14 +34,15 @@ class StudentAvatar {
       : type = StudentAvatarType.preset,
         presetId = id,
         dataBase64 = null,
-        filePath = null;
+        filePath = null,
+        imageUrl = null;
 
   /// Custom image constructor
-  const StudentAvatar.custom({this.dataBase64, this.filePath})
+  const StudentAvatar.custom({this.dataBase64, this.filePath, this.imageUrl})
       : type = StudentAvatarType.custom,
         presetId = 'custom';
 
-  static StudentAvatar fromAvatarUrl(String? avatarUrl) {
+  static StudentAvatar fromAvatarUrl(String? avatarUrl, {String? cachedBase64}) {
     final trimmed = avatarUrl?.trim() ?? '';
     if (trimmed.isEmpty) return StudentAvatar.defaultSilhouette;
     if (trimmed.startsWith('preset:')) {
@@ -48,6 +51,12 @@ class StudentAvatar {
         return StudentAvatar.preset(presetId);
       }
       return StudentAvatar.defaultSilhouette;
+    }
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+      return StudentAvatar.custom(
+        imageUrl: trimmed,
+        dataBase64: cachedBase64,
+      );
     }
     if (trimmed.startsWith('data:image')) {
       final marker = 'base64,';
@@ -63,10 +72,13 @@ class StudentAvatar {
   }
 
   String toAvatarUrl() {
-    if (type == StudentAvatarType.custom &&
-        dataBase64 != null &&
-        dataBase64!.isNotEmpty) {
-      return 'data:image/jpeg;base64,$dataBase64';
+    if (type == StudentAvatarType.custom) {
+      if (imageUrl != null && imageUrl!.trim().isNotEmpty) {
+        return imageUrl!.trim();
+      }
+      if (dataBase64 != null && dataBase64!.isNotEmpty) {
+        return 'data:image/jpeg;base64,$dataBase64';
+      }
     }
     return 'preset:${presetId.isEmpty ? 'default' : presetId}';
   }
@@ -80,6 +92,7 @@ class StudentAvatar {
       presetId: json['presetId'] as String? ?? 'default',
       dataBase64: json['dataBase64'] as String?,
       filePath: json['filePath'] as String?,
+      imageUrl: json['imageUrl'] as String?,
     );
   }
 
@@ -88,6 +101,7 @@ class StudentAvatar {
         'presetId': presetId,
         if (dataBase64 != null) 'dataBase64': dataBase64,
         if (filePath != null) 'filePath': filePath,
+        if (imageUrl != null) 'imageUrl': imageUrl,
       };
 
   String get label {
@@ -117,12 +131,14 @@ class StudentAvatar {
           type == other.type &&
           presetId == other.presetId &&
           dataBase64 == other.dataBase64 &&
-          filePath == other.filePath;
+          filePath == other.filePath &&
+          imageUrl == other.imageUrl;
 
   @override
   int get hashCode =>
       type.hashCode ^
       presetId.hashCode ^
       (dataBase64?.hashCode ?? 0) ^
-      (filePath?.hashCode ?? 0);
+      (filePath?.hashCode ?? 0) ^
+      (imageUrl?.hashCode ?? 0);
 }

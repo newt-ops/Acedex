@@ -55,6 +55,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   void _nextPage() {
+    FocusManager.instance.primaryFocus?.unfocus();
     final total = _draft.totalSteps;
     if (_currentPage < total - 1) {
       _pageController.nextPage(
@@ -65,6 +66,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   void _previousPage() {
+    FocusManager.instance.primaryFocus?.unfocus();
     if (_currentPage > 0) {
       _pageController.previousPage(
         duration: const Duration(milliseconds: 320),
@@ -74,6 +76,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   void _jumpToStep(int targetIndex) {
+    FocusManager.instance.primaryFocus?.unfocus();
     // Clamp to valid range
     final target = targetIndex.clamp(0, _draft.totalSteps - 1);
     _pageController.animateToPage(
@@ -109,6 +112,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       );
 
       await AuthStorage.instance.setSeenOnboarding(true);
+      await AuthStorage.instance.setDailyReminder(enabled: false);
+      await AuthStorage.instance
+          .setNeedsReminderOnboarding(normalizedPhone, true);
 
       if (!mounted) return;
 

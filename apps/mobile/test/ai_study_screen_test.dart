@@ -475,7 +475,7 @@ void main() {
     );
     expect(find.text('Grade 12 • Natural Science'), findsOneWidget);
     expect(find.text('ACEDEX AI TOPICS'), findsNothing);
-    expect(find.text('1 ad · once daily'), findsOneWidget);
+    expect(find.text('1 ad · once daily'), findsNothing);
 
     // Enter full-screen Calibration route -> header & footer MUST disappear
     await tester.ensureVisible(find.text('Generate Study Program'));
@@ -486,7 +486,7 @@ void main() {
     expect(find.byType(AcedexHeaderBar), findsNothing);
     expect(find.byType(AcedexBottomNavBar), findsNothing);
 
-    expect(find.text('STEP 1 OF 4 • GOAL CALIBRATION'), findsOneWidget);
+    expect(find.text('STEP 1 OF 4'), findsOneWidget);
     expect(find.text('Registered Academic Track'), findsOneWidget);
     expect(find.text('Grade 12 • Natural Science'), findsOneWidget);
     // Stream toggle must NOT exist
@@ -497,7 +497,7 @@ void main() {
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
 
-    expect(find.text('STEP 2 OF 4 • DIAGNOSTIC FOCUS'), findsOneWidget);
+    expect(find.text('STEP 2 OF 4'), findsOneWidget);
     expect(find.text('Physics'), findsOneWidget);
     expect(find.text('Mathematics'), findsOneWidget);
     expect(find.text('History'), findsNothing);
@@ -507,7 +507,7 @@ void main() {
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
 
-    expect(find.text('STEP 3 OF 4 • TIME ARCHITECTURE'), findsOneWidget);
+    expect(find.text('STEP 3 OF 4'), findsOneWidget);
     expect(find.text('Morning'), findsOneWidget);
     expect(find.text('Afternoon'), findsOneWidget);
     expect(find.text('Night'), findsOneWidget);
@@ -517,7 +517,7 @@ void main() {
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
 
-    expect(find.text('STEP 4 OF 4 • BASELINE CHECK'), findsOneWidget);
+    expect(find.text('STEP 4 OF 4'), findsOneWidget);
     expect(find.text('Watch 1 Ad & Generate Plan'), findsOneWidget);
 
     // Tap CTA -> Rewarded Ad Sheet countdown -> start/play/claim -> Gemini synthesis -> Blueprint

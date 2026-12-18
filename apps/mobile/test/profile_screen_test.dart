@@ -49,39 +49,31 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('renders clean hierarchy without duplicate track or barcode/flip clutter', (tester) async {
+  testWidgets('renders clean hierarchy without Exam Pass card or duplicate clutter', (tester) async {
     await pumpProfileScreen(tester);
 
-    // 1. Header & Single Edit Trigger
+    // 1. Header with Share QR & Single Edit Trigger
     expect(find.text('Profile'), findsOneWidget);
+    expect(find.text('Share QR'), findsOneWidget);
     expect(find.text('Edit'), findsOneWidget);
     expect(find.text('STUDENT CREDENTIALS'), findsNothing);
     expect(find.text('Verified'), findsNothing);
 
-    // 2. Account Identity with formatted phone & single inline metadata line
+    // 2. Account Identity & About row directly underneath
     expect(find.text('Aymen Mubarek'), findsOneWidget);
     expect(find.text('+251 913 951 115'), findsOneWidget);
     expect(find.text('Male · Grade 12 · Natural Science'), findsOneWidget);
+    expect(find.text('About & Credits'), findsOneWidget);
 
-    // Zero repeated separate track/pill clutter
+    // Zero Exam Pass card or repeated track/pill clutter
+    expect(find.text('Exam Pass'), findsNothing);
+    expect(find.text('Export Credential'), findsNothing);
     expect(find.text('Natural Science'), findsNothing);
     expect(find.text('Grade 12'), findsNothing);
     expect(find.text('Male'), findsNothing);
-
-    // 3. Focused Exam Pass (no Flip/barcode confusion, no Subjects card)
-    expect(find.text('Exam Pass'), findsOneWidget);
-    expect(find.text('ACX-26-1194'), findsOneWidget);
-    expect(find.text('ET-AA-26-084912'), findsOneWidget);
-    expect(find.text('Bole Preparatory Center · Hall B-04 · Seat S-114'), findsOneWidget);
-    expect(find.textContaining('Hamle 14 – 18'), findsOneWidget);
-    expect(find.text('Share QR'), findsOneWidget);
-    expect(find.text('Export Credential'), findsOneWidget);
     expect(find.text('Flip'), findsNothing);
-    expect(find.text('EXAM REGISTRATION'), findsNothing);
-    expect(find.text('Subjects (6)'), findsNothing);
-    expect(find.text('Physics, Mathematics +4'), findsNothing);
 
-    // 5. Storage & Security + Appearance + Sign Out
+    // 3. Storage & Security + Appearance + Sign Out
     expect(find.text('Storage & Security'), findsOneWidget);
     expect(find.text('Offline Study Pack'), findsOneWidget);
     expect(find.text('App PIN Lock'), findsOneWidget);
@@ -91,47 +83,18 @@ void main() {
     expect(find.text('Sign Out'), findsOneWidget);
   });
 
-  testWidgets('tapping Candidate ID and Admission No. copies identifiers cleanly', (tester) async {
+  testWidgets('about & credits sheet displays Acedex Study branding without location text', (tester) async {
     await pumpProfileScreen(tester);
 
-    await tester.tap(find.text('ACX-26-1194'));
-    await tester.pumpAndSettle();
-    expect(find.text('Candidate ID copied'), findsOneWidget);
-
-    // Toast floats cleanly in the lower viewport clear of the top header bar
-    final toastRect = tester.getRect(find.text('Candidate ID copied'));
-    final headerRect = tester.getRect(find.text('Profile'));
-    expect(toastRect.top, greaterThan(headerRect.bottom + 100));
-
-    await tester.tap(find.text('ET-AA-26-084912'));
-    await tester.pumpAndSettle();
-    expect(find.text('Admission Number copied'), findsOneWidget);
-    await tester.pump(const Duration(milliseconds: 2300));
-  });
-
-  testWidgets('export credential button opens export sheet with formats and download action', (tester) async {
-    await pumpProfileScreen(tester);
-
-    await tester.tap(find.text('Export Credential'));
-    await tester.pump(const Duration(milliseconds: 700));
+    await tester.tap(find.text('About & Credits'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Export Credential'), findsWidgets);
-    expect(find.text('PDF'), findsOneWidget);
-    expect(find.text('PNG'), findsOneWidget);
-    expect(find.text('Wallet'), findsOneWidget);
-    expect(find.text('Download & Save'), findsOneWidget);
+    expect(find.text('Acedex Study'), findsOneWidget);
+    expect(find.text('Acedex Education'), findsNothing);
+    expect(find.textContaining('Tepi, Ethiopia'), findsNothing);
 
-    await tester.tap(find.text('PNG'));
+    await tester.tap(find.bySemanticsLabel('Close'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('PNG · 2160×1350'), findsOneWidget);
-
-    await tester.tap(find.text('Download & Save'));
-    await tester.pump(const Duration(milliseconds: 800));
-    await tester.pumpAndSettle();
-
-    expect(find.textContaining('exported & saved'), findsOneWidget);
-    await tester.pump(const Duration(milliseconds: 2300));
   });
 
   testWidgets('share QR button opens share QR sheet with copyable verification link', (tester) async {
@@ -175,19 +138,16 @@ void main() {
     await tester.pump(const Duration(milliseconds: 2300));
   });
 
-  testWidgets('offline sync button simulates sync and updates status label', (tester) async {
+  testWidgets('offline sync displays real vault metadata and updates state cleanly', (tester) async {
     await pumpProfileScreen(tester);
 
     expect(find.text('Sync'), findsOneWidget);
-    expect(find.text('142 MB'), findsOneWidget);
+    expect(find.text('Not downloaded'), findsOneWidget);
 
     await tester.tap(find.text('Sync'));
-    await tester.pump(const Duration(milliseconds: 900));
     await tester.pumpAndSettle();
 
-    expect(find.text('Synced'), findsOneWidget);
-    expect(find.text('142 MB • Synced'), findsOneWidget);
-    expect(find.text('Offline study pack synced'), findsOneWidget);
+    expect(find.text('Sign in required to sync'), findsOneWidget);
     await tester.pump(const Duration(milliseconds: 2300));
   });
 

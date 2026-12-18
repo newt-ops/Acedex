@@ -29,6 +29,35 @@ export class AssessmentService {
   ): Promise<AssessmentResultData> {
     const userObjectId = new Types.ObjectId(userId);
 
+    // Idempotency guard for offline outbox retries using client-generated attemptId
+    if (submission.attemptId) {
+      const existing = await AssessmentAttemptModel.findOne({
+        userId: userObjectId,
+        attemptId: submission.attemptId,
+      }).lean();
+      if (existing) {
+        return {
+          attemptId: existing.attemptId,
+          unitId: existing.unitId.toString(),
+          unitCode: existing.unitCode,
+          score: existing.score,
+          totalQuestions: existing.totalQuestions,
+          percentage: existing.percentage,
+          passed: existing.passed,
+          durationSeconds: existing.durationSeconds,
+          answers: existing.answers.map((a) => ({
+            questionId: a.questionId.toString(),
+            externalId: a.externalId,
+            selectedOptionId: a.selectedOptionId,
+            correctOptionId: a.correctOptionId,
+            isCorrect: a.isCorrect,
+            explanation: a.explanation,
+          })),
+          completedAt: existing.completedAt.toISOString(),
+        };
+      }
+    }
+
     // 0. Enforce exam ticket if enabled
     if (env.REQUIRE_EXAM_TICKET) {
       const consumed = await ProgressService.consumeExamTicket(userObjectId);

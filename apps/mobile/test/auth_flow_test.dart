@@ -222,15 +222,10 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
       await tester.pumpAndSettle();
 
-      // Should show the unregistered alert
+      // Should show the unregistered alert without underlined sign-up link copy
       expect(find.text('This phone number is not registered yet.'), findsOneWidget);
-      expect(find.text('Tap here to create an account'), findsOneWidget);
-
-      // Tap the create account link in the alert
-      await tester.tap(find.text('Tap here to create an account'));
-      await tester.pumpAndSettle();
-
-      expect(registerSwitched, isTrue);
+      expect(find.text('Tap here to create an account'), findsNothing);
+      expect(registerSwitched, isFalse);
     });
 
     test('EthiopianPhoneInputFormatter formats 9, 09, 7, and 07 entries properly', () {

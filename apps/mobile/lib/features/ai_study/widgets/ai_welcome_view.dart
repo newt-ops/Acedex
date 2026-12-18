@@ -147,7 +147,7 @@ class AiWelcomeView extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         HugeIcon(
-                          icon: HugeIcons.strokeRoundedAiBrain01,
+                          icon: HugeIcons.strokeRoundedAiBrain03,
                           color: accentText,
                           size: 18,
                         ),
@@ -237,7 +237,7 @@ class AiWelcomeView extends StatelessWidget {
             label: 'Generate Study Program',
             size: AcedexButtonSize.lg,
             leadingIcon: HugeIcon(
-              icon: HugeIcons.strokeRoundedAiSparkles,
+              icon: HugeIcons.strokeRoundedAiBrain03,
               color: onAccent,
               size: 18,
             ),
@@ -247,18 +247,6 @@ class AiWelcomeView extends StatelessWidget {
               size: 18,
             ),
             onPressed: onStartCalibration,
-          ),
-
-          const SizedBox(height: 10),
-
-          Text(
-            requiresAd ? '1 ad · once daily' : 'Once daily',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 11.5,
-              fontWeight: FontWeight.w600,
-              color: subtext,
-            ),
           ),
         ],
       ),

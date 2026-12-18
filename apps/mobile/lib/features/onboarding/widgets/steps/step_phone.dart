@@ -5,7 +5,6 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/ui/buttons/acedex_button.dart';
 import '../../../../core/ui/inputs/acedex_text_field.dart';
 import '../../../../core/ui/inputs/ethiopian_phone_input_formatter.dart';
-import '../../../../core/ui/progress/acedex_dots_loader.dart';
 import '../../../auth/services/auth_service.dart';
 
 enum PhoneDetectorState {
@@ -135,6 +134,7 @@ class _StepPhoneState extends State<StepPhone> {
       }
     }
 
+    FocusManager.instance.primaryFocus?.unfocus();
     final clean = AuthService.normalizePhone(_controller.text.trim());
     widget.onPhoneChanged(clean);
     widget.onContinue();
@@ -261,136 +261,76 @@ class _StepPhoneState extends State<StepPhone> {
           ),
           const SizedBox(height: 10),
 
-          // Live Animated Detector Status
+          // Show banner only when phone number is already registered
           AnimatedCrossFade(
-            duration: const Duration(milliseconds: 250),
-            crossFadeState: _detectorState == PhoneDetectorState.idle
-                ? CrossFadeState.showFirst
-                : CrossFadeState.showSecond,
+            duration: const Duration(milliseconds: 220),
+            crossFadeState: _detectorState == PhoneDetectorState.alreadyRegistered
+                ? CrossFadeState.showSecond
+                : CrossFadeState.showFirst,
             firstChild: const SizedBox.shrink(),
-            secondChild: Builder(
-              builder: (context) {
-                switch (_detectorState) {
-                  case PhoneDetectorState.checking:
-                    return Row(
-                      children: [
-                        AcedexDotsLoader(
-                          color: accent,
-                          dotSize: 5.5,
-                          gap: 3.5,
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          'Checking registration status with database...',
+            secondChild: Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 10,
+              ),
+              decoration: BoxDecoration(
+                color: isDark
+                    ? AppColors.darkErrorSoft
+                    : AppColors.lightErrorSoft,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: errorColor.withValues(alpha: 0.35),
+                  width: 1,
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      HugeIcon(
+                        icon: HugeIcons.strokeRoundedAlertCircle,
+                        size: 16,
+                        color: errorColor,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'This phone number is already registered.',
                           style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w500,
-                            color: subtext,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                            color: errorColor,
                           ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  GestureDetector(
+                    onTap: () => _goToLogin(cleanPhone),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'Sign in with this number instead',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            color: accent,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        HugeIcon(
+                          icon: HugeIcons.strokeRoundedArrowRight01,
+                          size: 14,
+                          color: accent,
                         ),
                       ],
-                    );
-                  case PhoneDetectorState.available:
-                    return Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF16A34A).withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: const Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          HugeIcon(
-                            icon: HugeIcons.strokeRoundedCheckmarkCircle02,
-                            size: 14,
-                            color: Color(0xFF16A34A),
-                          ),
-                          SizedBox(width: 6),
-                          Text(
-                            'Phone number is available for registration',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: Color(0xFF16A34A),
-                            ),
-                          ),
-                        ],
-                      ),
-                    );
-                  case PhoneDetectorState.alreadyRegistered:
-                    return Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 10,
-                      ),
-                      decoration: BoxDecoration(
-                        color: isDark
-                            ? AppColors.darkErrorSoft
-                            : AppColors.lightErrorSoft,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: errorColor.withValues(alpha: 0.35),
-                          width: 1,
-                        ),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              HugeIcon(
-                                icon: HugeIcons.strokeRoundedAlertCircle,
-                                size: 16,
-                                color: errorColor,
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  'This phone number is already registered.',
-                                  style: TextStyle(
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.w600,
-                                    color: errorColor,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 6),
-                          GestureDetector(
-                            onTap: () => _goToLogin(cleanPhone),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  'Sign in with this number instead',
-                                  style: TextStyle(
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.w700,
-                                    color: accent,
-                                    decoration: TextDecoration.underline,
-                                    decorationColor: accent,
-                                  ),
-                                ),
-                                const SizedBox(width: 4),
-                                HugeIcon(
-                                  icon: HugeIcons.strokeRoundedArrowRight01,
-                                  size: 14,
-                                  color: accent,
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    );
-                  case PhoneDetectorState.idle:
-                    return const SizedBox.shrink();
-                }
-              },
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
 

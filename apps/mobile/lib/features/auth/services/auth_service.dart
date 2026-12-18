@@ -91,7 +91,11 @@ class AuthService {
     await _storage.saveSessionPin(cleanPhone, pin);
     await _storage.setSeenSplash(true);
     if (user.avatarUrl != null && user.avatarUrl!.isNotEmpty) {
-      await _storage.saveAvatar(StudentAvatar.fromAvatarUrl(user.avatarUrl));
+      final existing = await _storage.getAvatar();
+      final cachedB64 = existing.imageUrl == user.avatarUrl ? existing.dataBase64 : null;
+      await _storage.saveAvatar(
+        StudentAvatar.fromAvatarUrl(user.avatarUrl, cachedBase64: cachedB64),
+      );
     }
 
     return user;
@@ -149,7 +153,11 @@ class AuthService {
     await _storage.saveSessionPin(cleanPhone, pin);
     await _storage.setSeenSplash(true);
     if (user.avatarUrl != null && user.avatarUrl!.isNotEmpty) {
-      await _storage.saveAvatar(StudentAvatar.fromAvatarUrl(user.avatarUrl));
+      final existing = await _storage.getAvatar();
+      final cachedB64 = existing.imageUrl == user.avatarUrl ? existing.dataBase64 : null;
+      await _storage.saveAvatar(
+        StudentAvatar.fromAvatarUrl(user.avatarUrl, cachedBase64: cachedB64),
+      );
     }
 
     return user;
@@ -171,12 +179,39 @@ class AuthService {
       final user = UserProfile.fromJson(userMap);
       await _storage.saveProfile(user);
       if (user.avatarUrl != null && user.avatarUrl!.isNotEmpty) {
-        await _storage.saveAvatar(StudentAvatar.fromAvatarUrl(user.avatarUrl));
+        final existing = await _storage.getAvatar();
+        final cachedB64 = existing.imageUrl == user.avatarUrl ? existing.dataBase64 : null;
+        await _storage.saveAvatar(
+          StudentAvatar.fromAvatarUrl(user.avatarUrl, cachedBase64: cachedB64),
+        );
       }
       return user;
     } catch (_) {
       return await _storage.getProfile();
     }
+  }
+
+  Future<String?> uploadMediaImage({
+    required String dataUrl,
+    String scope = 'avatar',
+    String? contextRef,
+  }) async {
+    final response = await _client.post(
+      ApiEndpoints.mediaUpload,
+      body: {
+        'dataUrl': dataUrl,
+        'scope': scope,
+        if (contextRef != null && contextRef.isNotEmpty) 'contextRef': contextRef,
+      },
+      requiresAuth: true,
+      timeout: const Duration(seconds: 30),
+    );
+    final data = response['data'];
+    if (data is Map<String, dynamic>) {
+      final url = data['url'] as String?;
+      if (url != null && url.isNotEmpty) return url;
+    }
+    return null;
   }
 
   Future<UserProfile?> updateProfile({
@@ -207,7 +242,11 @@ class AuthService {
     final user = UserProfile.fromJson(userMap);
     await _storage.saveProfile(user);
     if (user.avatarUrl != null && user.avatarUrl!.isNotEmpty) {
-      await _storage.saveAvatar(StudentAvatar.fromAvatarUrl(user.avatarUrl));
+      final existing = await _storage.getAvatar();
+      final cachedB64 = existing.imageUrl == user.avatarUrl ? existing.dataBase64 : null;
+      await _storage.saveAvatar(
+        StudentAvatar.fromAvatarUrl(user.avatarUrl, cachedBase64: cachedB64),
+      );
     }
     return user;
   }

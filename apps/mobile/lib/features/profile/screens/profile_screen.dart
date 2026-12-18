@@ -9,18 +9,11 @@ import '../../../core/ui/ui.dart';
 import '../models/profile_models.dart';
 import '../widgets/about_credits_sheet.dart';
 import '../widgets/candidate_avatar_picker_sheet.dart';
-import '../widgets/candidate_pass_card.dart';
-import '../widgets/credential_export_sheet.dart';
 import '../widgets/edit_registration_sheet.dart';
 import '../widgets/share_qr_sheet.dart';
 import '../widgets/storage_security_card.dart';
 
 /// Minimalist Candidate Profile Screen (Tab 4: Profile)
-///
-/// Clear reading hierarchy:
-/// 1. Account Identity (avatar with accent ring, verified name, formatted phone, plain track summary, single Edit action)
-/// 2. Focused Exam Pass (identifiers, venue summary, Share QR, single green primary Export action)
-/// 3. Storage & Security + Appearance + Sign Out
 class ProfileScreen extends StatefulWidget {
   final UserProfile? user;
   final VoidCallback onSignOut;
@@ -38,7 +31,6 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen>
     with SingleTickerProviderStateMixin {
   late ProfileCandidateRecord _record;
-  bool _isExporting = false;
 
   String? _toastMessage;
   Timer? _toastTimer;
@@ -122,20 +114,6 @@ class _ProfileScreenState extends State<ProfileScreen>
     );
   }
 
-  Future<void> _handleExportCredential() async {
-    if (_isExporting) return;
-    setState(() => _isExporting = true);
-    await Future.delayed(const Duration(milliseconds: 660));
-    if (mounted) {
-      setState(() => _isExporting = false);
-      CredentialExportSheet.show(
-        context,
-        record: _record,
-        onShowToast: _showToast,
-      );
-    }
-  }
-
   Future<void> _openShareQr() async {
     await ShareQrSheet.show(
       context,
@@ -189,7 +167,7 @@ class _ProfileScreenState extends State<ProfileScreen>
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               // ==============================================================
-              // 1. HEADER & SINGLE UNIFIED EDIT TRIGGER
+              // 1. HEADER & SHARE QR + EDIT TRIGGERS
               // ==============================================================
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -204,35 +182,77 @@ class _ProfileScreenState extends State<ProfileScreen>
                       color: theme.colorScheme.onSurface,
                     ),
                   ),
-                  AcedexBounceable(
-                    onTap: _openEditProfile,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: surfaceColor,
-                        borderRadius: BorderRadius.circular(999),
-                        border: Border.all(color: lineColor),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          HugeIcon(
-                            icon: HugeIcons.strokeRoundedEdit02,
-                            color: theme.colorScheme.onSurface,
-                            size: 13.5,
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      AcedexBounceable(
+                        onTap: _openShareQr,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 11,
+                            vertical: 6,
                           ),
-                          const SizedBox(width: 5),
-                          Text(
-                            'Edit',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                              color: theme.colorScheme.onSurface,
-                            ),
+                          decoration: BoxDecoration(
+                            color: surfaceColor,
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(color: lineColor),
                           ),
-                        ],
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              HugeIcon(
+                                icon: HugeIcons.strokeRoundedQrCode,
+                                color: accentColor,
+                                size: 13.5,
+                              ),
+                              const SizedBox(width: 5),
+                              Text(
+                                'Share QR',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  color: theme.colorScheme.onSurface,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
-                    ),
+                      const SizedBox(width: 8),
+                      AcedexBounceable(
+                        onTap: _openEditProfile,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: surfaceColor,
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(color: lineColor),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              HugeIcon(
+                                icon: HugeIcons.strokeRoundedEdit02,
+                                color: theme.colorScheme.onSurface,
+                                size: 13.5,
+                              ),
+                              const SizedBox(width: 5),
+                              Text(
+                                'Edit',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  color: theme.colorScheme.onSurface,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -372,17 +392,49 @@ class _ProfileScreenState extends State<ProfileScreen>
                 ],
               ),
 
-              const SizedBox(height: 18),
+              const SizedBox(height: 16),
 
               // ==============================================================
-              // 3. FOCUSED EXAM PASS (credential IDs, venue, QR, single green CTA)
+              // 3. ABOUT & CREDITS (Repositioned cleanly under Identity)
               // ==============================================================
-              CandidatePassCard(
-                record: _record,
-                isExporting: _isExporting,
-                onExportCredential: _handleExportCredential,
-                onShareQr: _openShareQr,
-                onShowToast: _showToast,
+              AcedexBounceable(
+                onTap: () => AboutCreditsSheet.show(context),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  decoration: BoxDecoration(
+                    color: surfaceColor,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: lineColor),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Row(
+                        children: [
+                          HugeIcon(
+                            icon: HugeIcons.strokeRoundedInformationCircle,
+                            color: accentColor,
+                            size: 18,
+                          ),
+                          const SizedBox(width: 10),
+                          Text(
+                            'About & Credits',
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                              color: theme.colorScheme.onSurface,
+                            ),
+                          ),
+                        ],
+                      ),
+                      HugeIcon(
+                        icon: HugeIcons.strokeRoundedArrowRight01,
+                        color: subtextColor,
+                        size: 16,
+                      ),
+                    ],
+                  ),
+                ),
               ),
 
               const SizedBox(height: 16),
@@ -395,7 +447,7 @@ class _ProfileScreenState extends State<ProfileScreen>
               const SizedBox(height: 16),
 
               // ==============================================================
-              // 6. APPEARANCE
+              // 5. APPEARANCE
               // ==============================================================
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -422,41 +474,6 @@ class _ProfileScreenState extends State<ProfileScreen>
                       ),
                     ),
                   ],
-                ),
-              ),
-
-              const SizedBox(height: 12),
-
-              // ==============================================================
-              // 7. ABOUT & CREDITS
-              // ==============================================================
-              AcedexBounceable(
-                onTap: () => AboutCreditsSheet.show(context),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                  decoration: BoxDecoration(
-                    color: surfaceColor,
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: lineColor),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'About & Credits',
-                        style: TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w700,
-                          color: theme.colorScheme.onSurface,
-                        ),
-                      ),
-                      HugeIcon(
-                        icon: HugeIcons.strokeRoundedArrowRight01,
-                        color: subtextColor,
-                        size: 16,
-                      ),
-                    ],
-                  ),
                 ),
               ),
 
