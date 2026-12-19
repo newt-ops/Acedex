@@ -43,7 +43,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     localStorage.setItem(STORAGE_PROFILE_KEY, JSON.stringify(data));
 
     if (data.role === 'admin') {
-      router.push('/admin');
+      router.push('/admin/questions');
     } else {
       router.push('/student');
     }
