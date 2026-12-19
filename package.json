@@ -1,6 +1,6 @@
 {
   "name": "acedex",
-  "version": "1.0.0",
+  "version": "2.5.0",
   "private": true,
   "description": "Acedex — Cross-platform study management and assessment platform for EUEE students",
   "workspaces": [
