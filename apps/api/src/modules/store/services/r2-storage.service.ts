@@ -233,11 +233,15 @@ export class R2StorageService {
     const { accessKeyId, secretAccessKey, bucket, publicBase, host } = this.getCredentials();
     const root = this.getRootPrefix();
 
-    const safeSlug = input.appSlug.replace(/[^a-z0-9-]/g, '');
-    const safeName = input.filename
-      .replace(/[^a-zA-Z0-9._-]/g, '-')
-      .replace(/-+/g, '-');
-    const objectKey = `${root}/store/${safeSlug}/releases/v${input.versionCode}/${input.abi}/${Date.now()}-${safeName}`;
+    const safeSlug = input.appSlug.replace(/[^a-z0-9-]/g, '') || 'app';
+    const rawVersion = (input.versionName || `${input.versionCode}`)
+      .trim()
+      .replace(/^v/i, '')
+      .replace(/[^a-zA-Z0-9._-]/g, '');
+    const safeVersion = rawVersion || String(input.versionCode);
+    const safeAbi = (input.abi || 'universal').replace(/[^a-zA-Z0-9_-]/g, '');
+    const cleanFilename = `${safeSlug}-v${safeVersion}-${safeAbi}.apk`;
+    const objectKey = `${root}/store/${safeSlug}/releases/v${input.versionCode}/${safeAbi}/${cleanFilename}`;
     const expiresInSeconds = 900; // 15 minutes
 
     const now = new Date();

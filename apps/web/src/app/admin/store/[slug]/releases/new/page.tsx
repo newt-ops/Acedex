@@ -87,6 +87,7 @@ export default function NewReleasePage() {
       const presigned = await webApi.presignApkUpload({
         appSlug: app.slug,
         versionCode: parsedCode,
+        versionName: versionName.trim() || undefined,
         abi: draftAbi,
         filename: file.name,
         contentType: 'application/vnd.android.package-archive',

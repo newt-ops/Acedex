@@ -313,6 +313,7 @@ export const webApi = {
   presignApkUpload(payload: {
     appSlug: string;
     versionCode: number;
+    versionName?: string;
     abi: string;
     filename: string;
     contentType?: string;

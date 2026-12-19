@@ -118,6 +118,7 @@ export type ModerateStoreReviewInput = z.infer<typeof ModerateStoreReviewSchema>
 export const PresignApkUploadSchema = z.object({
   appSlug: z.string().trim().toLowerCase().min(2).max(64),
   versionCode: z.number().int().positive(),
+  versionName: z.string().trim().max(40).optional(),
   abi: StoreAbiSchema.default('universal'),
   filename: z.string().trim().min(3).max(160),
   contentType: z
