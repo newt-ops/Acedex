@@ -31,10 +31,6 @@ export class AdsService {
         iosGameId: env.UNITY_ADS_IOS_GAME_ID,
         androidPlacement: env.UNITY_ADS_ANDROID_PLACEMENT,
         iosPlacement: env.UNITY_ADS_IOS_PLACEMENT,
-        levelPlayAndroidAppKey: env.LEVELPLAY_ANDROID_APP_KEY,
-        levelPlayIosAppKey: env.LEVELPLAY_IOS_APP_KEY,
-        levelPlayAndroidRewardedAdUnitId: env.LEVELPLAY_ANDROID_REWARDED_AD_UNIT_ID,
-        levelPlayIosRewardedAdUnitId: env.LEVELPLAY_IOS_REWARDED_AD_UNIT_ID,
         policies: {
           streakRepair: { enabled: true, cooldownHours: 24 },
           examAccess: { enabled: true, ticketsPerAd: 1, starterTickets: 1 },
@@ -46,28 +42,17 @@ export class AdsService {
       let needsSave = false;
       if (
         (config.androidPlacement === 'Rewarded_Android' ||
-          config.androidPlacement === 'Reward_Android_Acedex') &&
+          config.androidPlacement === 'Rewarded_Android_Bidding') &&
         config.androidPlacement !== env.UNITY_ADS_ANDROID_PLACEMENT
       ) {
         config.androidPlacement = env.UNITY_ADS_ANDROID_PLACEMENT;
         needsSave = true;
       }
       if (
-        config.iosPlacement === 'Rewarded_iOS' &&
+        config.iosPlacement === 'Rewarded_iOS_Bidding' &&
         config.iosPlacement !== env.UNITY_ADS_IOS_PLACEMENT
       ) {
         config.iosPlacement = env.UNITY_ADS_IOS_PLACEMENT;
-        needsSave = true;
-      }
-      if (!config.levelPlayAndroidAppKey && env.LEVELPLAY_ANDROID_APP_KEY) {
-        config.levelPlayAndroidAppKey = env.LEVELPLAY_ANDROID_APP_KEY;
-        needsSave = true;
-      }
-      if (
-        !config.levelPlayAndroidRewardedAdUnitId &&
-        env.LEVELPLAY_ANDROID_REWARDED_AD_UNIT_ID
-      ) {
-        config.levelPlayAndroidRewardedAdUnitId = env.LEVELPLAY_ANDROID_REWARDED_AD_UNIT_ID;
         needsSave = true;
       }
       if (config.policies?.bonusCoins?.coinsPerAd === 40) {
@@ -92,15 +77,6 @@ export class AdsService {
         iosGameId: config.iosGameId,
         androidPlacement: config.androidPlacement,
         iosPlacement: config.iosPlacement,
-      },
-      levelPlay: {
-        androidAppKey: config.levelPlayAndroidAppKey || env.LEVELPLAY_ANDROID_APP_KEY,
-        iosAppKey: config.levelPlayIosAppKey || env.LEVELPLAY_IOS_APP_KEY,
-        androidRewardedAdUnitId:
-          config.levelPlayAndroidRewardedAdUnitId ||
-          env.LEVELPLAY_ANDROID_REWARDED_AD_UNIT_ID,
-        iosRewardedAdUnitId:
-          config.levelPlayIosRewardedAdUnitId || env.LEVELPLAY_IOS_REWARDED_AD_UNIT_ID,
       },
       policies: {
         streakRepair: {
@@ -171,15 +147,6 @@ export class AdsService {
       platform === 'ios' ? config.unityAds.iosGameId : config.unityAds.androidGameId;
     const placementId =
       platform === 'ios' ? config.unityAds.iosPlacement : config.unityAds.androidPlacement;
-    const levelPlayAppKey =
-      platform === 'ios'
-        ? config.levelPlay?.iosAppKey || ''
-        : config.levelPlay?.androidAppKey || env.LEVELPLAY_ANDROID_APP_KEY;
-    const levelPlayAdUnitId =
-      platform === 'ios'
-        ? config.levelPlay?.iosRewardedAdUnitId || ''
-        : config.levelPlay?.androidRewardedAdUnitId ||
-          env.LEVELPLAY_ANDROID_REWARDED_AD_UNIT_ID;
 
     const adSessionId = `adsess_${crypto.randomUUID()}`;
     const startedAt = new Date();
@@ -207,8 +174,6 @@ export class AdsService {
       rewardType: input.rewardType,
       gameId,
       placementId,
-      levelPlayAppKey,
-      levelPlayAdUnitId,
       startedAt: startedAt.toISOString(),
       expiresAt: expiresAt.toISOString(),
     };

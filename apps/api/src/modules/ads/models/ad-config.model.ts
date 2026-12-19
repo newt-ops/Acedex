@@ -7,10 +7,6 @@ export interface IAdConfigDocument extends Document {
   iosGameId: string;
   androidPlacement: string;
   iosPlacement: string;
-  levelPlayAndroidAppKey?: string;
-  levelPlayIosAppKey?: string;
-  levelPlayAndroidRewardedAdUnitId?: string;
-  levelPlayIosRewardedAdUnitId?: string;
   policies: {
     streakRepair: {
       enabled: boolean;
@@ -41,12 +37,8 @@ const AdConfigSchema = new Schema<IAdConfigDocument>(
     isAdsEnabled: { type: Boolean, default: true },
     androidGameId: { type: String, default: '6220248' },
     iosGameId: { type: String, default: '6220249' },
-    androidPlacement: { type: String, default: 'Rewarded_Android_Bidding' },
-    iosPlacement: { type: String, default: 'Rewarded_iOS_Bidding' },
-    levelPlayAndroidAppKey: { type: String, default: '2958ebdad' },
-    levelPlayIosAppKey: { type: String, default: '' },
-    levelPlayAndroidRewardedAdUnitId: { type: String, default: 'fgkuo2rnakvq2x9y' },
-    levelPlayIosRewardedAdUnitId: { type: String, default: '' },
+    androidPlacement: { type: String, default: 'Reward_Android_Acedex' },
+    iosPlacement: { type: String, default: 'Rewarded_iOS' },
     policies: {
       streakRepair: {
         enabled: { type: Boolean, default: true },

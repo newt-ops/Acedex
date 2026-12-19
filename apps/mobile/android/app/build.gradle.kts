@@ -42,8 +42,3 @@ android {
 flutter {
     source = "../.."
 }
-
-dependencies {
-    // Unity Ads bidding adapter for LevelPlay (bundles Unity Ads SDK on >= 5.15.0)
-    implementation("com.unity3d.ads-mediation:unityads-adapter:5.17.0")
-}

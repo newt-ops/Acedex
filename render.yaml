@@ -40,17 +40,9 @@ services:
       - key: UNITY_ADS_IOS_GAME_ID
         value: "6220249"
       - key: UNITY_ADS_ANDROID_PLACEMENT
-        value: "Rewarded_Android_Bidding"
+        value: "Reward_Android_Acedex"
       - key: UNITY_ADS_IOS_PLACEMENT
-        value: "Rewarded_iOS_Bidding"
-      - key: LEVELPLAY_ANDROID_APP_KEY
-        value: "2958ebdad"
-      - key: LEVELPLAY_IOS_APP_KEY
-        sync: false
-      - key: LEVELPLAY_ANDROID_REWARDED_AD_UNIT_ID
-        value: "fgkuo2rnakvq2x9y"
-      - key: LEVELPLAY_IOS_REWARDED_AD_UNIT_ID
-        sync: false
+        value: "Rewarded_iOS"
       - key: UNITY_ADS_SECRET_KEY
         sync: false
       - key: UNITY_ADS_S2S_REQUIRED
