@@ -411,12 +411,25 @@ export const webApi = {
       { auth: true }
     );
   },
-  listStudents(params: { search?: string; grade?: number; page?: number } = {}) {
+  listStudents(
+    params: {
+      search?: string;
+      grade?: number;
+      stream?: string;
+      status?: string;
+      role?: string;
+      page?: number;
+      limit?: number;
+    } = {}
+  ) {
     const q = new URLSearchParams();
     if (params.search) q.set('search', params.search);
     if (params.grade) q.set('grade', String(params.grade));
+    if (params.stream) q.set('stream', params.stream);
+    if (params.status) q.set('status', params.status);
+    if (params.role && params.role !== 'all') q.set('role', params.role);
     q.set('page', String(params.page || 1));
-    q.set('limit', '20');
+    q.set('limit', String(params.limit || 20));
     return webRequest<any>(`/api/v1/admin/students?${q.toString()}`, { auth: true });
   },
   updateStudentStatus(studentId: string, status: 'active' | 'suspended') {
@@ -424,6 +437,16 @@ export const webApi = {
       method: 'PATCH',
       auth: true,
       body: JSON.stringify({ status }),
+    });
+  },
+  updateStudentRole(
+    studentId: string,
+    role: 'student' | 'content_manager' | 'admin' | 'super_admin'
+  ) {
+    return webRequest(`/api/v1/admin/students/${studentId}/role`, {
+      method: 'PATCH',
+      auth: true,
+      body: JSON.stringify({ role }),
     });
   },
   getAdsConfig() {
@@ -438,6 +461,11 @@ export const webApi = {
   },
   getAdsAnalytics() {
     return webRequest<any>('/api/v1/admin/ads/analytics', { auth: true });
+  },
+  getAdsSessions(page = 1, limit = 20) {
+    return webRequest<any>(`/api/v1/admin/ads/sessions?page=${page}&limit=${limit}`, {
+      auth: true,
+    });
   },
   listAuditLogs(page = 1) {
     return webRequest<any>(`/api/v1/admin/audit-logs?page=${page}&limit=25`, { auth: true });

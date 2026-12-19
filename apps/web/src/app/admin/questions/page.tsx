@@ -3,7 +3,8 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../context/AuthContext';
-import { Navbar } from '../../../components/layout/Navbar';
+import { useWebAuth } from '../../../context/WebAuthContext';
+import { useAdminToast } from '../../../components/admin/console/AdminToast';
 import { AdminStatsHeader } from '../../../components/admin/AdminStatsHeader';
 import { SubmissionFilterBar } from '../../../components/admin/SubmissionFilterBar';
 import { SubmissionsTable } from '../../../components/admin/SubmissionsTable';
@@ -21,7 +22,11 @@ import {
 
 export default function AdminPage() {
   const { profile, isAuthenticated, isAdmin, loading: authLoading } = useAuth();
+  const { isAuthenticated: isWebAuth, isAdmin: isWebAdmin, loading: webLoading } = useWebAuth();
+  const { showToast } = useAdminToast();
   const router = useRouter();
+  const effectiveAdmin = (isWebAuth && isWebAdmin) || (isAuthenticated && isAdmin);
+  const effectiveLoading = authLoading && webLoading;
 
   const [submissions, setSubmissions] = useState<SubmissionSummary[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
@@ -56,16 +61,10 @@ export default function AdminPage() {
   }, [subjectFilter, gradeFilter, statusFilter]);
 
   useEffect(() => {
-    if (!authLoading) {
-      if (!isAuthenticated) {
-        router.push('/portal');
-      } else if (!isAdmin) {
-        router.push('/student');
-      } else {
-        loadSubmissions();
-      }
+    if (!effectiveLoading && effectiveAdmin) {
+      loadSubmissions();
     }
-  }, [authLoading, isAuthenticated, isAdmin, router, loadSubmissions]);
+  }, [effectiveLoading, effectiveAdmin, loadSubmissions]);
 
   // Client-side text filter on top of server query
   const filteredSubmissions = useMemo(() => {
@@ -84,9 +83,10 @@ export default function AdminPage() {
     setApprovingId(sub._id);
     try {
       await api.approveSubmission(sub._id);
+      showToast(`Approved ${sub.unitCode}`, 'success');
       await loadSubmissions();
     } catch (err: any) {
-      alert(`Approval error: ${err.message || 'Failed to approve unit'}`);
+      showToast(err.message || 'Failed to approve unit', 'error');
     } finally {
       setApprovingId(null);
     }
@@ -99,8 +99,9 @@ export default function AdminPage() {
         await api.approveSubmission(id);
       }
       await loadSubmissions();
+      showToast(`Approved ${subIds.length} units`, 'success');
     } catch (err: any) {
-      alert(`Bulk approval error: ${err.message || 'Failed to approve all selected'}`);
+      showToast(err.message || 'Failed to approve all selected', 'error');
     }
   };
 
@@ -187,19 +188,18 @@ export default function AdminPage() {
     setStatusFilter('ALL');
   };
 
-  if (authLoading || !profile) {
+  if (effectiveLoading) {
     return (
-      <div className="flex-1 flex items-center justify-center min-h-[60vh]">
+      <div className="flex-1 flex items-center justify-center min-h-[50vh]">
         <HugeiconsIcon icon={Loading01Icon} size={32} className="animate-spin text-[#036D3D] dark:text-[#34D399]" strokeWidth={2} />
       </div>
     );
   }
 
   return (
-    <div className="flex-1 flex flex-col min-h-screen bg-background pb-16 selection:bg-[#036D3D]/15 selection:text-[#036D3D] dark:selection:text-[#34D399]">
-      <Navbar />
+    <div className="space-y-6">
 
-      <main className="flex-1 w-full max-w-[1640px] mx-auto px-4 sm:px-8 lg:px-10 py-6 sm:py-8 space-y-6">
+      <div className="space-y-6">
         {/* 1. Hero Command Banner */}
         <section className="admin-surface p-6 sm:p-7 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
           <div>
@@ -296,7 +296,7 @@ export default function AdminPage() {
             </div>
           </div>
         )}
-      </main>
+      </div>
 
       {/* 5. Review & Inspection Modal */}
       <ReviewDrawer

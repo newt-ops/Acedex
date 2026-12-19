@@ -6,18 +6,18 @@ import { useParams, useRouter } from 'next/navigation';
 import {
   StoreAnalyticsData,
   StoreAppItem,
-  StoreArtifactItem,
   StoreReleaseItem,
   StoreReviewItem,
   webApi,
 } from '../../../../lib/web-api';
 import {
-  computeFileSha256,
   fileToDataUrl,
   formatDownloads,
   formatFileSize,
 } from '../../../../lib/format-store';
 import { StoreStars } from '../../../../components/store/StoreStars';
+import { ConfirmDialog } from '../../../../components/admin/console/ConfirmDialog';
+import { useAdminToast } from '../../../../components/admin/console/AdminToast';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
   Add01Icon,
@@ -35,66 +35,42 @@ export default function AdminStoreAppWorkspace() {
   const params = useParams();
   const router = useRouter();
   const slug = String(params?.slug || '');
+  const { showToast } = useAdminToast();
 
   const [tab, setTab] = useState<TabKey>('listing');
   const [app, setApp] = useState<StoreAppItem | null>(null);
   const [releases, setReleases] = useState<StoreReleaseItem[]>([]);
   const [reviews, setReviews] = useState<StoreReviewItem[]>([]);
   const [analytics, setAnalytics] = useState<StoreAnalyticsData | null>(null);
-  const [r2Configured, setR2Configured] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  // Listing editable state
   const [form, setForm] = useState<Partial<StoreAppItem>>({});
   const [savingListing, setSavingListing] = useState(false);
   const [uploadingAsset, setUploadingAsset] = useState<string | null>(null);
 
-  // New Release modal
-  const [showReleaseModal, setShowReleaseModal] = useState(false);
-  const [relVersionName, setRelVersionName] = useState('');
-  const [relVersionCode, setRelVersionCode] = useState('');
-  const [relChannel, setRelChannel] = useState<'production' | 'beta' | 'internal'>('production');
-  const [relNotes, setRelNotes] = useState('');
-  const [relForceUpdate, setRelForceUpdate] = useState(false);
-  const [relMinSupported, setRelMinSupported] = useState('');
-  const [artifacts, setArtifacts] = useState<StoreArtifactItem[]>([]);
-  const [draftAbi, setDraftAbi] = useState<StoreArtifactItem['abi']>('arm64-v8a');
-  const [draftUrl, setDraftUrl] = useState('');
-  const [draftSizeMb, setDraftSizeMb] = useState('');
-  const [draftSha, setDraftSha] = useState('');
-  const [apkUploadPct, setApkUploadPct] = useState<number | null>(null);
-  const [creatingRelease, setCreatingRelease] = useState(false);
-
-  // Review reply state
+  const [confirmDeleteApp, setConfirmDeleteApp] = useState(false);
+  const [deleteReleaseId, setDeleteReleaseId] = useState<string | null>(null);
+  const [busyDelete, setBusyDelete] = useState(false);
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
-
-  const flash = (msg: string) => {
-    setNotice(msg);
-    setError(null);
-    setTimeout(() => setNotice(null), 3000);
-  };
 
   const loadAll = useCallback(async () => {
     if (!slug) return;
     setLoading(true);
     setError(null);
     try {
-      const [detail, storage, revList, stats] = await Promise.all([
+      const [detail, revList, stats] = await Promise.all([
         webApi.getAdminAppDetail(slug),
-        webApi.getStorageStatus().catch(() => ({ r2Configured: false })),
         webApi.listAdminReviews(slug).catch(() => []),
         webApi.getAppAnalytics(slug).catch(() => null),
       ]);
       setApp(detail.app);
       setForm(detail.app);
       setReleases(detail.releases || []);
-      setR2Configured(Boolean(storage?.r2Configured));
       setReviews(revList || []);
       setAnalytics(stats);
     } catch (err: any) {
-      setError(err?.message || 'Failed to load app workspace');
+      setError(err?.message || 'Failed to load app');
     } finally {
       setLoading(false);
     }
@@ -104,12 +80,10 @@ export default function AdminStoreAppWorkspace() {
     loadAll();
   }, [loadAll]);
 
-  // ── Listing handlers ───────────────────────────────────────────────────────
   const handleSaveListing = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!app) return;
     setSavingListing(true);
-    setError(null);
     try {
       const updated = await webApi.updateAdminApp(app.id, {
         name: form.name,
@@ -133,9 +107,9 @@ export default function AdminStoreAppWorkspace() {
       });
       setApp(updated);
       setForm(updated);
-      flash('Listing saved');
+      showToast('Listing saved', 'success');
     } catch (err: any) {
-      setError(err?.message || 'Failed to save listing');
+      showToast(err?.message || 'Failed to save listing', 'error');
     } finally {
       setSavingListing(false);
     }
@@ -147,173 +121,45 @@ export default function AdminStoreAppWorkspace() {
   ) => {
     if (!app) return;
     setUploadingAsset(scope);
-    setError(null);
     try {
-      const dataUrl = await fileToDataUrl(file);
       const uploaded = await webApi.uploadImage({
-        dataUrl,
+        dataUrl: await fileToDataUrl(file),
         scope,
         contextRef: app.slug,
       });
       if (scope === 'store_icon') {
-        setForm((prev) => ({
-          ...prev,
-          iconUrl: uploaded.url,
-          iconPublicId: uploaded.publicId,
-        }));
+        setForm((prev) => ({ ...prev, iconUrl: uploaded.url, iconPublicId: uploaded.publicId }));
       } else if (scope === 'store_banner') {
-        setForm((prev) => ({
-          ...prev,
-          bannerUrl: uploaded.url,
-          bannerPublicId: uploaded.publicId,
-        }));
+        setForm((prev) => ({ ...prev, bannerUrl: uploaded.url, bannerPublicId: uploaded.publicId }));
       } else {
         setForm((prev) => ({
           ...prev,
           screenshots: [
             ...(prev.screenshots || []),
-            {
-              url: uploaded.url,
-              publicId: uploaded.publicId,
-              order: (prev.screenshots || []).length,
-            },
+            { url: uploaded.url, publicId: uploaded.publicId, order: (prev.screenshots || []).length },
           ],
         }));
       }
-      flash('Image uploaded — click Save');
+      showToast('Image uploaded', 'success');
     } catch (err: any) {
-      setError(err?.message || 'Image upload failed');
+      showToast(err?.message || 'Image upload failed', 'error');
     } finally {
       setUploadingAsset(null);
     }
   };
 
-  const handleDeleteApp = async () => {
+  const handleDeleteAppConfirm = async () => {
     if (!app) return;
-    if (!window.confirm(`Delete "${app.name}" and all its releases and reviews?`)) return;
+    setBusyDelete(true);
     try {
       await webApi.deleteAdminApp(app.id);
+      showToast('App deleted', 'success');
       router.replace('/admin/store');
     } catch (err: any) {
-      setError(err?.message || 'Failed to delete app');
-    }
-  };
-
-  // ── Release handlers ───────────────────────────────────────────────────────
-  const handleAddExternalArtifact = () => {
-    if (!draftUrl.trim()) {
-      setError('Enter an APK download URL.');
-      return;
-    }
-    const bytes = Math.round(parseFloat(draftSizeMb || '0') * 1024 * 1024);
-    if (!bytes || bytes <= 0) {
-      setError('Enter APK size in MB.');
-      return;
-    }
-    setArtifacts((prev) => [
-      ...prev.filter((a) => a.abi !== draftAbi),
-      {
-        abi: draftAbi,
-        downloadUrl: draftUrl.trim(),
-        storageProvider: 'external_url',
-        fileSizeBytes: bytes,
-        sha256: draftSha.trim(),
-      },
-    ]);
-    setDraftUrl('');
-    setDraftSizeMb('');
-    setDraftSha('');
-    setError(null);
-  };
-
-  const handleR2ApkUpload = async (file: File) => {
-    if (!app) return;
-    const vc = parseInt(relVersionCode, 10);
-    if (!vc || vc <= 0) {
-      setError('Enter Version Code before uploading APK.');
-      return;
-    }
-    setApkUploadPct(0);
-    setError(null);
-    try {
-      const sha256 = await computeFileSha256(file);
-      const presigned = await webApi.presignApkUpload({
-        appSlug: app.slug,
-        versionCode: vc,
-        abi: draftAbi,
-        filename: file.name,
-        contentType: 'application/vnd.android.package-archive',
-      });
-
-      await new Promise<void>((resolve, reject) => {
-        const xhr = new XMLHttpRequest();
-        xhr.open('PUT', presigned.uploadUrl, true);
-        xhr.setRequestHeader('Content-Type', 'application/vnd.android.package-archive');
-        xhr.upload.onprogress = (ev) => {
-          if (ev.lengthComputable) {
-            setApkUploadPct(Math.round((ev.loaded / ev.total) * 100));
-          }
-        };
-        xhr.onload = () => {
-          if (xhr.status >= 200 && xhr.status < 300) resolve();
-          else reject(new Error(`R2 upload failed (${xhr.status})`));
-        };
-        xhr.onerror = () => reject(new Error('Network error uploading APK to R2'));
-        xhr.send(file);
-      });
-
-      setArtifacts((prev) => [
-        ...prev.filter((a) => a.abi !== draftAbi),
-        {
-          abi: draftAbi,
-          downloadUrl: presigned.publicUrl,
-          storageProvider: 'r2',
-          objectKey: presigned.objectKey,
-          fileSizeBytes: file.size,
-          sha256,
-        },
-      ]);
-      flash(`Uploaded ${file.name}`);
-    } catch (err: any) {
-      setError(err?.message || 'APK upload failed');
+      showToast(err?.message || 'Failed to delete app', 'error');
     } finally {
-      setApkUploadPct(null);
-    }
-  };
-
-  const handleCreateRelease = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!app) return;
-    if (artifacts.length === 0) {
-      setError('Add at least one APK artifact.');
-      return;
-    }
-    setCreatingRelease(true);
-    setError(null);
-    try {
-      await webApi.createRelease(app.id, {
-        versionName: relVersionName.trim(),
-        versionCode: parseInt(relVersionCode, 10),
-        channel: relChannel,
-        releaseNotes: relNotes.trim(),
-        forceUpdate: relForceUpdate,
-        minSupportedVersionCode: relMinSupported ? parseInt(relMinSupported, 10) : null,
-        rolloutPercent: 100,
-        artifacts,
-      });
-      setShowReleaseModal(false);
-      setRelVersionName('');
-      setRelVersionCode('');
-      setRelNotes('');
-      setRelForceUpdate(false);
-      setRelMinSupported('');
-      setArtifacts([]);
-      flash('Release draft created');
-      await loadAll();
-    } catch (err: any) {
-      setError(err?.message || 'Failed to create release');
-    } finally {
-      setCreatingRelease(false);
+      setBusyDelete(false);
+      setConfirmDeleteApp(false);
     }
   };
 
@@ -321,10 +167,10 @@ export default function AdminStoreAppWorkspace() {
     if (!app) return;
     try {
       await webApi.publishRelease(app.id, releaseId);
-      flash('Release published');
+      showToast('Release published', 'success');
       await loadAll();
     } catch (err: any) {
-      setError(err?.message || 'Failed to publish release');
+      showToast(err?.message || 'Failed to publish release', 'error');
     }
   };
 
@@ -332,34 +178,37 @@ export default function AdminStoreAppWorkspace() {
     if (!app) return;
     try {
       await webApi.haltRelease(app.id, releaseId);
-      flash('Release halted');
+      showToast('Release halted', 'info');
       await loadAll();
     } catch (err: any) {
-      setError(err?.message || 'Failed to halt release');
+      showToast(err?.message || 'Failed to halt release', 'error');
     }
   };
 
-  const handleDeleteRelease = async (releaseId: string) => {
-    if (!app || !window.confirm('Delete this release?')) return;
+  const handleDeleteReleaseConfirm = async () => {
+    if (!app || !deleteReleaseId) return;
+    setBusyDelete(true);
     try {
-      await webApi.deleteRelease(app.id, releaseId);
-      flash('Release deleted');
+      await webApi.deleteRelease(app.id, deleteReleaseId);
+      showToast('Release deleted', 'success');
+      setDeleteReleaseId(null);
       await loadAll();
     } catch (err: any) {
-      setError(err?.message || 'Failed to delete release');
+      showToast(err?.message || 'Failed to delete release', 'error');
+    } finally {
+      setBusyDelete(false);
     }
   };
 
-  // ── Review moderation ──────────────────────────────────────────────────────
   const handleToggleReviewVisibility = async (rev: StoreReviewItem) => {
     try {
       await webApi.moderateReview(rev.id, {
         status: rev.status === 'published' ? 'hidden' : 'published',
       });
-      flash('Review updated');
+      showToast('Review updated', 'success');
       await loadAll();
     } catch (err: any) {
-      setError(err?.message || 'Failed to moderate review');
+      showToast(err?.message || 'Failed to moderate review', 'error');
     }
   };
 
@@ -368,10 +217,10 @@ export default function AdminStoreAppWorkspace() {
       await webApi.moderateReview(rev.id, {
         adminReply: (replyDrafts[rev.id] ?? rev.adminReply ?? '').trim(),
       });
-      flash('Reply saved');
+      showToast('Reply saved', 'success');
       await loadAll();
     } catch (err: any) {
-      setError(err?.message || 'Failed to save reply');
+      showToast(err?.message || 'Failed to save reply', 'error');
     }
   };
 
@@ -399,7 +248,6 @@ export default function AdminStoreAppWorkspace() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1 min-w-0">
           <Link
@@ -413,7 +261,7 @@ export default function AdminStoreAppWorkspace() {
             <h1 className="font-display text-[26px] font-extrabold tracking-[-0.025em] text-foreground truncate">
               {app.name}
             </h1>
-            <span className="text-[12px] font-semibold uppercase text-muted-foreground">
+            <span className="text-[11.5px] font-semibold uppercase text-muted-foreground">
               {app.status}
             </span>
           </div>
@@ -427,17 +275,6 @@ export default function AdminStoreAppWorkspace() {
           View live ↗
         </Link>
       </div>
-
-      {notice && (
-        <div className="px-4 py-2.5 rounded-xl border border-[#036D3D]/30 bg-secondary text-[13px] font-semibold text-[#036D3D] dark:text-[#34D399]">
-          {notice}
-        </div>
-      )}
-      {error && (
-        <div className="px-4 py-2.5 rounded-xl border border-rose-500/30 bg-rose-50 dark:bg-rose-950/30 text-[13px] font-medium text-rose-700 dark:text-rose-300">
-          {error}
-        </div>
-      )}
 
       {/* Tabs */}
       <div className="flex items-center gap-1 border-b border-border overflow-x-auto">
@@ -464,19 +301,18 @@ export default function AdminStoreAppWorkspace() {
         ))}
       </div>
 
-      {/* ── Tab 1: Store Listing ───────────────────────────────────────────── */}
+      {/* Tab 1: Listing */}
       {tab === 'listing' && (
         <form onSubmit={handleSaveListing} className="space-y-6">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            {/* Icon Upload */}
             <div className="rounded-2xl border border-border bg-card p-5 flex items-center gap-4">
               <div className="w-16 h-16 rounded-2xl border border-border bg-secondary overflow-hidden shrink-0">
-                {form.iconUrl ? (
+                {form.iconUrl && (
                   <img src={form.iconUrl} alt="Icon" className="w-full h-full object-cover" />
-                ) : null}
+                )}
               </div>
               <div className="space-y-1.5 min-w-0">
-                <div className="text-[13.5px] font-semibold text-foreground">App icon</div>
+                <div className="text-[13.5px] font-semibold">App icon</div>
                 <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-border text-[12.5px] font-semibold cursor-pointer hover:bg-secondary">
                   <HugeiconsIcon icon={Upload01Icon} size={14} />
                   <span>{uploadingAsset === 'store_icon' ? 'Uploading...' : 'Upload'}</span>
@@ -493,15 +329,14 @@ export default function AdminStoreAppWorkspace() {
               </div>
             </div>
 
-            {/* Banner Upload */}
             <div className="rounded-2xl border border-border bg-card p-5 flex items-center gap-4">
               <div className="w-28 h-16 rounded-xl border border-border bg-secondary overflow-hidden shrink-0">
-                {form.bannerUrl ? (
+                {form.bannerUrl && (
                   <img src={form.bannerUrl} alt="Banner" className="w-full h-full object-cover" />
-                ) : null}
+                )}
               </div>
               <div className="space-y-1.5 min-w-0">
-                <div className="text-[13.5px] font-semibold text-foreground">Feature graphic</div>
+                <div className="text-[13.5px] font-semibold">Feature graphic</div>
                 <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-border text-[12.5px] font-semibold cursor-pointer hover:bg-secondary">
                   <HugeiconsIcon icon={Upload01Icon} size={14} />
                   <span>{uploadingAsset === 'store_banner' ? 'Uploading...' : 'Upload'}</span>
@@ -519,10 +354,9 @@ export default function AdminStoreAppWorkspace() {
             </div>
           </div>
 
-          {/* Screenshots */}
           <div className="rounded-2xl border border-border bg-card p-5 space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-[13.5px] font-semibold text-foreground">Screenshots</span>
+              <span className="text-[13.5px] font-semibold">Screenshots</span>
               <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-border text-[12.5px] font-semibold cursor-pointer hover:bg-secondary">
                 <HugeiconsIcon icon={Add01Icon} size={14} />
                 <span>{uploadingAsset === 'store_screenshot' ? 'Uploading...' : 'Add'}</span>
@@ -565,11 +399,10 @@ export default function AdminStoreAppWorkspace() {
             )}
           </div>
 
-          {/* Text Metadata */}
           <div className="rounded-2xl border border-border bg-card p-5 space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <label className="space-y-1">
-                <span className="text-[12px] font-semibold text-foreground">App name</span>
+                <span className="text-[12px] font-semibold">App name</span>
                 <input
                   value={form.name || ''}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
@@ -577,7 +410,7 @@ export default function AdminStoreAppWorkspace() {
                 />
               </label>
               <label className="space-y-1">
-                <span className="text-[12px] font-semibold text-foreground">Package name</span>
+                <span className="text-[12px] font-semibold">Package name</span>
                 <input
                   value={form.packageName || ''}
                   onChange={(e) => setForm({ ...form, packageName: e.target.value })}
@@ -585,7 +418,7 @@ export default function AdminStoreAppWorkspace() {
                 />
               </label>
               <label className="space-y-1">
-                <span className="text-[12px] font-semibold text-foreground">Developer</span>
+                <span className="text-[12px] font-semibold">Publisher</span>
                 <input
                   value={form.developerName || ''}
                   onChange={(e) => setForm({ ...form, developerName: e.target.value })}
@@ -593,7 +426,7 @@ export default function AdminStoreAppWorkspace() {
                 />
               </label>
               <label className="space-y-1">
-                <span className="text-[12px] font-semibold text-foreground">Category</span>
+                <span className="text-[12px] font-semibold">Category</span>
                 <input
                   value={form.category || ''}
                   onChange={(e) => setForm({ ...form, category: e.target.value })}
@@ -601,7 +434,7 @@ export default function AdminStoreAppWorkspace() {
                 />
               </label>
               <label className="space-y-1">
-                <span className="text-[12px] font-semibold text-foreground">Visibility</span>
+                <span className="text-[12px] font-semibold">Visibility</span>
                 <select
                   value={form.status || 'draft'}
                   onChange={(e) =>
@@ -615,7 +448,7 @@ export default function AdminStoreAppWorkspace() {
                 </select>
               </label>
               <label className="space-y-1">
-                <span className="text-[12px] font-semibold text-foreground">Min Android SDK</span>
+                <span className="text-[12px] font-semibold">Min Android SDK</span>
                 <input
                   type="number"
                   value={form.minAndroidSdk || 24}
@@ -628,7 +461,7 @@ export default function AdminStoreAppWorkspace() {
             </div>
 
             <label className="block space-y-1">
-              <span className="text-[12px] font-semibold text-foreground">Short description</span>
+              <span className="text-[12px] font-semibold">Short description</span>
               <input
                 maxLength={160}
                 value={form.shortDescription || ''}
@@ -638,7 +471,7 @@ export default function AdminStoreAppWorkspace() {
             </label>
 
             <label className="block space-y-1">
-              <span className="text-[12px] font-semibold text-foreground">Full description</span>
+              <span className="text-[12px] font-semibold">Full description</span>
               <textarea
                 rows={5}
                 value={form.fullDescription || ''}
@@ -649,7 +482,7 @@ export default function AdminStoreAppWorkspace() {
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <label className="space-y-1">
-                <span className="text-[12px] font-semibold text-foreground">Support email</span>
+                <span className="text-[12px] font-semibold">Support email</span>
                 <input
                   value={form.supportEmail || ''}
                   onChange={(e) => setForm({ ...form, supportEmail: e.target.value })}
@@ -657,7 +490,7 @@ export default function AdminStoreAppWorkspace() {
                 />
               </label>
               <label className="space-y-1">
-                <span className="text-[12px] font-semibold text-foreground">Privacy URL</span>
+                <span className="text-[12px] font-semibold">Privacy URL</span>
                 <input
                   value={form.privacyUrl || ''}
                   onChange={(e) => setForm({ ...form, privacyUrl: e.target.value })}
@@ -665,7 +498,7 @@ export default function AdminStoreAppWorkspace() {
                 />
               </label>
               <label className="space-y-1">
-                <span className="text-[12px] font-semibold text-foreground">Terms URL</span>
+                <span className="text-[12px] font-semibold">Terms URL</span>
                 <input
                   value={form.termsUrl || ''}
                   onChange={(e) => setForm({ ...form, termsUrl: e.target.value })}
@@ -674,7 +507,7 @@ export default function AdminStoreAppWorkspace() {
               </label>
             </div>
 
-            <label className="inline-flex items-center gap-2 text-[13.5px] font-medium text-foreground cursor-pointer">
+            <label className="inline-flex items-center gap-2 text-[13.5px] font-medium cursor-pointer">
               <input
                 type="checkbox"
                 checked={Boolean(form.isFeatured)}
@@ -688,7 +521,7 @@ export default function AdminStoreAppWorkspace() {
           <div className="flex items-center justify-between gap-4">
             <button
               type="button"
-              onClick={handleDeleteApp}
+              onClick={() => setConfirmDeleteApp(true)}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-border text-[13px] font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30"
             >
               <HugeiconsIcon icon={Delete02Icon} size={15} />
@@ -705,21 +538,17 @@ export default function AdminStoreAppWorkspace() {
         </form>
       )}
 
-      {/* ── Tab 2: Releases ────────────────────────────────────────────────── */}
+      {/* Tab 2: Releases */}
       {tab === 'releases' && (
         <div className="space-y-4">
-          <div className="flex items-center justify-between gap-4">
-            <span className="text-[13px] text-muted-foreground">
-              {r2Configured ? 'Cloudflare R2 connected' : 'External URL mode'}
-            </span>
-            <button
-              type="button"
-              onClick={() => setShowReleaseModal(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#036D3D] dark:bg-[#0A874E] text-white text-[13px] font-semibold"
+          <div className="flex items-center justify-end">
+            <Link
+              href={`/admin/store/${app.slug}/releases/new`}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#036D3D] dark:bg-[#0A874E] text-white text-[13px] font-semibold hover:bg-[#02532E] transition-colors"
             >
               <HugeiconsIcon icon={Add01Icon} size={15} />
               <span>New Release</span>
-            </button>
+            </Link>
           </div>
 
           {releases.length === 0 ? (
@@ -736,7 +565,7 @@ export default function AdminStoreAppWorkspace() {
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                       <div className="flex items-center gap-2.5">
-                        <span className="font-display text-[17px] font-bold text-foreground">
+                        <span className="font-display text-[17px] font-bold">
                           v{rel.versionName}
                         </span>
                         <span className="font-mono text-[12px] text-muted-foreground">
@@ -779,7 +608,7 @@ export default function AdminStoreAppWorkspace() {
                       <button
                         type="button"
                         aria-label="Delete release"
-                        onClick={() => handleDeleteRelease(rel.id)}
+                        onClick={() => setDeleteReleaseId(rel.id)}
                         className="p-2 rounded-full border border-border text-muted-foreground hover:text-rose-600 hover:bg-secondary"
                       >
                         <HugeiconsIcon icon={Delete02Icon} size={14} />
@@ -797,7 +626,7 @@ export default function AdminStoreAppWorkspace() {
                     {rel.artifacts.map((art) => (
                       <div
                         key={art.abi}
-                        className="px-3 py-1 rounded-full border border-border bg-background text-[12px] font-mono text-foreground"
+                        className="px-3 py-1 rounded-full border border-border bg-background text-[12px] font-mono"
                       >
                         {art.abi} · {formatFileSize(art.fileSizeBytes)}
                       </div>
@@ -810,7 +639,7 @@ export default function AdminStoreAppWorkspace() {
         </div>
       )}
 
-      {/* ── Tab 3: Reviews ─────────────────────────────────────────────────── */}
+      {/* Tab 3: Reviews */}
       {tab === 'reviews' && (
         <div className="space-y-3">
           {reviews.length === 0 ? (
@@ -822,9 +651,7 @@ export default function AdminStoreAppWorkspace() {
               <div key={rev.id} className="rounded-2xl border border-border bg-card p-5 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5">
-                    <span className="font-semibold text-[14px] text-foreground">
-                      {rev.authorName}
-                    </span>
+                    <span className="font-semibold text-[14px]">{rev.authorName}</span>
                     <StoreStars value={rev.rating} size={13} />
                     <span className="text-[11.5px] uppercase font-semibold text-muted-foreground">
                       {rev.status}
@@ -863,7 +690,7 @@ export default function AdminStoreAppWorkspace() {
         </div>
       )}
 
-      {/* ── Tab 4: Statistics ──────────────────────────────────────────────── */}
+      {/* Tab 4: Statistics */}
       {tab === 'stats' && (
         <div className="space-y-6">
           <div className="grid grid-cols-3 gap-4">
@@ -890,7 +717,7 @@ export default function AdminStoreAppWorkspace() {
           <div className="rounded-2xl border border-border bg-card p-5 space-y-4">
             <h3 className="font-display text-[15px] font-bold">Daily downloads</h3>
             {analytics && analytics.dailyDownloads.length > 0 ? (
-              <div className="flex items-end gap-1.5 h-36">
+              <div className="flex items-end gap-1.5 h-40">
                 {analytics.dailyDownloads.map((d) => (
                   <div
                     key={d.date}
@@ -938,208 +765,27 @@ export default function AdminStoreAppWorkspace() {
         </div>
       )}
 
-      {/* New Release Modal */}
-      {showReleaseModal && (
-        <div
-          className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4"
-          onClick={() => setShowReleaseModal(false)}
-        >
-          <div
-            className="w-full max-w-xl rounded-2xl border border-border bg-card p-6 space-y-4 max-h-[92vh] overflow-y-auto"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between">
-              <h2 className="font-display text-[19px] font-bold">New Release</h2>
-              <button
-                type="button"
-                aria-label="Close modal"
-                onClick={() => setShowReleaseModal(false)}
-                className="w-8 h-8 rounded-full hover:bg-secondary flex items-center justify-center"
-              >
-                <HugeiconsIcon icon={Cancel01Icon} size={18} />
-              </button>
-            </div>
+      <ConfirmDialog
+        open={confirmDeleteApp}
+        title={`Delete ${app.name}?`}
+        description="This permanently removes the listing, releases, and reviews."
+        confirmLabel="Delete"
+        variant="danger"
+        loading={busyDelete}
+        onConfirm={handleDeleteAppConfirm}
+        onClose={() => setConfirmDeleteApp(false)}
+      />
 
-            <form onSubmit={handleCreateRelease} className="space-y-4">
-              <div className="grid grid-cols-3 gap-3">
-                <label className="space-y-1">
-                  <span className="text-[12px] font-semibold">Version name</span>
-                  <input
-                    required
-                    placeholder="2.5.0"
-                    value={relVersionName}
-                    onChange={(e) => setRelVersionName(e.target.value)}
-                    className="w-full rounded-xl border border-border bg-background px-3 py-2 text-[13px] font-mono"
-                  />
-                </label>
-                <label className="space-y-1">
-                  <span className="text-[12px] font-semibold">Code</span>
-                  <input
-                    required
-                    type="number"
-                    min={1}
-                    placeholder="23"
-                    value={relVersionCode}
-                    onChange={(e) => setRelVersionCode(e.target.value)}
-                    className="w-full rounded-xl border border-border bg-background px-3 py-2 text-[13px] font-mono"
-                  />
-                </label>
-                <label className="space-y-1">
-                  <span className="text-[12px] font-semibold">Channel</span>
-                  <select
-                    value={relChannel}
-                    onChange={(e) => setRelChannel(e.target.value as any)}
-                    className="w-full rounded-xl border border-border bg-background px-3 py-2 text-[13px]"
-                  >
-                    <option value="production">Production</option>
-                    <option value="beta">Beta</option>
-                    <option value="internal">Internal</option>
-                  </select>
-                </label>
-              </div>
-
-              <label className="block space-y-1">
-                <span className="text-[12px] font-semibold">What&apos;s new</span>
-                <textarea
-                  rows={3}
-                  value={relNotes}
-                  onChange={(e) => setRelNotes(e.target.value)}
-                  className="w-full rounded-xl border border-border bg-background px-3 py-2 text-[13px]"
-                />
-              </label>
-
-              <div className="flex flex-wrap items-center gap-4">
-                <label className="inline-flex items-center gap-2 text-[13px] font-medium cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={relForceUpdate}
-                    onChange={(e) => setRelForceUpdate(e.target.checked)}
-                    className="accent-[#036D3D]"
-                  />
-                  <span>Force update</span>
-                </label>
-                <label className="inline-flex items-center gap-2 text-[12.5px] text-muted-foreground">
-                  <span>Min supported code</span>
-                  <input
-                    type="number"
-                    min={1}
-                    value={relMinSupported}
-                    onChange={(e) => setRelMinSupported(e.target.value)}
-                    className="w-20 rounded-lg border border-border bg-background px-2 py-1 text-[12.5px] font-mono text-foreground"
-                  />
-                </label>
-              </div>
-
-              {/* APK Artifacts Builder */}
-              <div className="rounded-xl border border-border bg-background p-4 space-y-3">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[13px] font-semibold">APK Artifacts</span>
-                  <select
-                    aria-label="ABI"
-                    value={draftAbi}
-                    onChange={(e) => setDraftAbi(e.target.value as any)}
-                    className="rounded-lg border border-border bg-card px-2.5 py-1 text-[12px] font-mono"
-                  >
-                    <option value="arm64-v8a">arm64-v8a</option>
-                    <option value="armeabi-v7a">armeabi-v7a</option>
-                    <option value="universal">universal</option>
-                    <option value="x86_64">x86_64</option>
-                  </select>
-                </div>
-
-                {r2Configured && (
-                  <label className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-border bg-card text-[12.5px] font-semibold cursor-pointer hover:bg-secondary">
-                    <HugeiconsIcon icon={Upload01Icon} size={14} />
-                    <span>
-                      {apkUploadPct !== null ? `Uploading ${apkUploadPct}%` : 'Upload APK to R2'}
-                    </span>
-                    <input
-                      type="file"
-                      accept=".apk,application/vnd.android.package-archive"
-                      className="hidden"
-                      onChange={(e) => {
-                        const f = e.target.files?.[0];
-                        if (f) handleR2ApkUpload(f);
-                      }}
-                    />
-                  </label>
-                )}
-
-                <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
-                  <input
-                    placeholder="Direct APK URL (GitHub Release / CDN)"
-                    value={draftUrl}
-                    onChange={(e) => setDraftUrl(e.target.value)}
-                    className="sm:col-span-6 rounded-xl border border-border bg-card px-3 py-2 text-[12.5px]"
-                  />
-                  <input
-                    placeholder="MB"
-                    type="number"
-                    step="0.1"
-                    value={draftSizeMb}
-                    onChange={(e) => setDraftSizeMb(e.target.value)}
-                    className="sm:col-span-2 rounded-xl border border-border bg-card px-3 py-2 text-[12.5px]"
-                  />
-                  <input
-                    placeholder="SHA-256"
-                    value={draftSha}
-                    onChange={(e) => setDraftSha(e.target.value)}
-                    className="sm:col-span-2 rounded-xl border border-border bg-card px-3 py-2 text-[12px] font-mono"
-                  />
-                  <button
-                    type="button"
-                    onClick={handleAddExternalArtifact}
-                    className="sm:col-span-2 rounded-xl border border-border bg-secondary text-[12.5px] font-semibold hover:bg-border/50"
-                  >
-                    Add
-                  </button>
-                </div>
-
-                {artifacts.length > 0 && (
-                  <div className="space-y-1.5 pt-1">
-                    {artifacts.map((art) => (
-                      <div
-                        key={art.abi}
-                        className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg border border-border bg-card text-[12px]"
-                      >
-                        <span className="font-mono truncate">
-                          {art.abi} · {formatFileSize(art.fileSizeBytes)} · {art.storageProvider}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setArtifacts((prev) => prev.filter((a) => a.abi !== art.abi))
-                          }
-                          className="text-muted-foreground hover:text-rose-600"
-                        >
-                          <HugeiconsIcon icon={Cancel01Icon} size={13} />
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              <div className="flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowReleaseModal(false)}
-                  className="px-4 py-2 rounded-full border border-border text-[13px] font-semibold"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={creatingRelease}
-                  className="px-5 py-2 rounded-full bg-[#036D3D] dark:bg-[#0A874E] disabled:opacity-60 text-white text-[13px] font-semibold"
-                >
-                  {creatingRelease ? 'Creating...' : 'Save Draft'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      <ConfirmDialog
+        open={Boolean(deleteReleaseId)}
+        title="Delete release?"
+        description="This release will be permanently removed from the store."
+        confirmLabel="Delete"
+        variant="danger"
+        loading={busyDelete}
+        onConfirm={handleDeleteReleaseConfirm}
+        onClose={() => setDeleteReleaseId(null)}
+      />
     </div>
   );
 }

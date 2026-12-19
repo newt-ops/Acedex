@@ -16,8 +16,8 @@ class AppUpdateService {
   static const String _prefSnoozeAt = 'acedex_update_snooze_at';
   static const String _prefNotifiedVersion = 'acedex_update_notified_version';
 
-  static const int _fallbackVersionCode = 23;
-  static const String _fallbackVersionName = '2.5.0';
+  static const int _fallbackVersionCode = 24;
+  static const String _fallbackVersionName = '2.5.1';
 
   InstalledAppInfo? _cachedAppInfo;
   bool _checkedThisSession = false;

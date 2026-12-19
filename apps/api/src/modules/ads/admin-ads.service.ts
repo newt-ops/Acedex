@@ -87,7 +87,7 @@ export class AdminAdsService {
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(limit)
-        .populate('userId', 'fullName email phone studentId role')
+        .populate('userId', 'displayName email phone acedexId role')
         .lean(),
     ]);
 

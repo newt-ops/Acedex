@@ -3,7 +3,8 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../context/AuthContext';
-import { Navbar } from '../../../components/layout/Navbar';
+import { useWebAuth } from '../../../context/WebAuthContext';
+import { useAdminToast } from '../../../components/admin/console/AdminToast';
 import { NoteAdminStatsHeader } from '../../../components/notes/NoteAdminStatsHeader';
 import { NoteSubmissionsTable } from '../../../components/notes/NoteSubmissionsTable';
 import { NoteSubmissionsMobileCards } from '../../../components/notes/NoteSubmissionsMobileCards';
@@ -28,8 +29,12 @@ import {
 } from '@hugeicons/core-free-icons';
 
 export default function AdminNotesPage() {
-  const { profile, isAuthenticated, isAdmin, loading: authLoading } = useAuth();
+  const { isAuthenticated, isAdmin, loading: authLoading } = useAuth();
+  const { isAuthenticated: isWebAuth, isAdmin: isWebAdmin, loading: webLoading } = useWebAuth();
+  const { showToast } = useAdminToast();
   const router = useRouter();
+  const effectiveAdmin = (isWebAuth && isWebAdmin) || (isAuthenticated && isAdmin);
+  const effectiveLoading = authLoading && webLoading;
 
   const [submissions, setSubmissions] = useState<NoteSubmissionSummary[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
@@ -69,16 +74,10 @@ export default function AdminNotesPage() {
   }, [subjectFilter, gradeFilter, statusFilter]);
 
   useEffect(() => {
-    if (!authLoading) {
-      if (!isAuthenticated) {
-        router.push('/portal');
-      } else if (!isAdmin) {
-        router.push('/notes');
-      } else {
-        loadSubmissions();
-      }
+    if (!effectiveLoading && effectiveAdmin) {
+      loadSubmissions();
     }
-  }, [authLoading, isAuthenticated, isAdmin, router, loadSubmissions]);
+  }, [effectiveLoading, effectiveAdmin, loadSubmissions]);
 
   // Client-side text filter on top of server query
   const filteredSubmissions = useMemo(() => {
@@ -98,9 +97,10 @@ export default function AdminNotesPage() {
     try {
       await api.reviewNoteSubmission(sub._id, 'approve');
       setSyncMessage(`✓ Note ${sub.unitCode} approved and directly seeded into main database.`);
+      showToast(`Approved ${sub.unitCode}`, 'success');
       await loadSubmissions();
     } catch (err: any) {
-      alert(`Approval error: ${err.message || 'Failed to approve note'}`);
+      showToast(err.message || 'Failed to approve note', 'error');
     } finally {
       setApprovingId(null);
     }
@@ -113,9 +113,10 @@ export default function AdminNotesPage() {
         await api.reviewNoteSubmission(id, 'approve');
       }
       setSyncMessage(`✓ ${subIds.length} notes approved and directly seeded into main database.`);
+      showToast(`Approved ${subIds.length} notes`, 'success');
       await loadSubmissions();
     } catch (err: any) {
-      alert(`Bulk approval error: ${err.message || 'Failed to approve all selected'}`);
+      showToast(err.message || 'Failed to approve all selected', 'error');
     }
   };
 
@@ -191,9 +192,9 @@ export default function AdminNotesPage() {
     { val: 'rejected', label: 'Revision' },
   ];
 
-  if (authLoading || !profile) {
+  if (effectiveLoading) {
     return (
-      <div className="flex-1 flex items-center justify-center min-h-[60vh]">
+      <div className="flex-1 flex items-center justify-center min-h-[50vh]">
         <HugeiconsIcon
           icon={Loading01Icon}
           size={32}
@@ -205,10 +206,9 @@ export default function AdminNotesPage() {
   }
 
   return (
-    <div className="flex-1 flex flex-col min-h-screen bg-background pb-16 selection:bg-[#036D3D]/15 selection:text-[#036D3D] dark:selection:text-[#34D399]">
-      <Navbar />
+    <div className="space-y-6">
 
-      <main className="flex-1 w-full max-w-[1640px] mx-auto px-4 sm:px-8 lg:px-10 py-6 sm:py-8 space-y-6">
+      <div className="space-y-6">
         {/* 1. Hero Command Banner */}
         <section className="admin-surface p-6 sm:p-7 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
           <div>
@@ -448,7 +448,7 @@ export default function AdminNotesPage() {
             </div>
           </div>
         )}
-      </main>
+      </div>
 
       {/* 5. Review & Inspection Modal */}
       <NoteReviewDrawer

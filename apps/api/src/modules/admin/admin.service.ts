@@ -41,6 +41,7 @@ export interface StudentFilterOptions {
   grade?: number;
   stream?: string;
   status?: string;
+  role?: string;
   page?: number;
   limit?: number;
 }
@@ -336,8 +337,11 @@ export class AdminService {
     const limit = options.limit && options.limit > 0 ? options.limit : 20;
     const skip = (page - 1) * limit;
 
-    const filter: Record<string, any> = { role: 'student' };
+    const filter: Record<string, any> = {};
 
+    if (options.role && options.role !== 'all') {
+      filter.role = options.role;
+    }
     if (options.grade) {
       filter.grade = options.grade;
     }
@@ -374,10 +378,13 @@ export class AdminService {
         displayName: s.displayName,
         phone: s.phone,
         email: s.email,
+        avatarUrl: s.avatarUrl,
         gender: s.gender,
         grade: s.grade,
         stream: s.stream,
+        role: s.role,
         status: s.status,
+        lastLoginAt: s.lastLoginAt ? s.lastLoginAt.toISOString() : null,
         createdAt: s.createdAt.toISOString(),
       })),
       pagination: {
@@ -421,6 +428,37 @@ export class AdminService {
     });
 
     return student;
+  }
+
+  public static async updateStudentRole(
+    studentId: string,
+    role: 'student' | 'content_manager' | 'admin' | 'super_admin',
+    adminUserId: string
+  ): Promise<IUser> {
+    let user = null;
+    if (Types.ObjectId.isValid(studentId)) {
+      user = await UserModel.findById(studentId);
+    }
+    if (!user) {
+      user = await UserModel.findOne({ acedexId: studentId.toUpperCase() });
+    }
+    if (!user) {
+      throw new NotFoundError(`User '${studentId}' not found`);
+    }
+
+    const previousRole = user.role;
+    user.role = role;
+    await user.save();
+
+    AuditService.record({
+      action: 'USER_ROLE_UPDATED',
+      resource: 'users',
+      resourceId: user._id.toString(),
+      userId: adminUserId,
+      details: { acedexId: user.acedexId, previousRole, newRole: role },
+    });
+
+    return user;
   }
 
   /**

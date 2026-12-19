@@ -95,6 +95,7 @@ export class AdminController {
       const grade = req.query.grade ? parseInt(req.query.grade as string, 10) : undefined;
       const stream = req.query.stream as string | undefined;
       const status = req.query.status as string | undefined;
+      const role = req.query.role as string | undefined;
       const page = req.query.page ? parseInt(req.query.page as string, 10) : 1;
       const limit = req.query.limit ? parseInt(req.query.limit as string, 10) : 20;
 
@@ -103,6 +104,7 @@ export class AdminController {
         grade,
         stream,
         status,
+        role,
         page,
         limit,
       });
@@ -142,6 +144,39 @@ export class AdminController {
           acedexId: student.acedexId,
           displayName: student.displayName,
           status: student.status,
+        },
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  public static async updateStudentRole(
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> {
+    try {
+      const authReq = req as AuthenticatedRequest;
+      if (!authReq.user) {
+        throw new UnauthorizedError('Authentication required');
+      }
+      const studentId = req.params.studentId as string;
+      const role = req.body.role as 'student' | 'content_manager' | 'admin' | 'super_admin';
+
+      const student = await AdminService.updateStudentRole(
+        studentId,
+        role,
+        authReq.user.id
+      );
+
+      res.status(200).json({
+        success: true,
+        data: {
+          id: student._id.toString(),
+          acedexId: student.acedexId,
+          displayName: student.displayName,
+          role: student.role,
         },
       });
     } catch (err) {

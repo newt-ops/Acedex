@@ -64,6 +64,13 @@ async function request<T>(
     headers['x-contributor-id'] = contributorId;
   }
 
+  if (typeof window !== 'undefined' && !headers.Authorization) {
+    const accessToken = localStorage.getItem('acedex_web_access_token');
+    if (accessToken) {
+      headers.Authorization = `Bearer ${accessToken}`;
+    }
+  }
+
   const res = await fetch(`${baseUrl}${endpoint}`, {
     ...options,
     headers,

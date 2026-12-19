@@ -44,6 +44,17 @@ router.patch(
   AdminController.updateStudentStatus
 );
 
+router.patch(
+  '/students/:studentId/role',
+  requireRole('super_admin'),
+  validate({
+    body: z.object({
+      role: z.enum(['student', 'content_manager', 'admin', 'super_admin']),
+    }),
+  }),
+  AdminController.updateStudentRole
+);
+
 // Rewarded Ads Analytics & Remote Configuration
 router.get('/ads/analytics', asyncHandler(AdminAdsController.getAnalytics));
 router.get('/ads/sessions', asyncHandler(AdminAdsController.getSessions));

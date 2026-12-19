@@ -99,14 +99,19 @@ class _CandidateAvatarPickerSheetState
           dataUrl: 'data:image/jpeg;base64,${finalAvatar.dataBase64!}',
           scope: 'avatar',
         );
-        if (cloudUrl != null && cloudUrl.isNotEmpty) {
-          finalAvatar = StudentAvatar.custom(
-            dataBase64: finalAvatar.dataBase64,
-            imageUrl: cloudUrl,
-          );
+        if (cloudUrl == null || cloudUrl.isEmpty) {
+          throw Exception('Upload returned no URL');
         }
-      } catch (_) {
-        // Keep local bytes cached cleanly when offline
+        finalAvatar = StudentAvatar.custom(
+          dataBase64: finalAvatar.dataBase64,
+          imageUrl: cloudUrl,
+        );
+      } catch (e) {
+        if (mounted) {
+          setState(() => _isSaving = false);
+          widget.onShowToast('Photo upload failed. Please try again.');
+        }
+        return;
       }
     }
 

@@ -9,14 +9,16 @@ import '../models/acedex_ad_models.dart';
 class RewardedAdSkippedException implements Exception {
   final String message;
   const RewardedAdSkippedException([
-    this.message = 'Please finish watching the rewarded ad to claim your reward.',
+    this.message =
+        'Please finish watching the rewarded ad to claim your reward.',
   ]);
 }
 
 class RewardedAdUnavailableException implements Exception {
   final String message;
   const RewardedAdUnavailableException([
-    this.message = 'Rewarded ad could not be loaded right now. Please check your connection and try again.',
+    this.message =
+        'Rewarded ad could not be loaded right now. Please check your connection and try again.',
   ]);
 }
 
@@ -75,7 +77,7 @@ class AcedexAdsService implements AcedexAdsRepository {
   String? _initializedGameId;
 
   AcedexAdsService({ApiClient? apiClient})
-      : _apiClient = apiClient ?? ApiClient.instance;
+    : _apiClient = apiClient ?? ApiClient.instance;
 
   /// Production backend enforces >= 15s elapsed watch time when S2S hasn't verified.
   @override
@@ -248,10 +250,7 @@ class AcedexAdsService implements AcedexAdsRepository {
     final res = await _apiClient.post(
       ApiEndpoints.adsRewardClaim,
       requiresAuth: true,
-      body: {
-        'adSessionId': adSessionId,
-        'rewardType': rewardType.apiValue,
-      },
+      body: {'adSessionId': adSessionId, 'rewardType': rewardType.apiValue},
     );
     final data = (res['data'] as Map<String, dynamic>?) ?? res;
     return AcedexClaimRewardResult.fromJson(data, adSessionId: adSessionId);
