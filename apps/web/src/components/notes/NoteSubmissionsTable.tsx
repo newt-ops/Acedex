@@ -137,7 +137,7 @@ export function NoteSubmissionsTable({
 
       {/* Responsive Wide Table Wrapper */}
       <div className="overflow-x-auto">
-        <table className="w-full text-left border-collapse min-w-[960px]">
+        <table className="w-full text-left border-collapse min-w-[780px]">
           <thead className="bg-secondary border-b border-border">
             <tr className="text-[11px] font-bold uppercase tracking-[0.06em] text-muted-foreground">
               <th className="py-3.5 pl-6 pr-3 w-10">
@@ -155,7 +155,9 @@ export function NoteSubmissionsTable({
               <th className="py-3.5 px-4 text-center">Note Summary</th>
               <th className="py-3.5 px-4">Contributor</th>
               <th className="py-3.5 px-4">Status</th>
-              <th className="py-3.5 pl-4 pr-6 text-right">Actions</th>
+              <th className="py-3.5 pl-4 pr-6 text-right sticky right-0 bg-secondary border-l border-border/70 z-10">
+                Actions
+              </th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100/90 text-[13.5px]">
@@ -194,7 +196,7 @@ export function NoteSubmissionsTable({
                   </td>
 
                   {/* Title */}
-                  <td className="py-4 px-4 font-semibold text-foreground max-w-sm truncate">
+                  <td className="py-4 px-4 font-semibold text-foreground max-w-[260px] truncate">
                     Unit {sub.unitNumber}: {sub.unitTitle}
                   </td>
 
@@ -243,7 +245,7 @@ export function NoteSubmissionsTable({
                   </td>
 
                   {/* Actions */}
-                  <td className="py-4 pl-4 pr-6 text-right whitespace-nowrap">
+                  <td className="py-4 pl-4 pr-6 text-right whitespace-nowrap sticky right-0 bg-card border-l border-border/60 z-10">
                     <div className="inline-flex items-center justify-end gap-2">
                       <button
                         type="button"

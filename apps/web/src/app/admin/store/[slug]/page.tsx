@@ -15,8 +15,14 @@ import {
   formatDownloads,
   formatFileSize,
 } from '../../../../lib/format-store';
+import { BrandLogo } from '../../../../components/ui/BrandLogo';
 import { StoreStars } from '../../../../components/store/StoreStars';
 import { ConfirmDialog } from '../../../../components/admin/console/ConfirmDialog';
+import {
+  StatusBadge,
+  toneForAppStatus,
+  toneForReleaseStatus,
+} from '../../../../components/admin/console/StatusBadge';
 import { useAdminToast } from '../../../../components/admin/console/AdminToast';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
@@ -47,11 +53,13 @@ export default function AdminStoreAppWorkspace() {
 
   const [form, setForm] = useState<Partial<StoreAppItem>>({});
   const [savingListing, setSavingListing] = useState(false);
+  const [publishingApp, setPublishingApp] = useState(false);
   const [uploadingAsset, setUploadingAsset] = useState<string | null>(null);
 
   const [confirmDeleteApp, setConfirmDeleteApp] = useState(false);
   const [deleteReleaseId, setDeleteReleaseId] = useState<string | null>(null);
-  const [busyDelete, setBusyDelete] = useState(false);
+  const [haltReleaseId, setHaltReleaseId] = useState<string | null>(null);
+  const [busyAction, setBusyAction] = useState(false);
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
 
   const loadAll = useCallback(async () => {
@@ -79,6 +87,25 @@ export default function AdminStoreAppWorkspace() {
   useEffect(() => {
     loadAll();
   }, [loadAll]);
+
+  const handleToggleAppPublication = async () => {
+    if (!app) return;
+    const nextStatus = app.status === 'published' ? 'draft' : 'published';
+    setPublishingApp(true);
+    try {
+      const updated = await webApi.updateAdminApp(app.id, { status: nextStatus });
+      setApp(updated);
+      setForm(updated);
+      showToast(
+        nextStatus === 'published' ? `${app.name} is now live` : `${app.name} moved to draft`,
+        'success'
+      );
+    } catch (err: any) {
+      showToast(err?.message || 'Failed to update status', 'error');
+    } finally {
+      setPublishingApp(false);
+    }
+  };
 
   const handleSaveListing = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -140,7 +167,7 @@ export default function AdminStoreAppWorkspace() {
           ],
         }));
       }
-      showToast('Image uploaded', 'success');
+      showToast('Image uploaded — click Save Listing', 'success');
     } catch (err: any) {
       showToast(err?.message || 'Image upload failed', 'error');
     } finally {
@@ -150,7 +177,7 @@ export default function AdminStoreAppWorkspace() {
 
   const handleDeleteAppConfirm = async () => {
     if (!app) return;
-    setBusyDelete(true);
+    setBusyAction(true);
     try {
       await webApi.deleteAdminApp(app.id);
       showToast('App deleted', 'success');
@@ -158,7 +185,7 @@ export default function AdminStoreAppWorkspace() {
     } catch (err: any) {
       showToast(err?.message || 'Failed to delete app', 'error');
     } finally {
-      setBusyDelete(false);
+      setBusyAction(false);
       setConfirmDeleteApp(false);
     }
   };
@@ -174,20 +201,24 @@ export default function AdminStoreAppWorkspace() {
     }
   };
 
-  const handleHaltRelease = async (releaseId: string) => {
-    if (!app) return;
+  const handleHaltReleaseConfirm = async () => {
+    if (!app || !haltReleaseId) return;
+    setBusyAction(true);
     try {
-      await webApi.haltRelease(app.id, releaseId);
+      await webApi.haltRelease(app.id, haltReleaseId);
       showToast('Release halted', 'info');
+      setHaltReleaseId(null);
       await loadAll();
     } catch (err: any) {
       showToast(err?.message || 'Failed to halt release', 'error');
+    } finally {
+      setBusyAction(false);
     }
   };
 
   const handleDeleteReleaseConfirm = async () => {
     if (!app || !deleteReleaseId) return;
-    setBusyDelete(true);
+    setBusyAction(true);
     try {
       await webApi.deleteRelease(app.id, deleteReleaseId);
       showToast('Release deleted', 'success');
@@ -196,7 +227,7 @@ export default function AdminStoreAppWorkspace() {
     } catch (err: any) {
       showToast(err?.message || 'Failed to delete release', 'error');
     } finally {
-      setBusyDelete(false);
+      setBusyAction(false);
     }
   };
 
@@ -227,7 +258,7 @@ export default function AdminStoreAppWorkspace() {
   if (loading) {
     return (
       <div className="space-y-4">
-        <div className="h-10 w-48 rounded-xl bg-card border border-border animate-pulse" />
+        <div className="h-16 rounded-2xl bg-card border border-border animate-pulse" />
         <div className="h-64 rounded-2xl bg-card border border-border animate-pulse" />
       </div>
     );
@@ -237,7 +268,10 @@ export default function AdminStoreAppWorkspace() {
     return (
       <div className="rounded-2xl border border-border bg-card p-10 text-center space-y-3">
         <p className="text-[14px] text-muted-foreground">{error || 'App not found'}</p>
-        <Link href="/admin/store" className="text-[13px] font-semibold text-[#036D3D] dark:text-[#34D399]">
+        <Link
+          href="/admin/store"
+          className="text-[13px] font-semibold text-[#036D3D] dark:text-[#34D399]"
+        >
           ← App Store
         </Link>
       </div>
@@ -245,35 +279,92 @@ export default function AdminStoreAppWorkspace() {
   }
 
   const maxDaily = Math.max(1, ...(analytics?.dailyDownloads.map((d) => d.count) || [1]));
+  const isPublished = app.status === 'published';
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="space-y-1 min-w-0">
-          <Link
-            href="/admin/store"
-            className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-muted-foreground hover:text-foreground"
-          >
-            <HugeiconsIcon icon={ArrowLeft01Icon} size={14} />
-            <span>App Store</span>
-          </Link>
-          <div className="flex items-center gap-3">
-            <h1 className="font-display text-[26px] font-extrabold tracking-[-0.025em] text-foreground truncate">
-              {app.name}
-            </h1>
-            <span className="text-[11.5px] font-semibold uppercase text-muted-foreground">
-              {app.status}
-            </span>
+    <div className="space-y-5">
+      {/* App Header */}
+      <div className="rounded-2xl border border-border bg-card p-5 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-4 min-w-0">
+          <div className="w-14 h-14 rounded-2xl border border-border bg-secondary overflow-hidden shrink-0 flex items-center justify-center">
+            {app.iconUrl ? (
+              <img src={app.iconUrl} alt={app.name} className="w-full h-full object-cover" />
+            ) : (
+              <BrandLogo className="w-9 h-9 rounded-lg" />
+            )}
+          </div>
+          <div className="min-w-0 space-y-1">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1 className="font-display text-[22px] font-extrabold tracking-[-0.02em] truncate">
+                {app.name}
+              </h1>
+              <StatusBadge label={app.status} tone={toneForAppStatus(app.status)} dot />
+            </div>
+            <div className="flex flex-wrap items-center gap-2 text-[12px] text-muted-foreground">
+              <span className="font-mono">{app.packageName}</span>
+              {app.latestRelease && (
+                <>
+                  <span>·</span>
+                  <span className="font-mono tabular-nums">
+                    v{app.latestRelease.versionName} ({app.latestRelease.versionCode})
+                  </span>
+                </>
+              )}
+            </div>
           </div>
         </div>
 
-        <Link
-          href={`/store/${app.slug}`}
-          target="_blank"
-          className="px-4 py-2 rounded-full border border-border bg-card hover:bg-secondary text-[13px] font-semibold text-foreground transition-colors"
-        >
-          View live ↗
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/admin/store"
+            className="p-2 rounded-xl border border-border bg-background hover:bg-secondary text-muted-foreground"
+            title="Back to App Store"
+          >
+            <HugeiconsIcon icon={ArrowLeft01Icon} size={16} />
+          </Link>
+
+          <button
+            type="button"
+            disabled={publishingApp}
+            onClick={handleToggleAppPublication}
+            className={`px-4 py-2 rounded-xl text-[13px] font-semibold transition-colors disabled:opacity-60 ${
+              isPublished
+                ? 'border border-border bg-background hover:bg-secondary text-foreground'
+                : 'bg-[#036D3D] dark:bg-[#0A874E] hover:bg-[#02532E] text-white'
+            }`}
+          >
+            {publishingApp
+              ? 'Updating...'
+              : isPublished
+              ? 'Unpublish'
+              : 'Publish App'}
+          </button>
+
+          <Link
+            href={`/admin/store/${app.slug}/releases/new`}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-border bg-background hover:bg-secondary text-[13px] font-semibold"
+          >
+            <HugeiconsIcon icon={Add01Icon} size={14} />
+            <span>New Release</span>
+          </Link>
+
+          {isPublished ? (
+            <Link
+              href={`/store/${app.slug}`}
+              target="_blank"
+              className="px-4 py-2 rounded-xl border border-border bg-background hover:bg-secondary text-[13px] font-semibold"
+            >
+              View live ↗
+            </Link>
+          ) : (
+            <span
+              title="Publish the app to make it visible in the public store"
+              className="px-4 py-2 rounded-xl border border-border bg-secondary/60 text-[13px] font-semibold text-muted-foreground cursor-not-allowed"
+            >
+              View live ↗
+            </span>
+          )}
+        </div>
       </div>
 
       {/* Tabs */}
@@ -303,9 +394,9 @@ export default function AdminStoreAppWorkspace() {
 
       {/* Tab 1: Listing */}
       {tab === 'listing' && (
-        <form onSubmit={handleSaveListing} className="space-y-6">
+        <form onSubmit={handleSaveListing} className="space-y-5">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <div className="rounded-2xl border border-border bg-card p-5 flex items-center gap-4">
+            <div className="rounded-2xl border border-border bg-card p-4 flex items-center gap-4">
               <div className="w-16 h-16 rounded-2xl border border-border bg-secondary overflow-hidden shrink-0">
                 {form.iconUrl && (
                   <img src={form.iconUrl} alt="Icon" className="w-full h-full object-cover" />
@@ -313,8 +404,8 @@ export default function AdminStoreAppWorkspace() {
               </div>
               <div className="space-y-1.5 min-w-0">
                 <div className="text-[13.5px] font-semibold">App icon</div>
-                <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-border text-[12.5px] font-semibold cursor-pointer hover:bg-secondary">
-                  <HugeiconsIcon icon={Upload01Icon} size={14} />
+                <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border text-[12px] font-semibold cursor-pointer hover:bg-secondary">
+                  <HugeiconsIcon icon={Upload01Icon} size={13} />
                   <span>{uploadingAsset === 'store_icon' ? 'Uploading...' : 'Upload'}</span>
                   <input
                     type="file"
@@ -329,7 +420,7 @@ export default function AdminStoreAppWorkspace() {
               </div>
             </div>
 
-            <div className="rounded-2xl border border-border bg-card p-5 flex items-center gap-4">
+            <div className="rounded-2xl border border-border bg-card p-4 flex items-center gap-4">
               <div className="w-28 h-16 rounded-xl border border-border bg-secondary overflow-hidden shrink-0">
                 {form.bannerUrl && (
                   <img src={form.bannerUrl} alt="Banner" className="w-full h-full object-cover" />
@@ -337,8 +428,8 @@ export default function AdminStoreAppWorkspace() {
               </div>
               <div className="space-y-1.5 min-w-0">
                 <div className="text-[13.5px] font-semibold">Feature graphic</div>
-                <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-border text-[12.5px] font-semibold cursor-pointer hover:bg-secondary">
-                  <HugeiconsIcon icon={Upload01Icon} size={14} />
+                <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border text-[12px] font-semibold cursor-pointer hover:bg-secondary">
+                  <HugeiconsIcon icon={Upload01Icon} size={13} />
                   <span>{uploadingAsset === 'store_banner' ? 'Uploading...' : 'Upload'}</span>
                   <input
                     type="file"
@@ -354,11 +445,11 @@ export default function AdminStoreAppWorkspace() {
             </div>
           </div>
 
-          <div className="rounded-2xl border border-border bg-card p-5 space-y-3">
+          <div className="rounded-2xl border border-border bg-card p-4 space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-[13.5px] font-semibold">Screenshots</span>
-              <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-border text-[12.5px] font-semibold cursor-pointer hover:bg-secondary">
-                <HugeiconsIcon icon={Add01Icon} size={14} />
+              <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border text-[12px] font-semibold cursor-pointer hover:bg-secondary">
+                <HugeiconsIcon icon={Add01Icon} size={13} />
                 <span>{uploadingAsset === 'store_screenshot' ? 'Uploading...' : 'Add'}</span>
                 <input
                   type="file"
@@ -378,7 +469,7 @@ export default function AdminStoreAppWorkspace() {
                     <img
                       src={shot.url}
                       alt=""
-                      className="h-40 w-auto rounded-xl border border-border object-cover"
+                      className="h-36 w-auto rounded-xl border border-border object-cover"
                     />
                     <button
                       type="button"
@@ -455,7 +546,7 @@ export default function AdminStoreAppWorkspace() {
                   onChange={(e) =>
                     setForm({ ...form, minAndroidSdk: parseInt(e.target.value, 10) || 24 })
                   }
-                  className="w-full rounded-xl border border-border bg-background px-3 py-2 text-[13.5px]"
+                  className="w-full rounded-xl border border-border bg-background px-3 py-2 text-[13.5px] tabular-nums"
                 />
               </label>
             </div>
@@ -507,12 +598,12 @@ export default function AdminStoreAppWorkspace() {
               </label>
             </div>
 
-            <label className="inline-flex items-center gap-2 text-[13.5px] font-medium cursor-pointer">
+            <label className="inline-flex items-center gap-2 text-[13px] font-medium cursor-pointer">
               <input
                 type="checkbox"
                 checked={Boolean(form.isFeatured)}
                 onChange={(e) => setForm({ ...form, isFeatured: e.target.checked })}
-                className="rounded border-border accent-[#036D3D]"
+                className="accent-[#036D3D]"
               />
               <span>Featured in Store</span>
             </label>
@@ -522,7 +613,7 @@ export default function AdminStoreAppWorkspace() {
             <button
               type="button"
               onClick={() => setConfirmDeleteApp(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-border text-[13px] font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-border text-[13px] font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30"
             >
               <HugeiconsIcon icon={Delete02Icon} size={15} />
               <span>Delete App</span>
@@ -530,7 +621,7 @@ export default function AdminStoreAppWorkspace() {
             <button
               type="submit"
               disabled={savingListing}
-              className="px-6 py-2.5 rounded-full bg-[#036D3D] dark:bg-[#0A874E] disabled:opacity-60 text-white text-[13.5px] font-semibold"
+              className="px-5 py-2 rounded-xl bg-[#036D3D] dark:bg-[#0A874E] disabled:opacity-60 text-white text-[13px] font-semibold"
             >
               {savingListing ? 'Saving...' : 'Save Listing'}
             </button>
@@ -541,19 +632,16 @@ export default function AdminStoreAppWorkspace() {
       {/* Tab 2: Releases */}
       {tab === 'releases' && (
         <div className="space-y-4">
-          <div className="flex items-center justify-end">
-            <Link
-              href={`/admin/store/${app.slug}/releases/new`}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#036D3D] dark:bg-[#0A874E] text-white text-[13px] font-semibold hover:bg-[#02532E] transition-colors"
-            >
-              <HugeiconsIcon icon={Add01Icon} size={15} />
-              <span>New Release</span>
-            </Link>
-          </div>
-
           {releases.length === 0 ? (
-            <div className="rounded-2xl border border-border bg-card p-10 text-center text-[14px] text-muted-foreground">
-              No releases yet
+            <div className="rounded-2xl border border-border bg-card p-10 text-center space-y-3">
+              <p className="text-[14px] text-muted-foreground">No releases yet</p>
+              <Link
+                href={`/admin/store/${app.slug}/releases/new`}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#036D3D] dark:bg-[#0A874E] text-white text-[13px] font-semibold"
+              >
+                <HugeiconsIcon icon={Add01Icon} size={14} />
+                <span>New Release</span>
+              </Link>
             </div>
           ) : (
             <div className="space-y-3">
@@ -563,25 +651,21 @@ export default function AdminStoreAppWorkspace() {
                   className="rounded-2xl border border-border bg-card p-5 space-y-3"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                      <div className="flex items-center gap-2.5">
-                        <span className="font-display text-[17px] font-bold">
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-display text-[17px] font-bold font-mono tabular-nums">
                           v{rel.versionName}
                         </span>
-                        <span className="font-mono text-[12px] text-muted-foreground">
+                        <span className="font-mono text-[12px] text-muted-foreground tabular-nums">
                           ({rel.versionCode})
                         </span>
-                        <span className="text-[11.5px] font-semibold uppercase text-muted-foreground">
-                          {rel.status}
-                        </span>
-                        {rel.forceUpdate && (
-                          <span className="text-[11.5px] font-semibold text-amber-600 dark:text-amber-400">
-                            Required
-                          </span>
-                        )}
+                        <StatusBadge label={rel.status} tone={toneForReleaseStatus(rel.status)} dot />
+                        <StatusBadge label={rel.channel} tone="info" />
+                        {rel.forceUpdate && <StatusBadge label="Required" tone="warning" />}
                       </div>
-                      <div className="mt-0.5 text-[12.5px] text-muted-foreground">
-                        {formatDownloads(rel.downloadCount)} downloads · {rel.channel}
+                      <div className="text-[12px] text-muted-foreground tabular-nums">
+                        {formatDownloads(rel.downloadCount)} downloads
+                        {rel.publishedAt ? ` · ${new Date(rel.publishedAt).toLocaleDateString()}` : ''}
                       </div>
                     </div>
 
@@ -590,7 +674,7 @@ export default function AdminStoreAppWorkspace() {
                         <button
                           type="button"
                           onClick={() => handlePublishRelease(rel.id)}
-                          className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-[#036D3D] dark:bg-[#0A874E] text-white text-[12.5px] font-semibold"
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#036D3D] dark:bg-[#0A874E] text-white text-[12px] font-semibold"
                         >
                           <HugeiconsIcon icon={CheckmarkCircle02Icon} size={14} />
                           <span>Publish</span>
@@ -598,8 +682,8 @@ export default function AdminStoreAppWorkspace() {
                       ) : (
                         <button
                           type="button"
-                          onClick={() => handleHaltRelease(rel.id)}
-                          className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full border border-border text-[12.5px] font-semibold hover:bg-secondary"
+                          onClick={() => setHaltReleaseId(rel.id)}
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-border text-[12px] font-semibold hover:bg-secondary"
                         >
                           <HugeiconsIcon icon={PauseIcon} size={14} />
                           <span>Halt</span>
@@ -609,7 +693,7 @@ export default function AdminStoreAppWorkspace() {
                         type="button"
                         aria-label="Delete release"
                         onClick={() => setDeleteReleaseId(rel.id)}
-                        className="p-2 rounded-full border border-border text-muted-foreground hover:text-rose-600 hover:bg-secondary"
+                        className="p-1.5 rounded-lg border border-border text-muted-foreground hover:text-rose-600 hover:bg-secondary"
                       >
                         <HugeiconsIcon icon={Delete02Icon} size={14} />
                       </button>
@@ -617,7 +701,7 @@ export default function AdminStoreAppWorkspace() {
                   </div>
 
                   {rel.releaseNotes && (
-                    <p className="text-[13.5px] text-muted-foreground whitespace-pre-line">
+                    <p className="text-[13px] text-muted-foreground whitespace-pre-line">
                       {rel.releaseNotes}
                     </p>
                   )}
@@ -626,7 +710,7 @@ export default function AdminStoreAppWorkspace() {
                     {rel.artifacts.map((art) => (
                       <div
                         key={art.abi}
-                        className="px-3 py-1 rounded-full border border-border bg-background text-[12px] font-mono"
+                        className="px-2.5 py-1 rounded-lg border border-border bg-background text-[11.5px] font-mono tabular-nums"
                       >
                         {art.abi} · {formatFileSize(art.fileSizeBytes)}
                       </div>
@@ -648,25 +732,26 @@ export default function AdminStoreAppWorkspace() {
             </div>
           ) : (
             reviews.map((rev) => (
-              <div key={rev.id} className="rounded-2xl border border-border bg-card p-5 space-y-3">
+              <div key={rev.id} className="rounded-2xl border border-border bg-card p-4 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5">
                     <span className="font-semibold text-[14px]">{rev.authorName}</span>
                     <StoreStars value={rev.rating} size={13} />
-                    <span className="text-[11.5px] uppercase font-semibold text-muted-foreground">
-                      {rev.status}
-                    </span>
+                    <StatusBadge
+                      label={rev.status}
+                      tone={rev.status === 'published' ? 'success' : 'neutral'}
+                    />
                   </div>
                   <button
                     type="button"
                     onClick={() => handleToggleReviewVisibility(rev)}
-                    className="px-3 py-1 rounded-full border border-border text-[12px] font-semibold hover:bg-secondary"
+                    className="px-3 py-1 rounded-lg border border-border text-[12px] font-semibold hover:bg-secondary"
                   >
                     {rev.status === 'published' ? 'Hide' : 'Restore'}
                   </button>
                 </div>
                 {rev.title && <div className="text-[13.5px] font-semibold">{rev.title}</div>}
-                <p className="text-[13.5px] text-muted-foreground">{rev.comment}</p>
+                <p className="text-[13px] text-muted-foreground">{rev.comment}</p>
                 <div className="flex items-center gap-2 pt-1">
                   <input
                     placeholder="Reply..."
@@ -679,7 +764,7 @@ export default function AdminStoreAppWorkspace() {
                   <button
                     type="button"
                     onClick={() => handleReplyReview(rev)}
-                    className="px-4 py-1.5 rounded-full bg-[#036D3D] dark:bg-[#0A874E] text-white text-[12.5px] font-semibold"
+                    className="px-3.5 py-1.5 rounded-xl bg-[#036D3D] dark:bg-[#0A874E] text-white text-[12px] font-semibold"
                   >
                     Reply
                   </button>
@@ -692,23 +777,23 @@ export default function AdminStoreAppWorkspace() {
 
       {/* Tab 4: Statistics */}
       {tab === 'stats' && (
-        <div className="space-y-6">
+        <div className="space-y-5">
           <div className="grid grid-cols-3 gap-4">
-            <div className="rounded-2xl border border-border bg-card p-5">
+            <div className="rounded-xl border border-border bg-card p-4">
               <div className="text-[12px] font-semibold text-muted-foreground">Total</div>
-              <div className="mt-1 font-display text-[26px] font-extrabold">
+              <div className="mt-1 font-display text-[24px] font-extrabold tabular-nums">
                 {formatDownloads(analytics?.totalDownloads)}
               </div>
             </div>
-            <div className="rounded-2xl border border-border bg-card p-5">
+            <div className="rounded-xl border border-border bg-card p-4">
               <div className="text-[12px] font-semibold text-muted-foreground">30 days</div>
-              <div className="mt-1 font-display text-[26px] font-extrabold">
+              <div className="mt-1 font-display text-[24px] font-extrabold tabular-nums">
                 {formatDownloads(analytics?.last30DaysDownloads)}
               </div>
             </div>
-            <div className="rounded-2xl border border-border bg-card p-5">
+            <div className="rounded-xl border border-border bg-card p-4">
               <div className="text-[12px] font-semibold text-muted-foreground">7 days</div>
-              <div className="mt-1 font-display text-[26px] font-extrabold">
+              <div className="mt-1 font-display text-[24px] font-extrabold tabular-nums">
                 {formatDownloads(analytics?.last7DaysDownloads)}
               </div>
             </div>
@@ -733,30 +818,30 @@ export default function AdminStoreAppWorkspace() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="rounded-2xl border border-border bg-card p-5 space-y-2.5">
-              <h3 className="font-display text-[15px] font-bold">Architecture</h3>
+            <div className="rounded-2xl border border-border bg-card p-4 space-y-2">
+              <h3 className="font-display text-[14.5px] font-bold">Architecture</h3>
               {(analytics?.abiBreakdown || []).length === 0 ? (
                 <p className="text-[13px] text-muted-foreground">—</p>
               ) : (
                 analytics?.abiBreakdown.map((item) => (
                   <div key={item.abi} className="flex justify-between text-[13px]">
                     <span className="font-mono text-muted-foreground">{item.abi}</span>
-                    <span className="font-semibold">{item.count}</span>
+                    <span className="font-semibold tabular-nums">{item.count}</span>
                   </div>
                 ))
               )}
             </div>
-            <div className="rounded-2xl border border-border bg-card p-5 space-y-2.5">
-              <h3 className="font-display text-[15px] font-bold">Versions</h3>
+            <div className="rounded-2xl border border-border bg-card p-4 space-y-2">
+              <h3 className="font-display text-[14.5px] font-bold">Versions</h3>
               {(analytics?.versionBreakdown || []).length === 0 ? (
                 <p className="text-[13px] text-muted-foreground">—</p>
               ) : (
                 analytics?.versionBreakdown.map((item) => (
                   <div key={item.versionCode} className="flex justify-between text-[13px]">
-                    <span className="font-mono text-muted-foreground">
+                    <span className="font-mono text-muted-foreground tabular-nums">
                       v{item.versionName} ({item.versionCode})
                     </span>
-                    <span className="font-semibold">{item.count}</span>
+                    <span className="font-semibold tabular-nums">{item.count}</span>
                   </div>
                 ))
               )}
@@ -771,9 +856,20 @@ export default function AdminStoreAppWorkspace() {
         description="This permanently removes the listing, releases, and reviews."
         confirmLabel="Delete"
         variant="danger"
-        loading={busyDelete}
+        loading={busyAction}
         onConfirm={handleDeleteAppConfirm}
         onClose={() => setConfirmDeleteApp(false)}
+      />
+
+      <ConfirmDialog
+        open={Boolean(haltReleaseId)}
+        title="Halt release?"
+        description="Users will no longer be prompted to update to this version until republished."
+        confirmLabel="Halt"
+        variant="danger"
+        loading={busyAction}
+        onConfirm={handleHaltReleaseConfirm}
+        onClose={() => setHaltReleaseId(null)}
       />
 
       <ConfirmDialog
@@ -782,7 +878,7 @@ export default function AdminStoreAppWorkspace() {
         description="This release will be permanently removed from the store."
         confirmLabel="Delete"
         variant="danger"
-        loading={busyDelete}
+        loading={busyAction}
         onConfirm={handleDeleteReleaseConfirm}
         onClose={() => setDeleteReleaseId(null)}
       />

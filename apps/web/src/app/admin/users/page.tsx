@@ -4,9 +4,11 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { webApi } from '../../../lib/web-api';
 import { useWebAuth } from '../../../context/WebAuthContext';
 import { ConfirmDialog } from '../../../components/admin/console/ConfirmDialog';
+import { PortalDrawer } from '../../../components/admin/console/PortalDrawer';
+import { StatusBadge, toneForUserStatus } from '../../../components/admin/console/StatusBadge';
 import { useAdminToast } from '../../../components/admin/console/AdminToast';
 import { HugeiconsIcon } from '@hugeicons/react';
-import { Cancel01Icon, Search01Icon } from '@hugeicons/core-free-icons';
+import { Search01Icon } from '@hugeicons/core-free-icons';
 
 interface UserRow {
   id: string;
@@ -49,6 +51,7 @@ export default function AdminUsersPage() {
   const [loading, setLoading] = useState(true);
 
   const [selected, setSelected] = useState<UserRow | null>(null);
+  const [stagedRole, setStagedRole] = useState<UserRow['role']>('student');
   const [confirmTarget, setConfirmTarget] = useState<UserRow | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -80,6 +83,17 @@ export default function AdminUsersPage() {
     return () => clearTimeout(t);
   }, [load]);
 
+  const activeOnPage = users.filter((u) => u.status === 'active').length;
+  const suspendedOnPage = users.filter((u) => u.status === 'suspended').length;
+  const adminOnPage = users.filter(
+    (u) => u.role === 'admin' || u.role === 'super_admin'
+  ).length;
+
+  const openDrawer = (u: UserRow) => {
+    setSelected(u);
+    setStagedRole(u.role);
+  };
+
   const handleConfirmStatusToggle = async () => {
     if (!confirmTarget) return;
     setBusy(true);
@@ -102,25 +116,27 @@ export default function AdminUsersPage() {
     }
   };
 
-  const handleRoleChange = async (userRow: UserRow, nextRole: UserRow['role']) => {
+  const handleSaveRole = async () => {
+    if (!selected || stagedRole === selected.role) return;
+    setBusy(true);
     try {
-      await webApi.updateStudentRole(userRow.id, nextRole);
-      showToast(`Role updated to ${nextRole.replace('_', ' ')}`, 'success');
-      if (selected?.id === userRow.id) {
-        setSelected({ ...selected, role: nextRole });
-      }
+      await webApi.updateStudentRole(selected.id, stagedRole);
+      showToast(`Role updated to ${stagedRole.replace('_', ' ')}`, 'success');
+      setSelected({ ...selected, role: stagedRole });
       load();
     } catch (err: any) {
       showToast(err?.message || 'Role update failed', 'error');
+    } finally {
+      setBusy(false);
     }
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-[26px] font-extrabold tracking-[-0.025em]">Users</h1>
-          <p className="text-[13px] text-muted-foreground">{total} total accounts</p>
+          <h1 className="font-display text-[24px] font-extrabold tracking-[-0.025em]">Users</h1>
+          <p className="text-[13px] text-muted-foreground tabular-nums">{total} total accounts</p>
         </div>
         <div className="relative w-full sm:w-72">
           <HugeiconsIcon
@@ -129,19 +145,45 @@ export default function AdminUsersPage() {
             className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none"
           />
           <input
-            placeholder="Name, phone, ID..."
+            placeholder="Search name, phone, ID..."
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
               setPage(1);
             }}
-            className="w-full rounded-full border border-border bg-card pl-9 pr-4 py-2 text-[13px] focus:outline-none focus:border-[#036D3D]"
+            className="w-full rounded-xl border border-border bg-card pl-9 pr-4 py-2 text-[13px] focus:outline-none focus:border-[#036D3D]"
           />
         </div>
       </div>
 
+      {/* KPI Strip */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div className="rounded-xl border border-border bg-card p-4">
+          <div className="text-[12px] font-semibold text-muted-foreground">Total</div>
+          <div className="mt-1 font-display text-[22px] font-extrabold tabular-nums">{total}</div>
+        </div>
+        <div className="rounded-xl border border-border bg-card p-4">
+          <div className="text-[12px] font-semibold text-muted-foreground">Active (page)</div>
+          <div className="mt-1 font-display text-[22px] font-extrabold tabular-nums text-[#036D3D] dark:text-[#34D399]">
+            {activeOnPage}
+          </div>
+        </div>
+        <div className="rounded-xl border border-border bg-card p-4">
+          <div className="text-[12px] font-semibold text-muted-foreground">Suspended (page)</div>
+          <div className="mt-1 font-display text-[22px] font-extrabold tabular-nums text-rose-600 dark:text-rose-400">
+            {suspendedOnPage}
+          </div>
+        </div>
+        <div className="rounded-xl border border-border bg-card p-4">
+          <div className="text-[12px] font-semibold text-muted-foreground">Admins (page)</div>
+          <div className="mt-1 font-display text-[22px] font-extrabold tabular-nums">
+            {adminOnPage}
+          </div>
+        </div>
+      </div>
+
       {/* Filters */}
-      <div className="flex flex-wrap items-center gap-2.5">
+      <div className="flex flex-wrap items-center gap-2">
         <select
           aria-label="Filter by role"
           value={roleFilter}
@@ -149,7 +191,7 @@ export default function AdminUsersPage() {
             setRoleFilter(e.target.value);
             setPage(1);
           }}
-          className="rounded-full border border-border bg-card px-3.5 py-1.5 text-[12.5px] font-semibold focus:outline-none focus:border-[#036D3D]"
+          className="rounded-xl border border-border bg-card px-3 py-1.5 text-[12.5px] font-semibold"
         >
           {ROLE_OPTIONS.map((r) => (
             <option key={r.value} value={r.value}>
@@ -165,7 +207,7 @@ export default function AdminUsersPage() {
             setGradeFilter(e.target.value);
             setPage(1);
           }}
-          className="rounded-full border border-border bg-card px-3.5 py-1.5 text-[12.5px] font-semibold focus:outline-none focus:border-[#036D3D]"
+          className="rounded-xl border border-border bg-card px-3 py-1.5 text-[12.5px] font-semibold"
         >
           <option value="">All grades</option>
           {[9, 10, 11, 12].map((g) => (
@@ -182,7 +224,7 @@ export default function AdminUsersPage() {
             setStatusFilter(e.target.value);
             setPage(1);
           }}
-          className="rounded-full border border-border bg-card px-3.5 py-1.5 text-[12.5px] font-semibold focus:outline-none focus:border-[#036D3D]"
+          className="rounded-xl border border-border bg-card px-3 py-1.5 text-[12.5px] font-semibold"
         >
           <option value="">All status</option>
           <option value="active">Active</option>
@@ -209,15 +251,17 @@ export default function AdminUsersPage() {
       {/* Table */}
       <div className="rounded-2xl border border-border bg-card overflow-x-auto">
         <table className="w-full text-left text-[13px]">
-          <thead className="border-b border-border text-muted-foreground">
+          <thead className="border-b border-border bg-secondary/40 text-[11px] uppercase tracking-wide text-muted-foreground">
             <tr>
-              <th className="px-5 py-3 font-semibold">User</th>
-              <th className="px-5 py-3 font-semibold">ID</th>
-              <th className="px-5 py-3 font-semibold">Phone</th>
-              <th className="px-5 py-3 font-semibold">Grade</th>
-              <th className="px-5 py-3 font-semibold">Role</th>
-              <th className="px-5 py-3 font-semibold">Status</th>
-              <th className="px-5 py-3 font-semibold text-right">Action</th>
+              <th className="px-4 py-2.5 font-semibold">User</th>
+              <th className="px-3 py-2.5 font-semibold">ID</th>
+              <th className="px-3 py-2.5 font-semibold">Phone</th>
+              <th className="px-3 py-2.5 font-semibold">Grade</th>
+              <th className="px-3 py-2.5 font-semibold">Role</th>
+              <th className="px-3 py-2.5 font-semibold">Status</th>
+              <th className="px-4 py-2.5 font-semibold text-right sticky right-0 bg-card border-l border-border/60">
+                Action
+              </th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
@@ -237,10 +281,10 @@ export default function AdminUsersPage() {
               users.map((u) => (
                 <tr
                   key={u.id}
-                  onClick={() => setSelected(u)}
+                  onClick={() => openDrawer(u)}
                   className="hover:bg-secondary/40 cursor-pointer transition-colors"
                 >
-                  <td className="px-5 py-3">
+                  <td className="px-4 py-3">
                     <div className="flex items-center gap-2.5 min-w-0">
                       <div className="w-8 h-8 rounded-full border border-border bg-secondary overflow-hidden shrink-0 flex items-center justify-center text-[11px] font-bold text-muted-foreground">
                         {u.avatarUrl && u.avatarUrl.startsWith('http') ? (
@@ -252,37 +296,29 @@ export default function AdminUsersPage() {
                       <span className="font-semibold text-foreground truncate">{u.displayName}</span>
                     </div>
                   </td>
-                  <td className="px-5 py-3 font-mono text-[12px] text-muted-foreground">
+                  <td className="px-3 py-3 font-mono text-[12px] text-muted-foreground whitespace-nowrap">
                     {u.acedexId}
                   </td>
-                  <td className="px-5 py-3 font-mono text-[12px] text-muted-foreground">
+                  <td className="px-3 py-3 font-mono text-[12px] text-muted-foreground whitespace-nowrap">
                     {u.phone || '—'}
                   </td>
-                  <td className="px-5 py-3 text-muted-foreground whitespace-nowrap">
+                  <td className="px-3 py-3 text-muted-foreground whitespace-nowrap">
                     {u.grade ? `G${u.grade}${u.stream ? ` · ${u.stream}` : ''}` : '—'}
                   </td>
-                  <td className="px-5 py-3 text-[12px] font-semibold capitalize text-foreground">
+                  <td className="px-3 py-3 text-[12px] font-semibold capitalize whitespace-nowrap">
                     {u.role.replace('_', ' ')}
                   </td>
-                  <td className="px-5 py-3">
-                    <span
-                      className={`text-[11.5px] font-semibold uppercase ${
-                        u.status === 'suspended'
-                          ? 'text-rose-600 dark:text-rose-400'
-                          : 'text-[#036D3D] dark:text-[#34D399]'
-                      }`}
-                    >
-                      {u.status}
-                    </span>
+                  <td className="px-3 py-3">
+                    <StatusBadge label={u.status} tone={toneForUserStatus(u.status)} dot />
                   </td>
                   <td
-                    className="px-5 py-3 text-right"
+                    className="px-4 py-3 text-right sticky right-0 bg-card border-l border-border/60 whitespace-nowrap"
                     onClick={(e) => e.stopPropagation()}
                   >
                     <button
                       type="button"
                       onClick={() => setConfirmTarget(u)}
-                      className="px-3 py-1 rounded-full border border-border text-[12px] font-semibold hover:bg-secondary"
+                      className="px-3 py-1 rounded-lg border border-border text-[12px] font-semibold hover:bg-secondary"
                     >
                       {u.status === 'suspended' ? 'Activate' : 'Suspend'}
                     </button>
@@ -297,7 +333,7 @@ export default function AdminUsersPage() {
       {/* Pagination */}
       {totalPages > 1 && (
         <div className="flex items-center justify-between text-[13px]">
-          <span className="text-muted-foreground">
+          <span className="text-muted-foreground tabular-nums">
             Page {page} of {totalPages}
           </span>
           <div className="flex items-center gap-2">
@@ -305,7 +341,7 @@ export default function AdminUsersPage() {
               type="button"
               disabled={page <= 1}
               onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className="px-3.5 py-1.5 rounded-full border border-border disabled:opacity-40 hover:bg-secondary font-semibold"
+              className="px-3.5 py-1.5 rounded-lg border border-border disabled:opacity-40 hover:bg-secondary font-semibold"
             >
               Prev
             </button>
@@ -313,7 +349,7 @@ export default function AdminUsersPage() {
               type="button"
               disabled={page >= totalPages}
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              className="px-3.5 py-1.5 rounded-full border border-border disabled:opacity-40 hover:bg-secondary font-semibold"
+              className="px-3.5 py-1.5 rounded-lg border border-border disabled:opacity-40 hover:bg-secondary font-semibold"
             >
               Next
             </button>
@@ -321,50 +357,48 @@ export default function AdminUsersPage() {
         </div>
       )}
 
-      {/* User Detail Drawer */}
-      {selected && (
-        <div
-          className="fixed inset-0 z-50 bg-black/45 flex justify-end"
-          onClick={() => setSelected(null)}
-        >
-          <div
-            className="w-full max-w-md bg-card border-l border-border h-full p-6 flex flex-col gap-6 overflow-y-auto"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between">
-              <h2 className="font-display text-[19px] font-bold">Account Details</h2>
-              <button
-                type="button"
-                aria-label="Close"
-                onClick={() => setSelected(null)}
-                className="w-8 h-8 rounded-full hover:bg-secondary flex items-center justify-center"
-              >
-                <HugeiconsIcon icon={Cancel01Icon} size={18} />
-              </button>
-            </div>
-
-            <div className="flex items-center gap-4">
-              <div className="w-16 h-16 rounded-full border border-border bg-secondary overflow-hidden flex items-center justify-center text-[18px] font-bold text-muted-foreground shrink-0">
+      {/* Root-Portaled Account Details Drawer */}
+      <PortalDrawer
+        open={Boolean(selected)}
+        title={selected?.displayName || 'Account Details'}
+        subtitle={selected?.acedexId}
+        onClose={() => setSelected(null)}
+        footer={
+          selected ? (
+            <button
+              type="button"
+              onClick={() => setConfirmTarget(selected)}
+              className={`w-full py-2.5 rounded-xl text-[13.5px] font-semibold text-white transition-colors ${
+                selected.status === 'suspended'
+                  ? 'bg-[#036D3D] dark:bg-[#0A874E] hover:bg-[#02532E]'
+                  : 'bg-rose-600 hover:bg-rose-700'
+              }`}
+            >
+              {selected.status === 'suspended' ? 'Activate account' : 'Suspend account'}
+            </button>
+          ) : null
+        }
+      >
+        {selected && (
+          <div className="space-y-5">
+            <div className="flex items-center gap-3.5">
+              <div className="w-14 h-14 rounded-full border border-border bg-secondary overflow-hidden flex items-center justify-center text-[16px] font-bold text-muted-foreground shrink-0">
                 {selected.avatarUrl && selected.avatarUrl.startsWith('http') ? (
                   <img src={selected.avatarUrl} alt="" className="w-full h-full object-cover" />
                 ) : (
                   selected.displayName.slice(0, 2).toUpperCase()
                 )}
               </div>
-              <div className="min-w-0">
-                <div className="text-[17px] font-bold truncate">{selected.displayName}</div>
-                <div className="text-[12.5px] font-mono text-muted-foreground">
-                  {selected.acedexId}
+              <div className="space-y-1">
+                <StatusBadge label={selected.status} tone={toneForUserStatus(selected.status)} dot />
+                <div className="text-[12px] font-mono text-muted-foreground">
+                  {selected.phone || '—'}
                 </div>
               </div>
             </div>
 
-            <div className="rounded-2xl border border-border bg-background divide-y divide-border text-[13px]">
-              <div className="px-4 py-3 flex justify-between">
-                <span className="text-muted-foreground">Phone</span>
-                <span className="font-mono font-semibold">{selected.phone || '—'}</span>
-              </div>
-              <div className="px-4 py-3 flex justify-between">
+            <div className="rounded-xl border border-border bg-background divide-y divide-border text-[13px]">
+              <div className="px-4 py-2.5 flex justify-between">
                 <span className="text-muted-foreground">Grade</span>
                 <span className="font-semibold">
                   {selected.grade
@@ -372,23 +406,19 @@ export default function AdminUsersPage() {
                     : '—'}
                 </span>
               </div>
-              <div className="px-4 py-3 flex justify-between">
+              <div className="px-4 py-2.5 flex justify-between">
                 <span className="text-muted-foreground">Gender</span>
                 <span className="capitalize font-semibold">{selected.gender || '—'}</span>
               </div>
-              <div className="px-4 py-3 flex justify-between">
-                <span className="text-muted-foreground">Status</span>
-                <span className="uppercase font-semibold">{selected.status}</span>
-              </div>
-              <div className="px-4 py-3 flex justify-between">
+              <div className="px-4 py-2.5 flex justify-between">
                 <span className="text-muted-foreground">Joined</span>
-                <span className="font-semibold">
+                <span className="font-semibold tabular-nums">
                   {new Date(selected.createdAt).toLocaleDateString()}
                 </span>
               </div>
-              <div className="px-4 py-3 flex justify-between">
+              <div className="px-4 py-2.5 flex justify-between">
                 <span className="text-muted-foreground">Last login</span>
-                <span className="font-semibold">
+                <span className="font-semibold tabular-nums">
                   {selected.lastLoginAt
                     ? new Date(selected.lastLoginAt).toLocaleString()
                     : '—'}
@@ -397,37 +427,44 @@ export default function AdminUsersPage() {
             </div>
 
             {isSuperAdmin && (
-              <label className="space-y-1.5">
-                <span className="text-[12px] font-semibold text-foreground">Role</span>
-                <select
-                  value={selected.role}
-                  onChange={(e) =>
-                    handleRoleChange(selected, e.target.value as UserRow['role'])
-                  }
-                  className="w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-[13.5px] font-semibold"
-                >
-                  <option value="student">Student</option>
-                  <option value="content_manager">Content Manager</option>
-                  <option value="admin">Admin</option>
-                  <option value="super_admin">Super Admin</option>
-                </select>
-              </label>
+              <div className="rounded-xl border border-border bg-background p-4 space-y-3">
+                <label className="block space-y-1.5">
+                  <span className="text-[12px] font-semibold">Role</span>
+                  <select
+                    value={stagedRole}
+                    onChange={(e) => setStagedRole(e.target.value as UserRow['role'])}
+                    className="w-full rounded-lg border border-border bg-card px-3 py-2 text-[13px] font-semibold"
+                  >
+                    <option value="student">Student</option>
+                    <option value="content_manager">Content Manager</option>
+                    <option value="admin">Admin</option>
+                    <option value="super_admin">Super Admin</option>
+                  </select>
+                </label>
+                {stagedRole !== selected.role && (
+                  <div className="flex justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setStagedRole(selected.role)}
+                      className="px-3 py-1.5 rounded-lg border border-border text-[12px] font-semibold"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={handleSaveRole}
+                      className="px-3 py-1.5 rounded-lg bg-[#036D3D] dark:bg-[#0A874E] text-white text-[12px] font-semibold disabled:opacity-60"
+                    >
+                      Save role
+                    </button>
+                  </div>
+                )}
+              </div>
             )}
-
-            <button
-              type="button"
-              onClick={() => setConfirmTarget(selected)}
-              className={`mt-auto w-full py-2.5 rounded-full text-[13.5px] font-semibold text-white transition-colors ${
-                selected.status === 'suspended'
-                  ? 'bg-[#036D3D] dark:bg-[#0A874E] hover:bg-[#02532E]'
-                  : 'bg-rose-600 hover:bg-rose-700'
-              }`}
-            >
-              {selected.status === 'suspended' ? 'Activate account' : 'Suspend account'}
-            </button>
           </div>
-        </div>
-      )}
+        )}
+      </PortalDrawer>
 
       <ConfirmDialog
         open={Boolean(confirmTarget)}

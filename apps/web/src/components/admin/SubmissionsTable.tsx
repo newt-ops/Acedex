@@ -142,7 +142,7 @@ export function SubmissionsTable({
 
       {/* Responsive Wide Table Wrapper */}
       <div className="overflow-x-auto">
-        <table className="w-full text-left border-collapse min-w-[960px]">
+        <table className="w-full text-left border-collapse min-w-[780px]">
           <thead className="bg-secondary border-b border-border">
             <tr className="text-[11px] font-bold uppercase tracking-[0.06em] text-muted-foreground">
               <th className="py-3.5 pl-6 pr-3 w-10">
@@ -160,7 +160,9 @@ export function SubmissionsTable({
               <th className="py-3.5 px-4">Items</th>
               <th className="py-3.5 px-4">Submitted At</th>
               <th className="py-3.5 px-4">Status</th>
-              <th className="py-3.5 pl-4 pr-6 text-right">Actions</th>
+              <th className="py-3.5 pl-4 pr-6 text-right sticky right-0 bg-secondary border-l border-border/70 z-10">
+                Actions
+              </th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100/90 text-[13.5px]">
@@ -195,8 +197,8 @@ export function SubmissionsTable({
                   </td>
 
                   {/* Unit Title */}
-                  <td className="py-4 px-4 font-semibold text-slate-900 max-w-sm truncate">
-                    <span className="text-[12px] font-medium text-slate-400 mr-1.5">
+                  <td className="py-4 px-4 font-semibold text-foreground max-w-[260px] truncate">
+                    <span className="text-[12px] font-medium text-muted-foreground mr-1.5">
                       G{sub.grade} U{sub.unitNumber}:
                     </span>
                     {sub.unitTitle}
@@ -240,7 +242,7 @@ export function SubmissionsTable({
                   </td>
 
                   {/* Actions */}
-                  <td className="py-4 pl-4 pr-6 text-right whitespace-nowrap">
+                  <td className="py-4 pl-4 pr-6 text-right whitespace-nowrap sticky right-0 bg-card border-l border-border/60 z-10">
                     <div className="inline-flex items-center justify-end gap-2">
                       <button
                         type="button"
