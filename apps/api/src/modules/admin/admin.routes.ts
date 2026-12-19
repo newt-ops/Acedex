@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { AdminController } from './admin.controller';
 import { AdminAdsController } from '../ads/admin-ads.controller';
+import { adminStoreRoutes } from '../store/admin-store.routes';
 import { requireAuth, requireRole } from '../../middleware/auth.middleware';
 import { validate } from '../../middleware/validate';
 import { asyncHandler } from '../../common/utils/async-handler';
@@ -51,5 +52,8 @@ router.put('/ads/config', asyncHandler(AdminAdsController.updateConfig));
 
 // System Audit Logs
 router.get('/audit-logs', AdminController.listAuditLogs);
+
+// Acedex App Store Management (Play Console)
+router.use('/store', adminStoreRoutes);
 
 export default router;

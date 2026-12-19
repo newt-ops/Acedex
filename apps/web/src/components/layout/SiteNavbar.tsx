@@ -15,6 +15,7 @@ import {
 
 const NAV_LINKS = [
   { href: '/', label: 'Home' },
+  { href: '/store', label: 'Store' },
   { href: '/about', label: 'About' },
   { href: '/verify', label: 'Verify Pass' },
   { href: '/contact', label: 'Contact' },
@@ -75,10 +76,10 @@ export function SiteNavbar() {
           </Link>
 
           <Link
-            href="/portal"
+            href="/store"
             className="hidden md:inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#036D3D] dark:bg-[#0A874E] hover:bg-[#02532E] dark:hover:bg-[#0C9C5B] text-white text-[13px] font-semibold transition-colors"
           >
-            <span>Portal</span>
+            <span>Download</span>
             <HugeiconsIcon icon={ArrowRight01Icon} size={14} strokeWidth={2.2} />
           </Link>
 

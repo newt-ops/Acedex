@@ -13,7 +13,7 @@ import {
 import { UserModel, IUser, generateUniqueAcedexId } from '../users/user.model';
 import { RefreshTokenModel } from './refresh-token.model';
 import { AuditService } from '../audit/audit.service';
-import { env, adminEmails } from '../../config/env';
+import { env, adminPhones } from '../../config/env';
 import {
   UnauthorizedError,
   ForbiddenError,
@@ -69,7 +69,7 @@ export class AuthService {
       gender: payload.gender,
       grade: payload.grade,
       stream: (payload.grade === 11 || payload.grade === 12) ? payload.stream : null,
-      role: 'student',
+      role: adminPhones.includes(normalizedPhone) ? 'super_admin' : 'student',
       status: 'active',
       authProvider: 'phone',
       lastLoginAt: new Date(),
@@ -128,7 +128,10 @@ export class AuthService {
       throw new UnauthorizedError('Invalid phone number or PIN');
     }
 
-    // 4. Update last login
+    // 4. Sync super_admin role for configured ADMIN_PHONES and update last login
+    if (adminPhones.includes(normalizedPhone) && user.role !== 'super_admin') {
+      user.role = 'super_admin';
+    }
     user.lastLoginAt = new Date();
     await user.save();
 

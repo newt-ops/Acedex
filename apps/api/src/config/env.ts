@@ -1,6 +1,7 @@
 import dotenv from 'dotenv';
 import path from 'path';
 import { z } from 'zod';
+import { normalizeEthiopianPhone } from '@acedex/contracts';
 
 // Load .env from current directory or root if present
 dotenv.config();
@@ -21,24 +22,26 @@ const envSchema = z.object({
   JWT_REFRESH_SECRET: z.string().default('development-jwt-refresh-secret-change-in-prod'),
   JWT_ACCESS_EXPIRES_IN: z.string().default('2h'),
   JWT_REFRESH_EXPIRES_IN: z.string().default('7d'),
-  ADMIN_EMAILS: z.string().optional().default('aymenmubarek10@gmail.com'),
+  ADMIN_PHONES: z.string().optional().default('+251913951115'),
   UNITY_ADS_ANDROID_GAME_ID: z.string().default('6220248'),
   UNITY_ADS_IOS_GAME_ID: z.string().default('6220249'),
   UNITY_ADS_ANDROID_PLACEMENT: z.string().default('Reward_Android_Acedex'),
   UNITY_ADS_IOS_PLACEMENT: z.string().default('Rewarded_iOS'),
   UNITY_ADS_SECRET_KEY: z.string().optional(),
   UNITY_ADS_S2S_REQUIRED: z.preprocess((val) => val === 'true' || val === true, z.boolean()).default(false),
-  REQUIRE_EXAM_TICKET: z.preprocess((val) => val === 'true' || val === true, z.boolean()).default(false),
   GEMINI_API_KEY: z.string().optional(),
   GEMINI_MODEL: z.string().default('gemini-2.0-flash'),
   GEMINI_FALLBACK_MODELS: z
     .string()
     .default('gemini-1.5-flash,gemini-2.0-flash-lite,gemini-2.5-flash'),
   GEMINI_THINKING_BUDGET: z.coerce.number().int().min(0).default(0),
-  CLOUDINARY_CLOUD_NAME: z.string().optional(),
-  CLOUDINARY_API_KEY: z.string().optional(),
-  CLOUDINARY_API_SECRET: z.string().optional(),
-  CLOUDINARY_FOLDER: z.string().default('acedex'),
+  R2_ACCOUNT_ID: z.string().optional(),
+  R2_ACCESS_KEY_ID: z.string().optional(),
+  R2_SECRET_ACCESS_KEY: z.string().optional(),
+  R2_BUCKET_NAME: z.string().optional(),
+  R2_PUBLIC_BASE_URL: z.string().optional(),
+  R2_ROOT_PREFIX: z.string().default('acedex'),
+  PUBLIC_WEB_URL: z.string().default('https://acedex.vercel.app'),
 });
 
 const parsed = envSchema.safeParse(process.env);
@@ -50,10 +53,11 @@ if (!parsed.success) {
 
 export const env = parsed.data;
 
-export const adminEmails: string[] = env.ADMIN_EMAILS
-  ? env.ADMIN_EMAILS.split(',')
-      .map((email) => email.trim().toLowerCase())
+export const adminPhones: string[] = env.ADMIN_PHONES
+  ? env.ADMIN_PHONES.split(',')
+      .map((phone) => phone.trim())
       .filter(Boolean)
+      .map((phone) => normalizeEthiopianPhone(phone))
   : [];
 
 // In production, enforce MONGODB_URI

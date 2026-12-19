@@ -1,18 +1,18 @@
 import { connectDatabase, disconnectDatabase } from '../config/database';
 import { UserModel } from '../modules/users/user.model';
 import { AuditService } from '../modules/audit/audit.service';
-import { UserRole, UserRoleSchema } from '@acedex/contracts';
+import { UserRole, UserRoleSchema, normalizeEthiopianPhone } from '@acedex/contracts';
 
 async function main() {
   const args = process.argv.slice(2);
 
   if (args.length < 2) {
-    console.log('Usage: npx tsx src/scripts/promote-user.ts <email> <role>');
+    console.log('Usage: npx tsx src/scripts/promote-user.ts <email-or-phone> <role>');
     console.log('Available roles: student, content_manager, admin, super_admin');
     process.exit(1);
   }
 
-  const [email, rawRole] = args;
+  const [identifier, rawRole] = args;
   const roleParse = UserRoleSchema.safeParse(rawRole);
 
   if (!roleParse.success) {
@@ -21,12 +21,16 @@ async function main() {
   }
 
   const targetRole = roleParse.data as UserRole;
-
   await connectDatabase();
 
-  const user = await UserModel.findOne({ email: email.toLowerCase().trim() });
+  const isEmail = identifier.includes('@');
+  const query = isEmail
+    ? { email: identifier.toLowerCase().trim() }
+    : { phone: normalizeEthiopianPhone(identifier) };
+
+  const user = await UserModel.findOne(query);
   if (!user) {
-    console.error(`❌ User with email '${email}' not found.`);
+    console.error(`User not found for '${identifier}'.`);
     await disconnectDatabase();
     process.exit(1);
   }
@@ -37,14 +41,14 @@ async function main() {
 
   await AuditService.record({
     userId: user._id.toString(),
-    userEmail: user.email,
+    userEmail: user.email || user.phone,
     action: 'ROLE_PROMOTED_VIA_CLI',
     resource: 'users',
     resourceId: user._id.toString(),
-    details: { oldRole, newRole: targetRole },
+    details: { oldRole, newRole: targetRole, identifier },
   });
 
-  console.log(`✅ Successfully updated role for ${user.email}: ${oldRole} -> ${targetRole}`);
+  console.log(`Updated role for ${user.displayName} (${user.phone || user.email}): ${oldRole} -> ${targetRole}`);
   await disconnectDatabase();
   process.exit(0);
 }

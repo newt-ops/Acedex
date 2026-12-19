@@ -29,8 +29,8 @@ services:
         value: 2h
       - key: JWT_REFRESH_EXPIRES_IN
         value: 7d
-      - key: ADMIN_EMAILS
-        value: "aymenmubarek10@gmail.com"
+      - key: ADMIN_PHONES
+        value: "+251913951115"
       - key: COLLECTOR_DB_NAME
         value: acedex_collector
       - key: NOTES_DB_NAME
@@ -47,8 +47,6 @@ services:
         sync: false
       - key: UNITY_ADS_S2S_REQUIRED
         value: "false"
-      - key: REQUIRE_EXAM_TICKET
-        value: "false"
       - key: GEMINI_API_KEY
         sync: false
       - key: GEMINI_MODEL
@@ -57,11 +55,17 @@ services:
         value: "gemini-1.5-flash,gemini-2.0-flash-lite,gemini-2.5-flash"
       - key: GEMINI_THINKING_BUDGET
         value: "0"
-      - key: CLOUDINARY_CLOUD_NAME
+      - key: PUBLIC_WEB_URL
+        value: "https://acedex.vercel.app"
+      - key: R2_ACCOUNT_ID
         sync: false
-      - key: CLOUDINARY_API_KEY
+      - key: R2_ACCESS_KEY_ID
         sync: false
-      - key: CLOUDINARY_API_SECRET
+      - key: R2_SECRET_ACCESS_KEY
         sync: false
-      - key: CLOUDINARY_FOLDER
+      - key: R2_BUCKET_NAME
+        value: "acedex-app-bins"
+      - key: R2_PUBLIC_BASE_URL
+        value: "https://cdn.alpha-cut.com"
+      - key: R2_ROOT_PREFIX
         value: "acedex"

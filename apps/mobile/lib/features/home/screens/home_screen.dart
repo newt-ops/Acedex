@@ -6,6 +6,8 @@ import '../../../core/offline/offline_outbox_service.dart';
 import '../../../core/offline/offline_vault_service.dart';
 import '../../../core/storage/auth_storage.dart';
 import '../../../core/ui/ui.dart';
+import '../../../core/updater/services/app_update_service.dart';
+import '../../../core/updater/widgets/app_update_modal.dart';
 import '../../auth/services/auth_service.dart';
 import 'dashboard_screen.dart';
 import '../../ai_study/screens/ai_study_screen.dart';
@@ -42,6 +44,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     unawaited(
       OfflineVaultService.instance.syncIfStale(stream: widget.user?.stream),
     );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      unawaited(_checkAppUpdate());
+    });
     // Brief graceful initial skeleton on Home launch
     _loadingTabs.add(0);
     Future.delayed(const Duration(milliseconds: 320), () {
@@ -70,6 +75,21 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       unawaited(EconomyService.instance.syncWalletSilent());
       unawaited(OfflineOutboxService.instance.flushQueue());
     }
+  }
+
+  Future<void> _checkAppUpdate() async {
+    final update = await AppUpdateService.instance.checkForUpdate(
+      oncePerSession: true,
+      notifyIfNew: true,
+    );
+    if (update == null || !mounted) return;
+    final appInfo = await AppUpdateService.instance.getInstalledInfo();
+    if (!mounted) return;
+    await AppUpdateModal.show(
+      context,
+      info: update,
+      currentVersionName: appInfo.versionName,
+    );
   }
 
   Future<void> _onSessionExpired() async {

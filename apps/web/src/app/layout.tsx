@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import { AuthProvider } from '../context/AuthContext';
+import { WebAuthProvider } from '../context/WebAuthContext';
 
 export const metadata: Metadata = {
   title: 'Acedex — Ethiopian Grades 9–12 & EUEE Study Platform',
@@ -50,9 +51,11 @@ export default function RootLayout({
         />
       </head>
       <body className="bg-background text-foreground min-h-screen antialiased flex flex-col font-sans selection:bg-[#036D3D]/15 selection:text-[#036D3D] dark:selection:bg-[#34D399]/20 dark:selection:text-[#34D399] transition-colors duration-200">
-        <AuthProvider>
-          <div className="flex-1 flex flex-col">{children}</div>
-        </AuthProvider>
+        <WebAuthProvider>
+          <AuthProvider>
+            <div className="flex-1 flex flex-col">{children}</div>
+          </AuthProvider>
+        </WebAuthProvider>
       </body>
     </html>
   );

@@ -89,7 +89,7 @@ class _CandidateAvatarPickerSheetState
     var finalAvatar = _stagedAvatar;
     final authService = AuthService();
 
-    // If custom device photo is staged, upload to Cloudinary hierarchical avatar folder first
+    // If custom device photo is staged, upload to R2 hierarchical avatar folder first
     if (finalAvatar.type == StudentAvatarType.custom &&
         finalAvatar.dataBase64 != null &&
         finalAvatar.dataBase64!.isNotEmpty &&

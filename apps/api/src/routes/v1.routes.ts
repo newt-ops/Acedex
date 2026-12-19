@@ -13,6 +13,7 @@ import { collectorRoutes } from '../modules/collector/collector.routes';
 import notesCollectorRoutes from '../modules/notes-collector/notes-collector.routes';
 import { verifyRoutes } from '../modules/verify/verify.routes';
 import { mediaRoutes } from '../modules/media/media.routes';
+import { storeRoutes } from '../modules/store/store.routes';
 
 const router = Router();
 
@@ -55,7 +56,10 @@ router.use('/notes-collector', notesCollectorRoutes);
 // Public QR Candidate Verification
 router.use('/verify', verifyRoutes);
 
-// Media & Cloudinary Asset Storage
+// Media & Cloudflare R2 Asset Storage
 router.use('/media', mediaRoutes);
+
+// Public Acedex App Store & Mobile Update Check
+router.use('/store', storeRoutes);
 
 export const v1Routes = router;

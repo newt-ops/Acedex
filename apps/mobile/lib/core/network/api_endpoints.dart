@@ -54,4 +54,17 @@ class ApiEndpoints {
       '/api/v1/topics/modules/$moduleId/progress';
   static String topicUnitMastery(String unitCode) =>
       '/api/v1/topics/units/${unitCode.toUpperCase()}/mastery';
+
+  // Acedex Store & Update Check
+  static String storeAppLatest({
+    String slug = 'acedex',
+    required int versionCode,
+    String? abi,
+  }) {
+    final params = <String>['versionCode=$versionCode'];
+    if (abi != null && abi.isNotEmpty) {
+      params.add('abi=${Uri.encodeQueryComponent(abi)}');
+    }
+    return '/api/v1/store/apps/$slug/latest?${params.join('&')}';
+  }
 }

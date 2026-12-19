@@ -37,6 +37,14 @@ export function SiteFooter() {
               </li>
               <li>
                 <Link
+                  href="/store"
+                  className="text-muted-foreground hover:text-[#036D3D] dark:hover:text-[#34D399] transition-colors"
+                >
+                  App Store
+                </Link>
+              </li>
+              <li>
+                <Link
                   href="/verify"
                   className="text-muted-foreground hover:text-[#036D3D] dark:hover:text-[#34D399] transition-colors"
                 >

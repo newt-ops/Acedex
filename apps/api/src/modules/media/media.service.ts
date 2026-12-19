@@ -1,12 +1,15 @@
-import { v2 as cloudinary, UploadApiOptions } from 'cloudinary';
-import { env } from '../../config/env';
-import { BadRequestError, AppError } from '../../common/errors/app-error';
+import crypto from 'crypto';
+import { BadRequestError } from '../../common/errors/app-error';
+import { R2StorageService } from '../store/services/r2-storage.service';
 
 export type MediaScope =
   | 'avatar'
   | 'note_image'
   | 'question_image'
   | 'credential'
+  | 'store_icon'
+  | 'store_banner'
+  | 'store_screenshot'
   | 'general';
 
 export interface UploadMediaInput {
@@ -26,49 +29,31 @@ export interface UploadMediaResult {
   bytes?: number;
 }
 
+const MIME_TO_EXT: Record<string, { mime: string; ext: string }> = {
+  'image/jpeg': { mime: 'image/jpeg', ext: 'jpg' },
+  'image/jpg': { mime: 'image/jpeg', ext: 'jpg' },
+  'image/png': { mime: 'image/png', ext: 'png' },
+  'image/webp': { mime: 'image/webp', ext: 'webp' },
+};
+
 export class MediaService {
-  private static configured = false;
-
-  private static ensureConfigured(): void {
-    if (
-      !env.CLOUDINARY_CLOUD_NAME ||
-      !env.CLOUDINARY_API_KEY ||
-      !env.CLOUDINARY_API_SECRET
-    ) {
-      throw new AppError(
-        'Cloudinary storage is not configured on the server.',
-        503,
-        'MEDIA_STORAGE_UNAVAILABLE'
-      );
-    }
-
-    if (!this.configured) {
-      cloudinary.config({
-        cloud_name: env.CLOUDINARY_CLOUD_NAME,
-        api_key: env.CLOUDINARY_API_KEY,
-        api_secret: env.CLOUDINARY_API_SECRET,
-        secure: true,
-      });
-      this.configured = true;
-    }
-  }
-
   /**
-   * Builds hierarchical Cloudinary asset folders cleanly by domain:
-   * - avatar         -> `<root>/users/<userId>/avatar`
-   * - credential     -> `<root>/users/<userId>/credentials`
-   * - note_image     -> `<root>/curriculum/notes/<contextRef|shared>`
-   * - question_image -> `<root>/curriculum/assessments/<contextRef|shared>`
-   * - general        -> `<root>/general/<userId>`
+   * Builds hierarchical Cloudflare R2 asset paths cleanly by domain:
+   * - avatar           -> `<root>/users/<userId>/avatar/profile.<ext>`
+   * - credential       -> `<root>/users/<userId>/credentials/<ts>-<rand>.<ext>`
+   * - note_image       -> `<root>/curriculum/notes/<contextRef|shared>/<ts>-<rand>.<ext>`
+   * - question_image   -> `<root>/curriculum/assessments/<contextRef|shared>/<ts>-<rand>.<ext>`
+   * - store_icon       -> `<root>/store/<slug>/icon/icon.<ext>`
+   * - store_banner     -> `<root>/store/<slug>/banner/banner.<ext>`
+   * - store_screenshot -> `<root>/store/<slug>/screenshots/<ts>-<rand>.<ext>`
+   * - general          -> `<root>/general/<userId>/<ts>-<rand>.<ext>`
    */
   public static resolveHierarchy(
     scope: MediaScope,
     userId: string,
     contextRef?: string
-  ): { folder: string; publicId?: string; overwrite: boolean } {
-    const root = (env.CLOUDINARY_FOLDER || 'acedex')
-      .replace(/^\/+|\/+$/g, '')
-      .trim() || 'acedex';
+  ): { folder: string; fileStem?: string; overwrite: boolean } {
+    const root = R2StorageService.getRootPrefix();
     const cleanUser = userId.replace(/[^a-zA-Z0-9_-]/g, '') || 'anonymous';
     const cleanRef = (contextRef || 'shared')
       .toLowerCase()
@@ -79,7 +64,7 @@ export class MediaService {
       case 'avatar':
         return {
           folder: `${root}/users/${cleanUser}/avatar`,
-          publicId: 'profile',
+          fileStem: 'profile',
           overwrite: true,
         };
       case 'credential':
@@ -97,6 +82,23 @@ export class MediaService {
           folder: `${root}/curriculum/assessments/${cleanRef || 'shared'}`,
           overwrite: false,
         };
+      case 'store_icon':
+        return {
+          folder: `${root}/store/${cleanRef || 'shared'}/icon`,
+          fileStem: 'icon',
+          overwrite: true,
+        };
+      case 'store_banner':
+        return {
+          folder: `${root}/store/${cleanRef || 'shared'}/banner`,
+          fileStem: 'banner',
+          overwrite: true,
+        };
+      case 'store_screenshot':
+        return {
+          folder: `${root}/store/${cleanRef || 'shared'}/screenshots`,
+          overwrite: false,
+        };
       case 'general':
       default:
         return {
@@ -107,15 +109,12 @@ export class MediaService {
   }
 
   public static async uploadImage(input: UploadMediaInput): Promise<UploadMediaResult> {
-    this.ensureConfigured();
-
     const scope: MediaScope = input.scope || 'general';
     const rawData = (input.dataUrl || '').trim();
     if (!rawData) {
       throw new BadRequestError('Image payload is required.');
     }
 
-    // Normalize raw base64 into image data URI if caller sent base64 only
     const dataUri = rawData.startsWith('data:')
       ? rawData
       : `data:image/jpeg;base64,${rawData}`;
@@ -127,60 +126,49 @@ export class MediaService {
       throw new BadRequestError('Unsupported image format. Use JPEG, PNG, or WebP.');
     }
 
-    // Enforce max ~5 MB decoded size
-    const base64Body = mimeMatch[2].replace(/\s+/g, '');
-    const estimatedBytes = Math.floor((base64Body.length * 3) / 4);
-    if (estimatedBytes > 5 * 1024 * 1024) {
+    const formatInfo = MIME_TO_EXT[mimeMatch[1].toLowerCase()];
+    const buffer = Buffer.from(mimeMatch[2].replace(/\s+/g, ''), 'base64');
+
+    if (buffer.length > 5 * 1024 * 1024) {
       throw new BadRequestError('Image exceeds 5 MB upload limit.');
     }
 
-    const { folder, publicId, overwrite } = this.resolveHierarchy(
+    const { folder, fileStem, overwrite } = this.resolveHierarchy(
       scope,
       input.userId,
       input.contextRef
     );
 
-    const options: UploadApiOptions = {
-      folder,
-      resource_type: 'image',
-      overwrite,
-      invalidate: overwrite,
-      ...(publicId ? { public_id: publicId } : {}),
-      ...(scope === 'avatar'
-        ? {
-            transformation: [
-              { width: 512, height: 512, crop: 'fill', gravity: 'face' },
-              { quality: 'auto:good', fetch_format: 'auto' },
-            ],
-          }
-        : {
-            transformation: [{ quality: 'auto:good', fetch_format: 'auto' }],
-          }),
-    };
+    const name = fileStem
+      ? `${fileStem}.${formatInfo.ext}`
+      : `${Date.now()}-${crypto.randomBytes(4).toString('hex')}.${formatInfo.ext}`;
+    const objectKey = `${folder}/${name}`;
 
-    const uploaded = await cloudinary.uploader.upload(dataUri, options);
+    const uploaded = await R2StorageService.putObject({
+      objectKey,
+      body: buffer,
+      contentType: formatInfo.mime,
+      cacheControl: overwrite
+        ? 'public, max-age=3600'
+        : 'public, max-age=31536000, immutable',
+    });
+
+    const publicUrl = overwrite ? `${uploaded.url}?v=${Date.now()}` : uploaded.url;
 
     return {
-      url: uploaded.secure_url,
-      publicId: uploaded.public_id,
+      url: publicUrl,
+      publicId: uploaded.objectKey,
       folder,
-      width: uploaded.width,
-      height: uploaded.height,
-      format: uploaded.format,
-      bytes: uploaded.bytes,
+      format: formatInfo.ext,
+      bytes: buffer.length,
     };
   }
 
   public static async deleteByPublicId(publicId: string): Promise<boolean> {
-    this.ensureConfigured();
     const cleanId = publicId.trim();
     if (!cleanId) {
       throw new BadRequestError('publicId is required.');
     }
-    const result = await cloudinary.uploader.destroy(cleanId, {
-      invalidate: true,
-      resource_type: 'image',
-    });
-    return result?.result === 'ok' || result?.result === 'not found';
+    return R2StorageService.deleteObject(cleanId);
   }
 }

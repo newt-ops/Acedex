@@ -8,6 +8,8 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/ui/ui.dart';
 import '../models/profile_models.dart';
 import '../widgets/about_credits_sheet.dart';
+import '../../../core/updater/services/app_update_service.dart';
+import '../../../core/updater/widgets/app_update_modal.dart';
 import '../widgets/candidate_avatar_picker_sheet.dart';
 import '../widgets/edit_registration_sheet.dart';
 import '../widgets/share_qr_sheet.dart';
@@ -419,6 +421,70 @@ class _ProfileScreenState extends State<ProfileScreen>
                           const SizedBox(width: 10),
                           Text(
                             'About & Credits',
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                              color: theme.colorScheme.onSurface,
+                            ),
+                          ),
+                        ],
+                      ),
+                      HugeIcon(
+                        icon: HugeIcons.strokeRoundedArrowRight01,
+                        color: subtextColor,
+                        size: 16,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 10),
+
+              AcedexBounceable(
+                onTap: () async {
+                  final info = await AppUpdateService.instance.checkForUpdate(
+                    ignoreSnooze: true,
+                    notifyIfNew: false,
+                  );
+                  if (!context.mounted) return;
+                  final installed =
+                      await AppUpdateService.instance.getInstalledInfo();
+                  if (!context.mounted) return;
+                  if (info != null) {
+                    await AppUpdateModal.show(
+                      context,
+                      info: info,
+                      currentVersionName: installed.versionName,
+                    );
+                  } else {
+                    AcedexToast.show(
+                      context,
+                      message: 'Up to date (v${installed.versionName})',
+                      type: AcedexToastType.success,
+                    );
+                  }
+                },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  decoration: BoxDecoration(
+                    color: surfaceColor,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: lineColor),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Row(
+                        children: [
+                          HugeIcon(
+                            icon: HugeIcons.strokeRoundedDownload04,
+                            color: accentColor,
+                            size: 18,
+                          ),
+                          const SizedBox(width: 10),
+                          Text(
+                            'Check for Updates',
                             style: TextStyle(
                               fontSize: 13.5,
                               fontWeight: FontWeight.w700,

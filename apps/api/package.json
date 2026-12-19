@@ -1,6 +1,6 @@
 {
   "name": "@acedex/api",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "description": "Acedex Express & TypeScript backend API",
   "main": "dist/server.js",
   "scripts": {
@@ -13,6 +13,7 @@
     "seed:curriculum": "tsx src/scripts/seed-curriculum.ts",
     "compile:topics": "tsx src/scripts/compile-topics.ts",
     "seed:topics": "tsx src/scripts/seed-topics.ts",
+    "seed:store": "tsx src/scripts/seed-store-app.ts",
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit"
@@ -27,7 +28,6 @@
     "@types/jsonwebtoken": "^9.0.10",
     "@types/node": "^22.10.1",
     "bcryptjs": "^3.0.3",
-    "cloudinary": "^2.12.0",
     "compression": "^1.8.2",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.5",

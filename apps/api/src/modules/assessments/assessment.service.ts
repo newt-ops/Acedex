@@ -58,16 +58,6 @@ export class AssessmentService {
       }
     }
 
-    // 0. Enforce exam ticket if enabled
-    if (env.REQUIRE_EXAM_TICKET) {
-      const consumed = await ProgressService.consumeExamTicket(userObjectId);
-      if (!consumed) {
-        throw new ForbiddenError(
-          'Exam attempt requires an active exam ticket. Watch a rewarded ad to get one.'
-        );
-      }
-    }
-
     // 1. Resolve unit by ObjectId or Unit Code
     let unit = null;
     if (Types.ObjectId.isValid(submission.unitId)) {
