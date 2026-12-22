@@ -46,6 +46,8 @@ class AuthStorage {
       'acedex_never_ask_reminder_v1_';
   static const String _keyLastStreakCelebratedPrefix =
       'acedex_last_streak_celebrated_v1_';
+  static const String _keyLocalStreakStatePrefix =
+      'acedex_local_streak_state_v1_';
 
   final ValueNotifier<bool> sessionExpiredNotifier = ValueNotifier<bool>(false);
   final ValueNotifier<bool> appPinLockEnabledNotifier = ValueNotifier<bool>(true);
@@ -493,6 +495,106 @@ class AuthStorage {
     await prefs.setString(
       '$_keyLastStreakCelebratedPrefix$clean',
       dateKey.trim(),
+    );
+  }
+
+  /// Records a real-time offline daily streak check-in and returns updated streak + 7-day strip.
+  Future<({int currentStreak, List<bool> weekDays})> recordOfflineDailyStreak(
+    String userKey,
+    String dateKey,
+  ) async {
+    final clean = userKey.trim();
+    final prefs = await SharedPreferences.getInstance();
+    final storageKey = '$_keyLocalStreakStatePrefix$clean';
+
+    int currentStreak = 0;
+    String lastDate = '';
+    final activeDates = <String>{};
+
+    final raw = prefs.getString(storageKey);
+    if (raw != null && raw.isNotEmpty) {
+      try {
+        final map = jsonDecode(raw) as Map<String, dynamic>;
+        currentStreak = (map['currentStreak'] as num?)?.toInt() ?? 0;
+        lastDate = map['lastDate'] as String? ?? '';
+        final list = map['activeDates'] as List<dynamic>? ?? [];
+        activeDates.addAll(list.map((e) => e.toString()));
+      } catch (_) {}
+    }
+
+    if (lastDate.isEmpty) {
+      currentStreak = 1;
+    } else if (lastDate != dateKey) {
+      final prevDt = DateTime.tryParse('${lastDate}T00:00:00Z');
+      final todayDt = DateTime.tryParse('${dateKey}T00:00:00Z');
+      if (prevDt != null && todayDt != null) {
+        final diff = todayDt.difference(prevDt).inDays;
+        if (diff == 1) {
+          currentStreak += 1;
+        } else if (diff > 1) {
+          currentStreak = 1;
+        }
+      } else {
+        currentStreak = 1;
+      }
+    }
+
+    activeDates.add(dateKey);
+    final sortedDates = activeDates.toList()..sort();
+    final trimmedDates = sortedDates.length > 35
+        ? sortedDates.sublist(sortedDates.length - 35)
+        : sortedDates;
+
+    await prefs.setString(
+      storageKey,
+      jsonEncode({
+        'currentStreak': currentStreak,
+        'lastDate': dateKey,
+        'activeDates': trimmedDates,
+      }),
+    );
+
+    final todayUtc = DateTime.tryParse('${dateKey}T00:00:00Z') ?? DateTime.now().toUtc();
+    final weekDays = List<bool>.generate(7, (idx) {
+      final d = todayUtc.subtract(Duration(days: 6 - idx));
+      final k =
+          '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+      return trimmedDates.contains(k);
+    });
+
+    return (currentStreak: currentStreak, weekDays: weekDays);
+  }
+
+  /// Keeps local offline streak cache aligned whenever online server check-in succeeds.
+  Future<void> syncLocalStreakFromServer(
+    String userKey, {
+    required int currentStreak,
+    required String dateKey,
+  }) async {
+    final clean = userKey.trim();
+    if (clean.isEmpty) return;
+    final prefs = await SharedPreferences.getInstance();
+    final storageKey = '$_keyLocalStreakStatePrefix$clean';
+    final activeDates = <String>{dateKey};
+    final raw = prefs.getString(storageKey);
+    if (raw != null && raw.isNotEmpty) {
+      try {
+        final map = jsonDecode(raw) as Map<String, dynamic>;
+        final list = map['activeDates'] as List<dynamic>? ?? [];
+        activeDates.addAll(list.map((e) => e.toString()));
+      } catch (_) {}
+    }
+    final sortedDates = activeDates.toList()..sort();
+    final trimmedDates = sortedDates.length > 35
+        ? sortedDates.sublist(sortedDates.length - 35)
+        : sortedDates;
+    await prefs.setString(
+      storageKey,
+      jsonEncode({
+        'currentStreak': currentStreak,
+        'lastDate': dateKey,
+        'activeDates': trimmedDates,
+      }),
     );
   }
 

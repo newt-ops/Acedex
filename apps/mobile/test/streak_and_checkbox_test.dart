@@ -70,4 +70,20 @@ void main() {
     await AuthStorage.instance.setDailyReminder(enabled: true, hour: 19, minute: 30);
     expect(await AuthStorage.instance.shouldPromptDailyReminder(phone), isFalse);
   });
+
+  test('recordOfflineDailyStreak increments consecutive days and builds 7-day strip', () async {
+    const userKey = 'usr_offline_streak_1';
+    final d1 = await AuthStorage.instance.recordOfflineDailyStreak(userKey, '2026-12-20');
+    expect(d1.currentStreak, 1);
+    expect(d1.weekDays.last, isTrue);
+
+    final d2 = await AuthStorage.instance.recordOfflineDailyStreak(userKey, '2026-12-21');
+    expect(d2.currentStreak, 2);
+    expect(d2.weekDays[5], isTrue);
+    expect(d2.weekDays[6], isTrue);
+
+    // Same day does not double increment
+    final d2Repeat = await AuthStorage.instance.recordOfflineDailyStreak(userKey, '2026-12-21');
+    expect(d2Repeat.currentStreak, 2);
+  });
 }

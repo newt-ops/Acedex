@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../economy/economy.dart';
 import '../network/api_client.dart';
 import '../network/api_exception.dart';
 import '../storage/auth_storage.dart';
@@ -112,6 +113,8 @@ class OfflineOutboxService {
     // Deduplicate latest unit/topic/task status toggles targeting the exact same endpoint+type
     if (type == 'unit_status' || type == 'topic_unit_mastery') {
       queue.removeWhere((m) => m.type == type && m.endpoint == endpoint);
+    } else if (type == 'streak_check_in') {
+      queue.removeWhere((m) => m.id == mutationId);
     }
 
     queue.add(
@@ -161,6 +164,7 @@ class OfflineOutboxService {
     }
 
     var synced = 0;
+    var syncedStreak = false;
     var stoppedOffline = false;
     final remaining = <OutboxMutation>[];
 
@@ -174,6 +178,9 @@ class OfflineOutboxService {
       try {
         await _dispatchMutation(item);
         synced++;
+        if (item.type == 'streak_check_in') {
+          syncedStreak = true;
+        }
       } on ApiException catch (e) {
         if (e.isNetworkError ||
             e.statusCode == 401 ||
@@ -193,6 +200,9 @@ class OfflineOutboxService {
     }
 
     await _saveQueue(remaining);
+    if (syncedStreak) {
+      EconomyService.instance.syncWalletSilent();
+    }
     return OutboxFlushResult(
       syncedCount: synced,
       remainingCount: remaining.length,

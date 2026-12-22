@@ -4,6 +4,7 @@ import '../../../core/economy/economy.dart';
 import '../../../core/models/user_profile.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/api_endpoints.dart';
+import '../../../core/network/api_exception.dart';
 import '../../../core/offline/offline_outbox_service.dart';
 import '../../../core/offline/offline_vault_service.dart';
 import '../../../core/storage/auth_storage.dart';
@@ -99,8 +100,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
     _checkingStreak = true;
     try {
+      final token = await AuthStorage.instance.getToken();
+      if (token == null || token.isEmpty) return;
+
       final res = await ApiClient.instance.post(
         ApiEndpoints.progressStreakCheckIn,
+        body: {'dateKey': localToday},
       );
       final data = res['data'];
       if (data is! Map<String, dynamic>) return;
@@ -117,6 +122,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           ? rawWeek.map((e) => e == true).toList()
           : null;
 
+      await AuthStorage.instance.syncLocalStreakFromServer(
+        userKey,
+        currentStreak: currentStreak,
+        dateKey: todayKey,
+      );
       await AuthStorage.instance.setLastStreakCelebratedDate(userKey, todayKey);
       if (todayKey != localToday) {
         await AuthStorage.instance.setLastStreakCelebratedDate(
@@ -139,8 +149,33 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         coinsAwarded: coinsAwarded > 0 ? coinsAwarded : 5,
         weekDays: weekDays,
       );
+    } on ApiException catch (e) {
+      if (!e.isNetworkError || !mounted) return;
+      final offlineState = await AuthStorage.instance.recordOfflineDailyStreak(
+        userKey,
+        localToday,
+      );
+      await AuthStorage.instance.setLastStreakCelebratedDate(
+        userKey,
+        localToday,
+      );
+      await OfflineOutboxService.instance.enqueue(
+        type: 'streak_check_in',
+        method: 'POST',
+        endpoint: ApiEndpoints.progressStreakCheckIn,
+        body: {'dateKey': localToday},
+        id: 'streak_$localToday',
+      );
+      EconomyService.instance.applyServerBalanceUpdate(coinsAwarded: 5);
+      if (!mounted) return;
+      await DailyStreakOverlay.show(
+        context,
+        currentStreak: offlineState.currentStreak,
+        coinsAwarded: 5,
+        weekDays: offlineState.weekDays,
+      );
     } catch (_) {
-      // Silently ignore when offline or in unmocked test harnesses
+      // Silently ignore non-network errors
     } finally {
       _checkingStreak = false;
     }

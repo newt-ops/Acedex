@@ -1580,7 +1580,10 @@ export class ProgressService {
    * Uses East Africa Time (EAT, UTC+3) calendar day key so daily streak & +5 AC
    * reward are awarded idempotently once per real day.
    */
-  public static async checkInDailyStreak(userId: string | Types.ObjectId): Promise<{
+  public static async checkInDailyStreak(
+    userId: string | Types.ObjectId,
+    requestedDateKey?: string
+  ): Promise<{
     isNewDay: boolean;
     todayKey: string;
     currentStreak: number;
@@ -1609,7 +1612,16 @@ export class ProgressService {
       });
     }
 
-    const todayKey = EconomyService.getEatTodayKey();
+    const serverTodayKey = EconomyService.getEatTodayKey();
+    let todayKey = serverTodayKey;
+    if (requestedDateKey && /^\d{4}-\d{2}-\d{2}$/.test(requestedDateKey)) {
+      const reqMs = new Date(`${requestedDateKey}T00:00:00Z`).getTime();
+      const srvMs = new Date(`${serverTodayKey}T00:00:00Z`).getTime();
+      const ageDays = Math.round((srvMs - reqMs) / 86400000);
+      if (Number.isFinite(ageDays) && ageDays >= 0 && ageDays <= 30) {
+        todayKey = requestedDateKey;
+      }
+    }
     const lastDateStr = progress.streak?.lastActivityDate || '';
     let isNewDay = false;
 
