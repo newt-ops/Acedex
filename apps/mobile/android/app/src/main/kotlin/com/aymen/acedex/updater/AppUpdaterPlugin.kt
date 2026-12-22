@@ -74,6 +74,12 @@ object AppUpdaterPlugin {
                     showNotification(context, title, body, url)
                     result.success(true)
                 }
+                "showBetaTesterNotification" -> {
+                    val title = call.argument<String>("title") ?: "Official Beta Tester"
+                    val body = call.argument<String>("body") ?: "You're now an official Acedex Beta Tester. Thank you for helping shape Acedex!"
+                    showHighPriorityStatusNotification(context, title, body)
+                    result.success(true)
+                }
                 else -> result.notImplemented()
             }
         }
@@ -137,6 +143,61 @@ object AppUpdaterPlugin {
 
         try {
             manager.notify(UPDATE_NOTIFICATION_ID, notification)
+        } catch (_: SecurityException) {
+            // POST_NOTIFICATIONS permission not granted on Android 13+
+        }
+    }
+
+    private fun showHighPriorityStatusNotification(
+        context: Context,
+        title: String,
+        body: String
+    ) {
+        val manager =
+            context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val channelId = "acedex_beta_status"
+        val notificationId = 4451
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            if (manager.getNotificationChannel(channelId) == null) {
+                val channel = NotificationChannel(
+                    channelId,
+                    "Beta Program",
+                    NotificationManager.IMPORTANCE_HIGH
+                ).apply {
+                    description = "Official Beta Tester status notifications"
+                    enableVibration(true)
+                }
+                manager.createNotificationChannel(channel)
+            }
+        }
+
+        val launchIntent = context.packageManager.getLaunchIntentForPackage(context.packageName)
+            ?.apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP) }
+        val flags = PendingIntent.FLAG_UPDATE_CURRENT or
+            (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0)
+        val pendingIntent = launchIntent?.let {
+            PendingIntent.getActivity(context, notificationId, it, flags)
+        }
+
+        val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            Notification.Builder(context, channelId)
+        } else {
+            @Suppress("DEPRECATION")
+            Notification.Builder(context).setPriority(Notification.PRIORITY_HIGH)
+        }
+
+        val notification = builder
+            .setSmallIcon(R.mipmap.ic_launcher)
+            .setContentTitle(title)
+            .setContentText(body)
+            .setStyle(Notification.BigTextStyle().bigText(body))
+            .apply { if (pendingIntent != null) setContentIntent(pendingIntent) }
+            .setAutoCancel(true)
+            .build()
+
+        try {
+            manager.notify(notificationId, notification)
         } catch (_: SecurityException) {
             // POST_NOTIFICATIONS permission not granted on Android 13+
         }

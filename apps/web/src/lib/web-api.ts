@@ -4,6 +4,8 @@ const ACCESS_TOKEN_KEY = 'acedex_web_access_token';
 const REFRESH_TOKEN_KEY = 'acedex_web_refresh_token';
 const USER_PROFILE_KEY = 'acedex_web_user';
 
+export type WebUserRole = 'student' | 'beta_tester' | 'content_manager' | 'admin' | 'super_admin';
+
 export interface WebAuthUser {
   id: string;
   acedexId?: string;
@@ -13,7 +15,8 @@ export interface WebAuthUser {
   avatarUrl?: string;
   grade?: number;
   stream?: 'natural' | 'social' | null;
-  role: 'student' | 'content_manager' | 'admin' | 'super_admin';
+  role: WebUserRole;
+  roles?: WebUserRole[];
   status: 'active' | 'suspended' | 'pending_deletion';
 }
 
@@ -442,12 +445,13 @@ export const webApi = {
   },
   updateStudentRole(
     studentId: string,
-    role: 'student' | 'content_manager' | 'admin' | 'super_admin'
+    payload: WebUserRole | { role?: WebUserRole; roles?: WebUserRole[] }
   ) {
-    return webRequest(`/api/v1/admin/students/${studentId}/role`, {
+    const body = typeof payload === 'string' ? { role: payload } : payload;
+    return webRequest<any>(`/api/v1/admin/students/${studentId}/role`, {
       method: 'PATCH',
       auth: true,
-      body: JSON.stringify({ role }),
+      body: JSON.stringify(body),
     });
   },
   getAdsConfig() {

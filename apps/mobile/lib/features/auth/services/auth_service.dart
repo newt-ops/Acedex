@@ -5,6 +5,7 @@ import '../../../core/network/api_client.dart';
 import '../../../core/network/api_endpoints.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/storage/auth_storage.dart';
+import '../../../core/updater/services/app_update_service.dart';
 
 class AuthService {
   final ApiClient _client;
@@ -97,6 +98,9 @@ class AuthService {
         StudentAvatar.fromAvatarUrl(user.avatarUrl, cachedBase64: cachedB64),
       );
     }
+    if (user.isBetaTester) {
+      await AppUpdateService.instance.notifyBetaTesterIfNeeded(user.id);
+    }
 
     return user;
   }
@@ -159,6 +163,9 @@ class AuthService {
         StudentAvatar.fromAvatarUrl(user.avatarUrl, cachedBase64: cachedB64),
       );
     }
+    if (user.isBetaTester) {
+      await AppUpdateService.instance.notifyBetaTesterIfNeeded(user.id);
+    }
 
     return user;
   }
@@ -184,6 +191,9 @@ class AuthService {
         await _storage.saveAvatar(
           StudentAvatar.fromAvatarUrl(user.avatarUrl, cachedBase64: cachedB64),
         );
+      }
+      if (user.isBetaTester) {
+        await AppUpdateService.instance.notifyBetaTesterIfNeeded(user.id);
       }
       return user;
     } catch (_) {

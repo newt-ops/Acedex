@@ -162,11 +162,20 @@ export class AdminController {
         throw new UnauthorizedError('Authentication required');
       }
       const studentId = req.params.studentId as string;
-      const role = req.body.role as 'student' | 'content_manager' | 'admin' | 'super_admin';
+      const role = req.body.role as
+        | 'student'
+        | 'beta_tester'
+        | 'content_manager'
+        | 'admin'
+        | 'super_admin'
+        | undefined;
+      const roles = req.body.roles as
+        | Array<'student' | 'beta_tester' | 'content_manager' | 'admin' | 'super_admin'>
+        | undefined;
 
       const student = await AdminService.updateStudentRole(
         studentId,
-        role,
+        { role, roles },
         authReq.user.id
       );
 
@@ -177,6 +186,7 @@ export class AdminController {
           acedexId: student.acedexId,
           displayName: student.displayName,
           role: student.role,
+          roles: student.roles,
         },
       });
     } catch (err) {

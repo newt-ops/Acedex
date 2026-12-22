@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'core/config/feature_flags.dart';
 import 'core/models/user_profile.dart';
 import 'core/notifications/daily_reminder_service.dart';
 import 'core/offline/offline_vault_service.dart';
@@ -11,6 +12,7 @@ import 'features/auth/screens/auth_screen.dart';
 import 'features/auth/screens/login_pin_screen.dart';
 import 'features/home/screens/home_screen.dart';
 import 'features/onboarding/screens/onboarding_screen.dart';
+import 'features/onboarding/widgets/beta_tester_welcome_screen.dart';
 import 'features/reminders/screens/daily_reminder_setup_screen.dart';
 import 'features/splash/screens/loading_screen.dart';
 import 'features/splash/screens/minimal_loading_screen.dart';
@@ -47,6 +49,9 @@ void main() async {
   }
 
   final prefs = await SharedPreferences.getInstance();
+  final hasSeenBetaNotice = FeatureFlags.isBetaBuild
+      ? (prefs.getBool(kBetaNoticeSeenPrefKey) ?? false)
+      : true;
   final savedTheme = prefs.getString('acedex_theme_mode');
   if (savedTheme == 'light') {
     AcedexApp.themeModeNotifier.value = ThemeMode.light;
@@ -61,6 +66,7 @@ void main() async {
       initialUser: token != null ? profile : null,
       hasSeenOnboarding: hasSeenOnboarding,
       hasSeenSplash: hasSeenSplash,
+      hasSeenBetaNotice: hasSeenBetaNotice,
       lastPhone: lastPhone,
       requirePinOnLaunch: pinLockEnabled,
     ),
@@ -102,6 +108,7 @@ class AcedexApp extends StatelessWidget {
   final UserProfile? initialUser;
   final bool hasSeenOnboarding;
   final bool hasSeenSplash;
+  final bool hasSeenBetaNotice;
   final String? lastPhone;
   final bool requirePinOnLaunch;
 
@@ -110,6 +117,7 @@ class AcedexApp extends StatelessWidget {
     this.initialUser,
     this.hasSeenOnboarding = false,
     this.hasSeenSplash = false,
+    this.hasSeenBetaNotice = true,
     this.lastPhone,
     this.requirePinOnLaunch = false,
   });
@@ -132,6 +140,12 @@ class AcedexApp extends StatelessWidget {
           themeMode: themeMode,
           builder: (context, child) {
             final isDark = Theme.of(context).brightness == Brightness.dark;
+            final content = FeatureFlags.isBetaBuild
+                ? BetaTesterWelcomeGate(
+                    initiallySeen: hasSeenBetaNotice,
+                    child: child ?? const SizedBox.shrink(),
+                  )
+                : (child ?? const SizedBox.shrink());
             return AnnotatedRegion<SystemUiOverlayStyle>(
               value: SystemUiOverlayStyle(
                 statusBarColor: Colors.transparent,
@@ -147,7 +161,7 @@ class AcedexApp extends StatelessWidget {
                     ? Brightness.light
                     : Brightness.dark,
               ),
-              child: child ?? const SizedBox.shrink(),
+              child: content,
             );
           },
           initialRoute: initialRouteName,

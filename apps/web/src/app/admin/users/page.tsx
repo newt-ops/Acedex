@@ -1,11 +1,12 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { webApi } from '../../../lib/web-api';
+import { webApi, WebUserRole } from '../../../lib/web-api';
 import { useWebAuth } from '../../../context/WebAuthContext';
 import { ConfirmDialog } from '../../../components/admin/console/ConfirmDialog';
 import { PortalDrawer } from '../../../components/admin/console/PortalDrawer';
 import { StatusBadge, toneForUserStatus } from '../../../components/admin/console/StatusBadge';
+import { AcedexCheckbox } from '../../../components/admin/console/AcedexCheckbox';
 import { useAdminToast } from '../../../components/admin/console/AdminToast';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Search01Icon } from '@hugeicons/core-free-icons';
@@ -20,24 +21,48 @@ interface UserRow {
   gender?: string;
   grade?: number;
   stream?: string | null;
-  role: 'student' | 'content_manager' | 'admin' | 'super_admin';
+  role: WebUserRole;
+  roles?: WebUserRole[];
   status: 'active' | 'suspended' | 'pending_deletion';
   lastLoginAt?: string | null;
   createdAt: string;
 }
 
-const ROLE_OPTIONS: Array<{ value: string; label: string }> = [
-  { value: 'all', label: 'All roles' },
+const ASSIGNABLE_ROLES: Array<{ value: WebUserRole; label: string }> = [
   { value: 'student', label: 'Student' },
+  { value: 'beta_tester', label: 'Beta Tester' },
   { value: 'content_manager', label: 'Content Manager' },
   { value: 'admin', label: 'Admin' },
   { value: 'super_admin', label: 'Super Admin' },
 ];
 
+const ROLE_OPTIONS: Array<{ value: string; label: string }> = [
+  { value: 'all', label: 'All roles' },
+  ...ASSIGNABLE_ROLES,
+];
+
+function getRowRoles(u: Pick<UserRow, 'role' | 'roles'>): WebUserRole[] {
+  if (Array.isArray(u.roles) && u.roles.length > 0) {
+    return Array.from(new Set(u.roles));
+  }
+  return [u.role];
+}
+
+function sameRoleSet(a: WebUserRole[], b: WebUserRole[]): boolean {
+  const sa = Array.from(new Set(a)).sort();
+  const sb = Array.from(new Set(b)).sort();
+  return sa.length === sb.length && sa.every((val, i) => val === sb[i]);
+}
+
 export default function AdminUsersPage() {
   const { user: currentAdmin } = useWebAuth();
   const { showToast } = useAdminToast();
-  const isSuperAdmin = currentAdmin?.role === 'super_admin';
+  const currentRoles = currentAdmin?.roles?.length
+    ? currentAdmin.roles
+    : currentAdmin?.role
+    ? [currentAdmin.role]
+    : [];
+  const isSuperAdmin = currentRoles.includes('super_admin');
 
   const [users, setUsers] = useState<UserRow[]>([]);
   const [total, setTotal] = useState(0);
@@ -51,7 +76,7 @@ export default function AdminUsersPage() {
   const [loading, setLoading] = useState(true);
 
   const [selected, setSelected] = useState<UserRow | null>(null);
-  const [stagedRole, setStagedRole] = useState<UserRow['role']>('student');
+  const [stagedRoles, setStagedRoles] = useState<WebUserRole[]>(['student']);
   const [confirmTarget, setConfirmTarget] = useState<UserRow | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -85,13 +110,14 @@ export default function AdminUsersPage() {
 
   const activeOnPage = users.filter((u) => u.status === 'active').length;
   const suspendedOnPage = users.filter((u) => u.status === 'suspended').length;
-  const adminOnPage = users.filter(
-    (u) => u.role === 'admin' || u.role === 'super_admin'
-  ).length;
+  const adminOnPage = users.filter((u) => {
+    const roles = getRowRoles(u);
+    return roles.includes('admin') || roles.includes('super_admin');
+  }).length;
 
   const openDrawer = (u: UserRow) => {
     setSelected(u);
-    setStagedRole(u.role);
+    setStagedRoles(getRowRoles(u));
   };
 
   const handleConfirmStatusToggle = async () => {
@@ -116,13 +142,29 @@ export default function AdminUsersPage() {
     }
   };
 
+  const toggleStagedRole = (role: WebUserRole, checked: boolean) => {
+    setStagedRoles((prev) => {
+      if (checked) {
+        return Array.from(new Set([...prev, role]));
+      }
+      if (prev.length <= 1) {
+        showToast('User must keep at least one role', 'info');
+        return prev;
+      }
+      return prev.filter((r) => r !== role);
+    });
+  };
+
   const handleSaveRole = async () => {
-    if (!selected || stagedRole === selected.role) return;
+    if (!selected || sameRoleSet(stagedRoles, getRowRoles(selected))) return;
     setBusy(true);
     try {
-      await webApi.updateStudentRole(selected.id, stagedRole);
-      showToast(`Role updated to ${stagedRole.replace('_', ' ')}`, 'success');
-      setSelected({ ...selected, role: stagedRole });
+      const updated = await webApi.updateStudentRole(selected.id, { roles: stagedRoles });
+      const nextRole = (updated?.role || stagedRoles[0]) as WebUserRole;
+      const nextRoles = (updated?.roles || stagedRoles) as WebUserRole[];
+      showToast('Roles updated', 'success');
+      setSelected({ ...selected, role: nextRole, roles: nextRoles });
+      setStagedRoles(nextRoles);
       load();
     } catch (err: any) {
       showToast(err?.message || 'Role update failed', 'error');
@@ -305,8 +347,22 @@ export default function AdminUsersPage() {
                   <td className="px-3 py-3 text-muted-foreground whitespace-nowrap">
                     {u.grade ? `G${u.grade}${u.stream ? ` · ${u.stream}` : ''}` : '—'}
                   </td>
-                  <td className="px-3 py-3 text-[12px] font-semibold capitalize whitespace-nowrap">
-                    {u.role.replace('_', ' ')}
+                  <td className="px-3 py-3 whitespace-nowrap">
+                    <div className="flex flex-wrap items-center gap-1">
+                      {getRowRoles(u).map((r) => (
+                        <StatusBadge
+                          key={r}
+                          label={r.replace('_', ' ')}
+                          tone={
+                            r === 'super_admin' || r === 'admin'
+                              ? 'success'
+                              : r === 'beta_tester'
+                              ? 'info'
+                              : 'neutral'
+                          }
+                        />
+                      ))}
+                    </div>
                   </td>
                   <td className="px-3 py-3">
                     <StatusBadge label={u.status} tone={toneForUserStatus(u.status)} dot />
@@ -428,24 +484,24 @@ export default function AdminUsersPage() {
 
             {isSuperAdmin && (
               <div className="rounded-xl border border-border bg-background p-4 space-y-3">
-                <label className="block space-y-1.5">
-                  <span className="text-[12px] font-semibold">Role</span>
-                  <select
-                    value={stagedRole}
-                    onChange={(e) => setStagedRole(e.target.value as UserRow['role'])}
-                    className="w-full rounded-lg border border-border bg-card px-3 py-2 text-[13px] font-semibold"
-                  >
-                    <option value="student">Student</option>
-                    <option value="content_manager">Content Manager</option>
-                    <option value="admin">Admin</option>
-                    <option value="super_admin">Super Admin</option>
-                  </select>
-                </label>
-                {stagedRole !== selected.role && (
-                  <div className="flex justify-end gap-2">
+                <div className="text-[12px] font-semibold text-foreground">Roles</div>
+                <div className="space-y-2.5">
+                  {ASSIGNABLE_ROLES.map((opt) => (
+                    <div key={opt.value} className="flex items-center justify-between">
+                      <AcedexCheckbox
+                        id={`user-role-${opt.value}`}
+                        checked={stagedRoles.includes(opt.value)}
+                        onChange={(checked) => toggleStagedRole(opt.value, checked)}
+                        label={opt.label}
+                      />
+                    </div>
+                  ))}
+                </div>
+                {!sameRoleSet(stagedRoles, getRowRoles(selected)) && (
+                  <div className="flex justify-end gap-2 pt-1">
                     <button
                       type="button"
-                      onClick={() => setStagedRole(selected.role)}
+                      onClick={() => setStagedRoles(getRowRoles(selected))}
                       className="px-3 py-1.5 rounded-lg border border-border text-[12px] font-semibold"
                     >
                       Cancel
@@ -456,7 +512,7 @@ export default function AdminUsersPage() {
                       onClick={handleSaveRole}
                       className="px-3 py-1.5 rounded-lg bg-[#036D3D] dark:bg-[#0A874E] text-white text-[12px] font-semibold disabled:opacity-60"
                     >
-                      Save role
+                      Save roles
                     </button>
                   </div>
                 )}

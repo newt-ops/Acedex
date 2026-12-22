@@ -6,11 +6,44 @@ import { z } from 'zod';
 
 export const UserRoleSchema = z.enum([
   'student',
+  'beta_tester',
   'content_manager',
   'admin',
   'super_admin',
 ]);
 export type UserRole = z.infer<typeof UserRoleSchema>;
+
+export const USER_ROLE_PRIORITY: Record<UserRole, number> = {
+  super_admin: 5,
+  admin: 4,
+  content_manager: 3,
+  beta_tester: 2,
+  student: 1,
+};
+
+export function normalizeUserRoles(
+  roles?: readonly string[] | null,
+  primaryRole?: string | null
+): { role: UserRole; roles: UserRole[] } {
+  const validSet = new Set<UserRole>();
+  if (Array.isArray(roles)) {
+    for (const r of roles) {
+      const parsed = UserRoleSchema.safeParse(r);
+      if (parsed.success) validSet.add(parsed.data);
+    }
+  }
+  if (primaryRole) {
+    const parsed = UserRoleSchema.safeParse(primaryRole);
+    if (parsed.success) validSet.add(parsed.data);
+  }
+  if (validSet.size === 0) {
+    validSet.add('student');
+  }
+  const sorted = Array.from(validSet).sort(
+    (a, b) => USER_ROLE_PRIORITY[b] - USER_ROLE_PRIORITY[a]
+  );
+  return { role: sorted[0], roles: sorted };
+}
 
 export const AccountStatusSchema = z.enum([
   'active',
@@ -138,6 +171,7 @@ export interface AuthUserProfile {
   grade?: number;
   stream?: StudentStream | null;
   role: UserRole;
+  roles?: UserRole[];
   status: AccountStatus;
   authProvider: AuthProvider;
   lastLoginAt?: string;

@@ -11,6 +11,7 @@ import { ThemeToggle } from '../../components/ui/ThemeToggle';
 import { ConfirmDialog } from '../../components/admin/console/ConfirmDialog';
 import { AdminToastProvider } from '../../components/admin/console/AdminToast';
 import { CommandPalette } from '../../components/admin/console/CommandPalette';
+import { AdminNotificationsMenu } from '../../components/admin/console/AdminNotificationsMenu';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
   ArrowLeft01Icon,
@@ -27,7 +28,6 @@ import {
   Store01Icon,
   UserMultipleIcon,
   Loading01Icon,
-  Notification01Icon,
 } from '@hugeicons/core-free-icons';
 
 interface NavGroup {
@@ -108,7 +108,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const [loggingOut, setLoggingOut] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
   const [draftAppsCount, setDraftAppsCount] = useState(0);
-  const [apiHealthy, setApiHealthy] = useState<boolean | null>(null);
 
   const isLoginRoute = pathname === '/admin/login';
   const isCollectorRoute =
@@ -149,9 +148,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       .listAdminApps()
       .then((list) => {
         setDraftAppsCount((list || []).filter((a) => a.status === 'draft').length);
-        setApiHealthy(true);
       })
-      .catch(() => setApiHealthy(false));
+      .catch(() => {});
   }, [authorized, isLoginRoute, pathname]);
 
   if (isLoginRoute) {
@@ -393,9 +391,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                   {resolveBreadcrumb(pathname)}
                 </span>
               </div>
-              <span className="hidden md:inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-emerald-200 dark:border-emerald-800/70 bg-emerald-50 dark:bg-emerald-950/40 text-[10.5px] font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">
-                Production
-              </span>
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
@@ -411,33 +406,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 </kbd>
               </button>
 
-              {apiHealthy !== null && (
-                <span
-                  title={apiHealthy ? 'API online' : 'API unreachable'}
-                  className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-border bg-background text-[11.5px] font-semibold text-muted-foreground"
-                >
-                  <span
-                    className={`w-1.5 h-1.5 rounded-full ${
-                      apiHealthy ? 'bg-emerald-500' : 'bg-rose-500'
-                    }`}
-                  />
-                  <span>{apiHealthy ? 'Online' : 'Offline'}</span>
-                </span>
-              )}
-
-              <Link
-                href="/admin/store"
-                aria-label="Draft queue"
-                title={draftAppsCount > 0 ? `${draftAppsCount} draft apps` : 'No pending drafts'}
-                className="relative p-1.5 rounded-lg border border-border bg-background hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors"
-              >
-                <HugeiconsIcon icon={Notification01Icon} size={16} />
-                {draftAppsCount > 0 && (
-                  <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-amber-500 text-white text-[10px] font-bold flex items-center justify-center tabular-nums">
-                    {draftAppsCount}
-                  </span>
-                )}
-              </Link>
+              <AdminNotificationsMenu />
 
               <ThemeToggle variant="orbit" />
             </div>

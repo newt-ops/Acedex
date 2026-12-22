@@ -3,6 +3,8 @@ import {
   QuestionBankFileSchema,
   QuestionBankFile,
   PublicationStatus,
+  UserRole,
+  normalizeUserRoles,
 } from '@acedex/contracts';
 import { UserModel, IUser } from '../users/user.model';
 import { UnitModel, IUnit } from '../curriculum/models/unit.model';
@@ -338,9 +340,10 @@ export class AdminService {
     const skip = (page - 1) * limit;
 
     const filter: Record<string, any> = {};
+    const andConditions: Record<string, any>[] = [];
 
     if (options.role && options.role !== 'all') {
-      filter.role = options.role;
+      andConditions.push({ $or: [{ role: options.role }, { roles: options.role }] });
     }
     if (options.grade) {
       filter.grade = options.grade;
@@ -353,12 +356,17 @@ export class AdminService {
     }
     if (options.search) {
       const regex = new RegExp(options.search, 'i');
-      filter.$or = [
-        { acedexId: regex },
-        { phone: regex },
-        { displayName: regex },
-        { email: regex },
-      ];
+      andConditions.push({
+        $or: [
+          { acedexId: regex },
+          { phone: regex },
+          { displayName: regex },
+          { email: regex },
+        ],
+      });
+    }
+    if (andConditions.length > 0) {
+      filter.$and = andConditions;
     }
 
     const [students, total] = await Promise.all([
@@ -372,21 +380,25 @@ export class AdminService {
     ]);
 
     return {
-      items: students.map((s) => ({
-        id: s._id.toString(),
-        acedexId: s.acedexId,
-        displayName: s.displayName,
-        phone: s.phone,
-        email: s.email,
-        avatarUrl: s.avatarUrl,
-        gender: s.gender,
-        grade: s.grade,
-        stream: s.stream,
-        role: s.role,
-        status: s.status,
-        lastLoginAt: s.lastLoginAt ? s.lastLoginAt.toISOString() : null,
-        createdAt: s.createdAt.toISOString(),
-      })),
+      items: students.map((s) => {
+        const normalized = normalizeUserRoles((s as any).roles, s.role);
+        return {
+          id: s._id.toString(),
+          acedexId: s.acedexId,
+          displayName: s.displayName,
+          phone: s.phone,
+          email: s.email,
+          avatarUrl: s.avatarUrl,
+          gender: s.gender,
+          grade: s.grade,
+          stream: s.stream,
+          role: normalized.role,
+          roles: normalized.roles,
+          status: s.status,
+          lastLoginAt: s.lastLoginAt ? s.lastLoginAt.toISOString() : null,
+          createdAt: s.createdAt.toISOString(),
+        };
+      }),
       pagination: {
         page,
         limit,
@@ -432,7 +444,7 @@ export class AdminService {
 
   public static async updateStudentRole(
     studentId: string,
-    role: 'student' | 'content_manager' | 'admin' | 'super_admin',
+    roleInput: UserRole | { role?: UserRole; roles?: UserRole[] },
     adminUserId: string
   ): Promise<IUser> {
     let user = null;
@@ -447,7 +459,20 @@ export class AdminService {
     }
 
     const previousRole = user.role;
-    user.role = role;
+    const previousRoles = normalizeUserRoles(user.roles, user.role).roles;
+
+    const requestedList =
+      typeof roleInput === 'string'
+        ? [roleInput]
+        : Array.isArray(roleInput.roles) && roleInput.roles.length > 0
+        ? roleInput.roles
+        : roleInput.role
+        ? [roleInput.role]
+        : ['student'];
+
+    const normalized = normalizeUserRoles(requestedList);
+    user.role = normalized.role;
+    user.roles = normalized.roles;
     await user.save();
 
     AuditService.record({
@@ -455,7 +480,13 @@ export class AdminService {
       resource: 'users',
       resourceId: user._id.toString(),
       userId: adminUserId,
-      details: { acedexId: user.acedexId, previousRole, newRole: role },
+      details: {
+        acedexId: user.acedexId,
+        previousRole,
+        previousRoles,
+        newRole: normalized.role,
+        newRoles: normalized.roles,
+      },
     });
 
     return user;

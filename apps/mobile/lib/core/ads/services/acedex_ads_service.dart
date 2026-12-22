@@ -164,7 +164,7 @@ class AcedexAdsService implements AcedexAdsRepository {
         },
       );
       return await completer.future.timeout(
-        const Duration(seconds: 8),
+        const Duration(seconds: 12),
         onTimeout: () => false,
       );
     } catch (e) {
@@ -173,16 +173,15 @@ class AcedexAdsService implements AcedexAdsRepository {
     }
   }
 
-  @override
-  Future<bool> showUnityRewardedAd(AcedexAdSession session) async {
-    final initialized = await ensureInitialized(session.gameId);
-    if (!initialized) return false;
-
-    // 1. Load rewarded placement
+  Future<bool> _tryLoadAndShowPlacement(
+    AcedexAdSession session,
+    String placementId,
+  ) async {
+    // 1. Load rewarded placement with generous timeout for mobile networks
     final loadCompleter = Completer<bool>();
     try {
       await UnityAds.load(
-        placementId: session.placementId,
+        placementId: placementId,
         onComplete: (_) {
           if (!loadCompleter.isCompleted) loadCompleter.complete(true);
         },
@@ -193,29 +192,32 @@ class AcedexAdsService implements AcedexAdsRepository {
       );
 
       final loaded = await loadCompleter.future.timeout(
-        const Duration(seconds: 15),
+        const Duration(seconds: 20),
         onTimeout: () => false,
       );
       if (!loaded) return false;
     } catch (e) {
-      debugPrint('[UnityAds load exception] $e');
+      debugPrint('[UnityAds load exception] $placementId: $e');
       return false;
     }
 
     // 2. Play fullscreen rewarded video passing serverId = adSessionId for Unity S2S
     final showCompleter = Completer<bool>();
     final lifecycleObserver = _AdForegroundResumeObserver();
+    var completedFired = false;
     WidgetsBinding.instance.addObserver(lifecycleObserver);
 
     try {
       await UnityAds.showVideoAd(
-        placementId: session.placementId,
+        placementId: placementId,
         serverId: session.adSessionId,
         onComplete: (_) async {
+          completedFired = true;
           await lifecycleObserver.waitUntilAppResumed();
           if (!showCompleter.isCompleted) showCompleter.complete(true);
         },
         onSkipped: (_) async {
+          if (completedFired) return;
           await lifecycleObserver.waitUntilAppResumed();
           if (!showCompleter.isCompleted) {
             showCompleter.completeError(const RewardedAdSkippedException());
@@ -223,23 +225,46 @@ class AcedexAdsService implements AcedexAdsRepository {
         },
         onFailed: (id, error, message) async {
           debugPrint('[UnityAds show failed] $id ($error): $message');
+          if (completedFired) {
+            if (!showCompleter.isCompleted) showCompleter.complete(true);
+            return;
+          }
           await lifecycleObserver.waitUntilAppResumed();
           if (!showCompleter.isCompleted) showCompleter.complete(false);
         },
       );
 
       return await showCompleter.future.timeout(
-        const Duration(seconds: 120),
-        onTimeout: () => false,
+        const Duration(seconds: 180),
+        onTimeout: () => completedFired,
       );
     } on RewardedAdSkippedException {
       rethrow;
     } catch (e) {
-      debugPrint('[UnityAds show exception] $e');
-      return false;
+      debugPrint('[UnityAds show exception] $placementId: $e');
+      return completedFired;
     } finally {
       WidgetsBinding.instance.removeObserver(lifecycleObserver);
     }
+  }
+
+  @override
+  Future<bool> showUnityRewardedAd(AcedexAdSession session) async {
+    final initialized = await ensureInitialized(session.gameId);
+    if (!initialized) return false;
+
+    final candidates = session.effectivePlacementIds;
+    for (final placementId in candidates) {
+      debugPrint('[UnityAds] Trying placement: $placementId');
+      final ok = await _tryLoadAndShowPlacement(session, placementId);
+      if (ok) {
+        debugPrint('[UnityAds] Completed via placement: $placementId');
+        return true;
+      }
+      debugPrint('[UnityAds] Placement unavailable, trying fallback: $placementId');
+    }
+
+    return false;
   }
 
   @override

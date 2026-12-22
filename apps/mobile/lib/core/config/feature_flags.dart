@@ -5,6 +5,13 @@
 class FeatureFlags {
   FeatureFlags._();
 
+  /// Compile-time beta build flag enabled via:
+  /// `flutter build apk --release --dart-define=ACEDEX_BETA=true`
+  static const bool isBetaBuild = bool.fromEnvironment(
+    'ACEDEX_BETA',
+    defaultValue: false,
+  );
+
   /// Formula and Concept Flashcards Carousel.
   /// Disabled for now as requested; re-enable once flashcard decks are authored.
   static bool enableFlashcards = false;

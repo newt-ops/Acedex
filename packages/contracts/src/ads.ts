@@ -42,11 +42,15 @@ export interface AdPolicyConfig {
 
 export interface AdConfigData {
   enabled: boolean;
+  isAdsEnabled?: boolean;
+  estimatedEcpmUsd?: number;
   unityAds: {
     androidGameId: string;
     iosGameId: string;
     androidPlacement: string;
     iosPlacement: string;
+    androidPlacements?: string[];
+    iosPlacements?: string[];
   };
   policies: {
     streakRepair: AdPolicyConfig;
@@ -61,6 +65,7 @@ export interface AdSessionResponse {
   rewardType: RewardType;
   gameId: string;
   placementId: string;
+  placementIds?: string[];
   startedAt: string;
   expiresAt: string;
 }
@@ -119,6 +124,14 @@ export interface AdminAdAnalyticsData {
     today: number;
     last7Days: number;
     last30Days: number;
+  };
+  revenue?: {
+    estimatedEcpmUsd: number;
+    estimatedTotalUsd: number;
+    estimatedTodayUsd: number;
+    estimatedLast7DaysUsd: number;
+    estimatedLast30DaysUsd: number;
+    isLiveReporting: boolean;
   };
 }
 

@@ -8,7 +8,13 @@ import { UnitModel } from './models/unit.model';
 import { QuestionModel } from './models/question.model';
 import { sendSuccess } from '../../common/utils/response';
 import { BadRequestError } from '../../common/errors/app-error';
-import { StudentStream } from '@acedex/contracts';
+import { StudentStream, normalizeUserRoles } from '@acedex/contracts';
+
+function isStaffUser(user?: AuthenticatedRequest['user']): boolean {
+  if (!user) return false;
+  const { roles } = normalizeUserRoles(user.roles, user.role);
+  return roles.includes('admin') || roles.includes('super_admin');
+}
 
 export class CurriculumController {
   public static getGrades(_req: AuthenticatedRequest, res: Response): Response {
@@ -58,7 +64,7 @@ export class CurriculumController {
     }
 
     // Admins can see all units, students only published units
-    const isStaff = req.user?.role === 'admin' || req.user?.role === 'super_admin';
+    const isStaff = isStaffUser(req.user);
     const units = await CurriculumService.getUnits(grade, subjectCode, !isStaff);
 
     // If authenticated as a student, decorate with study tracking and exam unlock status
@@ -111,7 +117,7 @@ export class CurriculumController {
     res: Response
   ): Promise<Response> {
     const unitId = req.params.unitId as string;
-    const isStaff = req.user?.role === 'admin' || req.user?.role === 'super_admin';
+    const isStaff = isStaffUser(req.user);
     const questions = await CurriculumService.getQuestionsForUnit(unitId, !isStaff);
 
     return sendSuccess(

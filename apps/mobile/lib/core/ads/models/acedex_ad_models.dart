@@ -80,6 +80,8 @@ class AcedexAdConfig {
   final String iosGameId;
   final String androidPlacement;
   final String iosPlacement;
+  final List<String> androidPlacements;
+  final List<String> iosPlacements;
   final bool streakRepairEnabled;
   final int streakCooldownHours;
   final bool examAccessEnabled;
@@ -93,6 +95,8 @@ class AcedexAdConfig {
     this.iosGameId = '6220249',
     this.androidPlacement = 'Reward_Android_Acedex',
     this.iosPlacement = 'Rewarded_iOS',
+    this.androidPlacements = const ['Reward_Android_Acedex'],
+    this.iosPlacements = const ['Rewarded_iOS'],
     this.streakRepairEnabled = true,
     this.streakCooldownHours = 24,
     this.examAccessEnabled = true,
@@ -108,13 +112,30 @@ class AcedexAdConfig {
     final exam = policies['examAccess'] as Map<String, dynamic>? ?? {};
     final offline = policies['offlinePack'] as Map<String, dynamic>? ?? {};
 
+    final primaryAndroid =
+        unity['androidPlacement'] as String? ?? 'Reward_Android_Acedex';
+    final primaryIos = unity['iosPlacement'] as String? ?? 'Rewarded_iOS';
+    final parsedAndroid = (unity['androidPlacements'] as List<dynamic>? ?? [])
+        .whereType<String>()
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toList();
+    final parsedIos = (unity['iosPlacements'] as List<dynamic>? ?? [])
+        .whereType<String>()
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toList();
+
     return AcedexAdConfig(
       enabled: json['enabled'] as bool? ?? true,
       androidGameId: unity['androidGameId'] as String? ?? '6220248',
       iosGameId: unity['iosGameId'] as String? ?? '6220249',
-      androidPlacement:
-          unity['androidPlacement'] as String? ?? 'Reward_Android_Acedex',
-      iosPlacement: unity['iosPlacement'] as String? ?? 'Rewarded_iOS',
+      androidPlacement: primaryAndroid,
+      iosPlacement: primaryIos,
+      androidPlacements: parsedAndroid.isNotEmpty
+          ? parsedAndroid
+          : [primaryAndroid],
+      iosPlacements: parsedIos.isNotEmpty ? parsedIos : [primaryIos],
       streakRepairEnabled: streak['enabled'] as bool? ?? true,
       streakCooldownHours: (streak['cooldownHours'] as num?)?.toInt() ?? 24,
       examAccessEnabled: exam['enabled'] as bool? ?? true,
@@ -132,6 +153,7 @@ class AcedexAdSession {
   final AcedexRewardType rewardType;
   final String gameId;
   final String placementId;
+  final List<String> placementIds;
   final DateTime startedAtLocal;
   final String expiresAt;
 
@@ -140,16 +162,35 @@ class AcedexAdSession {
     required this.rewardType,
     required this.gameId,
     required this.placementId,
+    this.placementIds = const [],
     required this.startedAtLocal,
     this.expiresAt = '',
   });
 
+  List<String> get effectivePlacementIds {
+    final list = <String>[];
+    for (final id in [placementId, ...placementIds]) {
+      final clean = id.trim();
+      if (clean.isNotEmpty && !list.contains(clean)) {
+        list.add(clean);
+      }
+    }
+    return list;
+  }
+
   factory AcedexAdSession.fromJson(Map<String, dynamic> json) {
+    final primary = json['placementId'] as String? ?? 'Reward_Android_Acedex';
+    final rawList = (json['placementIds'] as List<dynamic>? ?? [])
+        .whereType<String>()
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toList();
     return AcedexAdSession(
       adSessionId: json['adSessionId'] as String? ?? '',
       rewardType: AcedexRewardTypeX.fromApi(json['rewardType'] as String?),
       gameId: json['gameId'] as String? ?? '6220248',
-      placementId: json['placementId'] as String? ?? 'Reward_Android_Acedex',
+      placementId: primary,
+      placementIds: rawList.isNotEmpty ? rawList : [primary],
       startedAtLocal: DateTime.now(),
       expiresAt: json['expiresAt'] as String? ?? '',
     );

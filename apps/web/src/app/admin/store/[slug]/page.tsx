@@ -24,6 +24,7 @@ import {
   toneForReleaseStatus,
 } from '../../../../components/admin/console/StatusBadge';
 import { useAdminToast } from '../../../../components/admin/console/AdminToast';
+import { AcedexCheckbox } from '../../../../components/admin/console/AcedexCheckbox';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
   Add01Icon,
@@ -598,15 +599,12 @@ export default function AdminStoreAppWorkspace() {
               </label>
             </div>
 
-            <label className="inline-flex items-center gap-2 text-[13px] font-medium cursor-pointer">
-              <input
-                type="checkbox"
-                checked={Boolean(form.isFeatured)}
-                onChange={(e) => setForm({ ...form, isFeatured: e.target.checked })}
-                className="accent-[#036D3D]"
-              />
-              <span>Featured in Store</span>
-            </label>
+            <AcedexCheckbox
+              id="edit-app-featured"
+              checked={Boolean(form.isFeatured)}
+              onChange={(checked) => setForm({ ...form, isFeatured: checked })}
+              label="Featured in Store"
+            />
           </div>
 
           <div className="flex items-center justify-between gap-4">

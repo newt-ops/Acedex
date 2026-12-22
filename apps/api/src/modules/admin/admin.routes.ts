@@ -48,9 +48,19 @@ router.patch(
   '/students/:studentId/role',
   requireRole('super_admin'),
   validate({
-    body: z.object({
-      role: z.enum(['student', 'content_manager', 'admin', 'super_admin']),
-    }),
+    body: z
+      .object({
+        role: z
+          .enum(['student', 'beta_tester', 'content_manager', 'admin', 'super_admin'])
+          .optional(),
+        roles: z
+          .array(z.enum(['student', 'beta_tester', 'content_manager', 'admin', 'super_admin']))
+          .min(1)
+          .optional(),
+      })
+      .refine((data) => Boolean(data.role || (data.roles && data.roles.length > 0)), {
+        message: 'Provide either role or non-empty roles array',
+      }),
   }),
   AdminController.updateStudentRole
 );

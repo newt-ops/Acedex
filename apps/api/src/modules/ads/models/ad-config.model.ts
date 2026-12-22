@@ -7,6 +7,9 @@ export interface IAdConfigDocument extends Document {
   iosGameId: string;
   androidPlacement: string;
   iosPlacement: string;
+  androidPlacements?: string[];
+  iosPlacements?: string[];
+  estimatedEcpmUsd?: number;
   policies: {
     streakRepair: {
       enabled: boolean;
@@ -39,6 +42,9 @@ const AdConfigSchema = new Schema<IAdConfigDocument>(
     iosGameId: { type: String, default: '6220249' },
     androidPlacement: { type: String, default: 'Reward_Android_Acedex' },
     iosPlacement: { type: String, default: 'Rewarded_iOS' },
+    androidPlacements: { type: [String], default: [] },
+    iosPlacements: { type: [String], default: [] },
+    estimatedEcpmUsd: { type: Number, default: 1.5, min: 0 },
     policies: {
       streakRepair: {
         enabled: { type: Boolean, default: true },

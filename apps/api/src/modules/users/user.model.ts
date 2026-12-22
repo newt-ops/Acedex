@@ -5,6 +5,7 @@ import {
   AuthProvider,
   StudentGender,
   StudentStream,
+  normalizeUserRoles,
 } from '@acedex/contracts';
 
 export interface IUser extends Document {
@@ -18,6 +19,7 @@ export interface IUser extends Document {
   grade?: number;
   stream?: StudentStream | null;
   role: UserRole;
+  roles: UserRole[];
   status: AccountStatus;
   authProvider: AuthProvider;
   lastLoginAt?: Date;
@@ -77,8 +79,14 @@ const UserSchema = new Schema<IUser>(
     },
     role: {
       type: String,
-      enum: ['student', 'content_manager', 'admin', 'super_admin'],
+      enum: ['student', 'beta_tester', 'content_manager', 'admin', 'super_admin'],
       default: 'student',
+      index: true,
+    },
+    roles: {
+      type: [String],
+      enum: ['student', 'beta_tester', 'content_manager', 'admin', 'super_admin'],
+      default: ['student'],
       index: true,
     },
     status: {
@@ -115,6 +123,11 @@ UserSchema.pre('validate', async function () {
   if (!this.acedexId) {
     this.acedexId = await generateUniqueAcedexId();
   }
+  const normalized = this.isModified('roles') && Array.isArray(this.roles) && this.roles.length > 0
+    ? normalizeUserRoles(this.roles)
+    : normalizeUserRoles(this.roles, this.role);
+  this.role = normalized.role;
+  this.roles = normalized.roles;
 });
 
 /**

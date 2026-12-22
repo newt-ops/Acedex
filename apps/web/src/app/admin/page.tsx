@@ -66,7 +66,7 @@ export default function AdminOverviewPage() {
 
   const adsCompleted = safeCount(adsAnalytics?.summary?.totalAdsCompleted);
   const adsRate = safeCount(adsAnalytics?.summary?.completionFunnelRate);
-  const adsEnabled = Boolean(adsConfig?.isAdsEnabled);
+  const adsEnabled = Boolean(adsConfig?.enabled ?? adsConfig?.isAdsEnabled);
 
   const missingPrivacyCount = apps.filter((a) => !a.privacyUrl).length;
 

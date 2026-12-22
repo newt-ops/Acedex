@@ -70,13 +70,34 @@ export class AdsService {
       }
     }
 
+    const androidBase =
+      Array.isArray(config.androidPlacements) && config.androidPlacements.length > 0
+        ? config.androidPlacements
+        : [config.androidPlacement];
+    const iosBase =
+      Array.isArray(config.iosPlacements) && config.iosPlacements.length > 0
+        ? config.iosPlacements
+        : [config.iosPlacement];
+
+    const androidList = Array.from(
+      new Set(androidBase.map((p) => (p || '').trim()).filter(Boolean))
+    );
+    const iosList = Array.from(
+      new Set(iosBase.map((p) => (p || '').trim()).filter(Boolean))
+    );
+
     return {
-      enabled: config.isAdsEnabled,
+      enabled: Boolean(config.isAdsEnabled),
+      isAdsEnabled: Boolean(config.isAdsEnabled),
+      estimatedEcpmUsd:
+        typeof config.estimatedEcpmUsd === 'number' ? config.estimatedEcpmUsd : 1.5,
       unityAds: {
         androidGameId: config.androidGameId,
         iosGameId: config.iosGameId,
-        androidPlacement: config.androidPlacement,
-        iosPlacement: config.iosPlacement,
+        androidPlacement: androidList[0] || config.androidPlacement,
+        iosPlacement: iosList[0] || config.iosPlacement,
+        androidPlacements: androidList,
+        iosPlacements: iosList,
       },
       policies: {
         streakRepair: {
@@ -145,8 +166,11 @@ export class AdsService {
     const platform = input.platform || 'android';
     const gameId =
       platform === 'ios' ? config.unityAds.iosGameId : config.unityAds.androidGameId;
-    const placementId =
-      platform === 'ios' ? config.unityAds.iosPlacement : config.unityAds.androidPlacement;
+    const placementIds =
+      platform === 'ios'
+        ? config.unityAds.iosPlacements || [config.unityAds.iosPlacement]
+        : config.unityAds.androidPlacements || [config.unityAds.androidPlacement];
+    const placementId = placementIds[0] || config.unityAds.androidPlacement;
 
     const adSessionId = `adsess_${crypto.randomUUID()}`;
     const startedAt = new Date();
@@ -165,7 +189,7 @@ export class AdsService {
     });
 
     logger.info(
-      { userId, adSessionId, rewardType: input.rewardType, platform },
+      { userId, adSessionId, rewardType: input.rewardType, platform, placementIds },
       'Rewarded ad session started'
     );
 
@@ -174,6 +198,7 @@ export class AdsService {
       rewardType: input.rewardType,
       gameId,
       placementId,
+      placementIds,
       startedAt: startedAt.toISOString(),
       expiresAt: expiresAt.toISOString(),
     };

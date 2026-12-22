@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
-import { AuthUserProfile, UserRole, StudentStream } from '@acedex/contracts';
+import { AuthUserProfile, UserRole, StudentStream, normalizeUserRoles } from '@acedex/contracts';
 import { UserModel } from '../modules/users/user.model';
 import { AuthService } from '../modules/auth/auth.service';
 import { env } from '../config/env';
@@ -16,6 +16,7 @@ interface JwtPayload {
   email?: string;
   phone?: string;
   role: UserRole;
+  roles?: UserRole[];
   grade?: number;
   stream?: StudentStream | null;
   displayName: string;
@@ -85,7 +86,8 @@ export function requireRole(...allowedRoles: UserRole[]) {
       return next(new UnauthorizedError('Authentication required'));
     }
 
-    if (!allowedRoles.includes(req.user.role)) {
+    const { roles } = normalizeUserRoles(req.user.roles, req.user.role);
+    if (!allowedRoles.some((r) => roles.includes(r))) {
       return next(
         new ForbiddenError(
           `Access forbidden: Requires one of the following roles: [${allowedRoles.join(', ')}]`

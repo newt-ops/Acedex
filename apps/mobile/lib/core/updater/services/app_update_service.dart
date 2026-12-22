@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../config/feature_flags.dart';
 import '../../network/api_endpoints.dart';
 import '../models/app_update_info.dart';
 
@@ -16,8 +17,8 @@ class AppUpdateService {
   static const String _prefSnoozeAt = 'acedex_update_snooze_at';
   static const String _prefNotifiedVersion = 'acedex_update_notified_version';
 
-  static const int _fallbackVersionCode = 24;
-  static const String _fallbackVersionName = '2.5.1';
+  static const int _fallbackVersionCode = 25;
+  static const String _fallbackVersionName = '2.5.2';
 
   InstalledAppInfo? _cachedAppInfo;
   bool _checkedThisSession = false;
@@ -63,7 +64,7 @@ class AppUpdateService {
       final appInfo = await getInstalledInfo();
       final uri = Uri.parse(
         '${ApiEndpoints.baseUrl}${ApiEndpoints.storeAppLatest(
-          slug: 'acedex',
+          slug: FeatureFlags.isBetaBuild ? 'acedex-beta-test' : 'acedex-study',
           versionCode: appInfo.versionCode,
           abi: appInfo.primaryAbi,
         )}',
@@ -130,6 +131,27 @@ class AppUpdateService {
             'Acedex v${info.latestVersionName ?? ''} available',
         'body': info.notificationBody ?? 'Tap to download from Acedex Store.',
         'url': info.storePageUrl,
+      });
+    } on MissingPluginException {
+      // Ignore on non-Android hosts
+    } on PlatformException {
+      // Ignore permission/channel errors
+    }
+  }
+
+  /// Sends a forced high-priority notification the first time a user becomes
+  /// an official `beta_tester`.
+  Future<void> notifyBetaTesterIfNeeded(String userId) async {
+    if (userId.isEmpty) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final key = 'acedex_beta_role_notified_$userId';
+      if (prefs.getBool(key) == true) return;
+      await prefs.setBool(key, true);
+      await _channel.invokeMethod<bool>('showBetaTesterNotification', {
+        'title': 'Official Beta Tester',
+        'body':
+            'You have been promoted to an official Acedex Beta Tester. Thank you for testing and improving Acedex!',
       });
     } on MissingPluginException {
       // Ignore on non-Android hosts

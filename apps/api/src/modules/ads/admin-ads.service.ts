@@ -51,6 +51,13 @@ export class AdminAdsService {
         ? Math.round((totalAdsCompleted / totalSessionsStarted) * 1000) / 10
         : 0;
 
+    const cfg = await AdConfigModel.findOne({ singletonId: 'global_ad_config' }).lean();
+    const ecpm =
+      typeof cfg?.estimatedEcpmUsd === 'number' && cfg.estimatedEcpmUsd >= 0
+        ? cfg.estimatedEcpmUsd
+        : 1.5;
+    const est = (count: number) => Math.round(((count / 1000) * ecpm) * 10000) / 10000;
+
     return {
       summary: {
         totalAdsCompleted,
@@ -71,6 +78,14 @@ export class AdminAdsService {
         today: todayCompletedCount,
         last7Days: last7DaysCompletedCount,
         last30Days: last30DaysCompletedCount,
+      },
+      revenue: {
+        estimatedEcpmUsd: ecpm,
+        estimatedTotalUsd: est(totalAdsCompleted),
+        estimatedTodayUsd: est(todayCompletedCount),
+        estimatedLast7DaysUsd: est(last7DaysCompletedCount),
+        estimatedLast30DaysUsd: est(last30DaysCompletedCount),
+        isLiveReporting: false,
       },
     };
   }
@@ -108,10 +123,14 @@ export class AdminAdsService {
   public static async updateConfig(
     updates: Partial<{
       isAdsEnabled: boolean;
+      enabled: boolean;
       androidGameId: string;
       iosGameId: string;
       androidPlacement: string;
       iosPlacement: string;
+      androidPlacements: string[];
+      iosPlacements: string[];
+      estimatedEcpmUsd: number;
       policies: {
         streakRepair?: { enabled?: boolean; cooldownHours?: number };
         examAccess?: { enabled?: boolean; ticketsPerAd?: number; starterTickets?: number };
@@ -128,11 +147,32 @@ export class AdminAdsService {
 
     if (typeof updates.isAdsEnabled === 'boolean') {
       config.isAdsEnabled = updates.isAdsEnabled;
+    } else if (typeof updates.enabled === 'boolean') {
+      config.isAdsEnabled = updates.enabled;
     }
-    if (updates.androidGameId) config.androidGameId = updates.androidGameId;
-    if (updates.iosGameId) config.iosGameId = updates.iosGameId;
-    if (updates.androidPlacement) config.androidPlacement = updates.androidPlacement;
-    if (updates.iosPlacement) config.iosPlacement = updates.iosPlacement;
+    if (updates.androidGameId !== undefined) config.androidGameId = updates.androidGameId.trim();
+    if (updates.iosGameId !== undefined) config.iosGameId = updates.iosGameId.trim();
+    if (Array.isArray(updates.androidPlacements)) {
+      const cleaned = Array.from(
+        new Set(updates.androidPlacements.map((p) => String(p || '').trim()).filter(Boolean))
+      );
+      config.androidPlacements = cleaned;
+      if (cleaned[0]) config.androidPlacement = cleaned[0];
+    } else if (updates.androidPlacement !== undefined) {
+      config.androidPlacement = updates.androidPlacement.trim();
+    }
+    if (Array.isArray(updates.iosPlacements)) {
+      const cleaned = Array.from(
+        new Set(updates.iosPlacements.map((p) => String(p || '').trim()).filter(Boolean))
+      );
+      config.iosPlacements = cleaned;
+      if (cleaned[0]) config.iosPlacement = cleaned[0];
+    } else if (updates.iosPlacement !== undefined) {
+      config.iosPlacement = updates.iosPlacement.trim();
+    }
+    if (typeof updates.estimatedEcpmUsd === 'number' && Number.isFinite(updates.estimatedEcpmUsd) && updates.estimatedEcpmUsd >= 0) {
+      config.estimatedEcpmUsd = updates.estimatedEcpmUsd;
+    }
 
     if (updates.policies) {
       if (updates.policies.streakRepair) {

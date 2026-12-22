@@ -9,6 +9,7 @@ class UserProfile {
   final int? grade;
   final String? stream;
   final String role;
+  final List<String> roles;
   final String status;
 
   const UserProfile({
@@ -22,10 +23,19 @@ class UserProfile {
     this.grade,
     this.stream,
     required this.role,
+    this.roles = const [],
     required this.status,
   });
 
   factory UserProfile.fromJson(Map<String, dynamic> json) {
+    final primaryRole = json['role'] as String? ?? 'student';
+    final rawRoles = (json['roles'] as List<dynamic>?)
+        ?.map((e) => e.toString().trim())
+        .where((e) => e.isNotEmpty)
+        .toList();
+    final effectiveRoles = (rawRoles != null && rawRoles.isNotEmpty)
+        ? rawRoles
+        : [primaryRole];
     return UserProfile(
       id: json['id'] as String? ?? json['_id'] as String? ?? '',
       acedexId: json['acedexId'] as String? ?? '',
@@ -36,7 +46,8 @@ class UserProfile {
       gender: json['gender'] as String?,
       grade: (json['grade'] as num?)?.toInt(),
       stream: json['stream'] as String?,
-      role: json['role'] as String? ?? 'student',
+      role: primaryRole,
+      roles: effectiveRoles,
       status: json['status'] as String? ?? 'active',
     );
   }
@@ -52,8 +63,11 @@ class UserProfile {
     if (grade != null) 'grade': grade,
     if (stream != null) 'stream': stream,
     'role': role,
+    'roles': roles.isNotEmpty ? roles : [role],
     'status': status,
   };
+
+  bool get isBetaTester => role == 'beta_tester' || roles.contains('beta_tester');
 
   String get gradeLabel {
     if (grade == null) return 'High School';

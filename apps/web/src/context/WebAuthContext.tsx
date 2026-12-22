@@ -74,7 +74,8 @@ export function WebAuthProvider({ children }: { children: React.ReactNode }) {
     setUser(null);
   };
 
-  const isAdmin = user?.role === 'admin' || user?.role === 'super_admin';
+  const userRoles = user?.roles?.length ? user.roles : user?.role ? [user.role] : [];
+  const isAdmin = userRoles.includes('admin') || userRoles.includes('super_admin');
 
   return (
     <WebAuthContext.Provider

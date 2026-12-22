@@ -7,6 +7,7 @@ import { webApi } from '../../../../lib/web-api';
 import { fileToDataUrl } from '../../../../lib/format-store';
 import { BrandLogo } from '../../../../components/ui/BrandLogo';
 import { useAdminToast } from '../../../../components/admin/console/AdminToast';
+import { AcedexCheckbox } from '../../../../components/admin/console/AcedexCheckbox';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
   ArrowLeft01Icon,
@@ -397,15 +398,12 @@ export default function NewStoreAppPage() {
                   <option value="unlisted">Unlisted</option>
                 </select>
               </label>
-              <label className="inline-flex items-center gap-2 text-[13px] font-medium cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={isFeatured}
-                  onChange={(e) => setIsFeatured(e.target.checked)}
-                  className="accent-[#036D3D]"
-                />
-                <span>Featured in Store</span>
-              </label>
+              <AcedexCheckbox
+                id="new-app-featured"
+                checked={isFeatured}
+                onChange={setIsFeatured}
+                label="Featured in Store"
+              />
             </div>
           </section>
 

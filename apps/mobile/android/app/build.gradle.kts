@@ -1,9 +1,19 @@
+import java.util.Base64
+
 plugins {
     id("com.android.application")
     id("kotlin-android")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+val dartDefinesRaw = project.findProperty("dart-defines") as String?
+val isBetaBuild = dartDefinesRaw
+    ?.split(",")
+    ?.mapNotNull { encoded ->
+        runCatching { String(Base64.getDecoder().decode(encoded), Charsets.UTF_8) }.getOrNull()
+    }
+    ?.any { it == "ACEDEX_BETA=true" } == true
 
 android {
     namespace = "com.aymen.acedex"
@@ -28,6 +38,10 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        if (isBetaBuild) {
+            applicationIdSuffix = ".beta"
+        }
+        manifestPlaceholders["appLabel"] = if (isBetaBuild) "Acedex Beta Test" else "Acedex"
     }
 
     buildTypes {

@@ -9,6 +9,7 @@ import {
   PhoneLoginRequest,
   UpdateProfileRequest,
   normalizeEthiopianPhone,
+  normalizeUserRoles,
 } from '@acedex/contracts';
 import { UserModel, IUser, generateUniqueAcedexId } from '../users/user.model';
 import { RefreshTokenModel } from './refresh-token.model';
@@ -70,6 +71,7 @@ export class AuthService {
       grade: payload.grade,
       stream: (payload.grade === 11 || payload.grade === 12) ? payload.stream : null,
       role: adminPhones.includes(normalizedPhone) ? 'super_admin' : 'student',
+      roles: adminPhones.includes(normalizedPhone) ? ['super_admin'] : ['student'],
       status: 'active',
       authProvider: 'phone',
       lastLoginAt: new Date(),
@@ -129,8 +131,10 @@ export class AuthService {
     }
 
     // 4. Sync super_admin role for configured ADMIN_PHONES and update last login
-    if (adminPhones.includes(normalizedPhone) && user.role !== 'super_admin') {
-      user.role = 'super_admin';
+    if (adminPhones.includes(normalizedPhone)) {
+      const synced = normalizeUserRoles(user.roles, 'super_admin');
+      user.role = synced.role;
+      user.roles = synced.roles;
     }
     user.lastLoginAt = new Date();
     await user.save();
@@ -355,6 +359,7 @@ export class AuthService {
         email: user.email,
         phone: user.phone,
         role: user.role,
+        roles: normalizeUserRoles(user.roles, user.role).roles,
         grade: user.grade,
         stream: user.stream,
         displayName: user.displayName,
@@ -395,7 +400,8 @@ export class AuthService {
       gender: user.gender,
       grade: user.grade,
       stream: user.stream,
-      role: user.role,
+      role: normalizeUserRoles(user.roles, user.role).role,
+      roles: normalizeUserRoles(user.roles, user.role).roles,
       status: user.status,
       authProvider: user.authProvider,
       lastLoginAt: user.lastLoginAt ? user.lastLoginAt.toISOString() : undefined,
