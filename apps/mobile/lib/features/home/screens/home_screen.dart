@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../core/economy/economy.dart';
 import '../../../core/models/user_profile.dart';
+import '../../../core/notifications/daily_reminder_service.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/api_endpoints.dart';
 import '../../../core/network/api_exception.dart';
@@ -50,6 +51,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       unawaited(_checkAppUpdate());
+      unawaited(_handleNotificationDeepLink());
+    });
+    DailyReminderService.instance.setNotificationRouteListener((route) {
+      if (mounted && route == '/challenges') {
+        Navigator.of(context).pushNamed('/challenges', arguments: widget.user);
+      }
     });
     // Brief graceful initial skeleton on Home launch
     _loadingTabs.add(0);
@@ -65,6 +72,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    DailyReminderService.instance.setNotificationRouteListener(null);
     WidgetsBinding.instance.removeObserver(this);
     AuthStorage.instance.sessionExpiredNotifier.removeListener(
       _onSessionExpired,
@@ -178,6 +186,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       // Silently ignore non-network errors
     } finally {
       _checkingStreak = false;
+    }
+  }
+
+  Future<void> _handleNotificationDeepLink() async {
+    final route = await DailyReminderService.instance.consumeInitialRoute();
+    if (!mounted || route == null || route.isEmpty) return;
+    if (route == '/challenges') {
+      Navigator.of(context).pushNamed('/challenges', arguments: widget.user);
     }
   }
 

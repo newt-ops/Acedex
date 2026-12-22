@@ -11,3 +11,4 @@ export * from './collector';
 export * from './topics';
 export * from './economy';
 export * from './store';
+export * from './challenge';

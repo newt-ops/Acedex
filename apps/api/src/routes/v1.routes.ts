@@ -14,6 +14,7 @@ import notesCollectorRoutes from '../modules/notes-collector/notes-collector.rou
 import { verifyRoutes } from '../modules/verify/verify.routes';
 import { mediaRoutes } from '../modules/media/media.routes';
 import { storeRoutes } from '../modules/store/store.routes';
+import challengeRoutes from '../modules/challenges/challenge.routes';
 
 const router = Router();
 
@@ -61,5 +62,8 @@ router.use('/media', mediaRoutes);
 
 // Public Acedex App Store & Mobile Update Check
 router.use('/store', storeRoutes);
+
+// 30/60/90/Custom-Day Study Challenges & Calendar
+router.use('/challenges', challengeRoutes);
 
 export const v1Routes = router;

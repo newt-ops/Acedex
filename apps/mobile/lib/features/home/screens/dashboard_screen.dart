@@ -9,6 +9,11 @@ import '../../../core/offline/offline_vault_service.dart';
 import '../../../core/storage/auth_storage.dart';
 import '../../../core/ui/feedback/acedex_toast.dart';
 import '../../progress/models/progress_models.dart';
+import '../../challenges/models/challenge_models.dart';
+import '../../challenges/screens/challenge_calendar_screen.dart';
+import '../../challenges/services/challenge_service.dart';
+import '../../challenges/widgets/active_challenge_card.dart';
+import '../../challenges/widgets/create_challenge_sheet.dart';
 import '../models/dashboard_data.dart';
 import '../widgets/curriculum_bento_grid.dart';
 import '../widgets/formula_flashcards_carousel.dart';
@@ -175,6 +180,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
     unawaited(_fetchLiveDashboardData());
     unawaited(AuthStorage.instance.getCompletedUnits());
     unawaited(AuthStorage.instance.loadDailyFocus());
+    unawaited(ChallengeService.instance.loadCached(userKey: _taskStorageKey));
+    unawaited(
+      ChallengeService.instance.refreshFromServer(userKey: _taskStorageKey),
+    );
   }
 
   Future<void> _loadCachedStudyTasks() async {
@@ -431,6 +440,62 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     focusGoalMinutes: _calculatedFocusGoalMinutes,
                     standingIsAllTime: _standingIsAllTime,
                     onToggleStanding: _onToggleStanding,
+                  );
+                },
+              ),
+              const SizedBox(height: 16),
+              ValueListenableBuilder<List<StudyChallenge>>(
+                valueListenable: ChallengeService.instance.challengesNotifier,
+                builder: (context, _, _) {
+                  final active = ChallengeService.instance.activeChallenge;
+                  return ActiveChallengeCard(
+                    challenge: active,
+                    onOpen: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) =>
+                              ChallengeCalendarScreen(user: widget.user),
+                        ),
+                      );
+                    },
+                    onCreate: () {
+                      CreateChallengeSheet.show(
+                        context,
+                        onSave: ({
+                          required title,
+                          required totalDays,
+                          required reminderEnabled,
+                          required reminderHour,
+                          required reminderMinute,
+                          required silentBypassEnabled,
+                          required dailyTasks,
+                        }) async {
+                          await ChallengeService.instance.createChallenge(
+                            title: title,
+                            totalDays: totalDays,
+                            startDateKey: StudyChallenge.todayKey(),
+                            reminderEnabled: reminderEnabled,
+                            reminderHour: reminderHour,
+                            reminderMinute: reminderMinute,
+                            silentBypassEnabled: silentBypassEnabled,
+                            dailyTasks: dailyTasks,
+                            userKey: _taskStorageKey,
+                          );
+                          if (!context.mounted) return;
+                          AcedexToast.show(
+                            context,
+                            message: 'Challenge started',
+                            type: AcedexToastType.success,
+                          );
+                          Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) =>
+                                  ChallengeCalendarScreen(user: widget.user),
+                            ),
+                          );
+                        },
+                      );
+                    },
                   );
                 },
               ),

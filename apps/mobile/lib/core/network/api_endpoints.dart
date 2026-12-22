@@ -46,6 +46,12 @@ class ApiEndpoints {
   static const String progressTasks = '/api/v1/progress/tasks';
   static const String progressStreakCheckIn = '/api/v1/progress/streak/check-in';
 
+  // Study Challenge Calendar (30/60/90/Custom Days)
+  static const String challenges = '/api/v1/challenges';
+  static String challengeById(String id) => '/api/v1/challenges/$id';
+  static String challengeDay(String id, int dayNumber) =>
+      '/api/v1/challenges/$id/days/$dayNumber';
+
   // AI Cross-Grade Topic Study & Gemini Planner
   static const String topicProgram = '/api/v1/topics/program';
   static const String topicsOfflineBundle = '/api/v1/topics/offline-bundle';

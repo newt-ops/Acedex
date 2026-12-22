@@ -19,54 +19,114 @@ class MainActivity : FlutterFragmentActivity() {
     }
 
     private var pendingPermissionResult: MethodChannel.Result? = null
+    private var initialLaunchRoute: String? = null
+    private var reminderChannel: MethodChannel? = null
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val route = intent.getStringExtra("route")
+        if (!route.isNullOrBlank()) {
+            reminderChannel?.invokeMethod("onNotificationRoute", route)
+        }
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        initialLaunchRoute = intent?.getStringExtra("route")
         AppUpdaterPlugin.register(applicationContext, flutterEngine.dartExecutor.binaryMessenger)
 
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL)
-            .setMethodCallHandler { call, result ->
-                when (call.method) {
-                    "hasPermission" -> {
-                        result.success(hasNotificationPermission())
-                    }
-                    "requestPermission" -> {
-                        if (hasNotificationPermission()) {
-                            result.success(true)
-                        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                            pendingPermissionResult?.success(false)
-                            pendingPermissionResult = result
-                            requestPermissions(
-                                arrayOf(PERMISSION_POST_NOTIFICATIONS),
-                                REQUEST_NOTIFICATION_PERMISSION
-                            )
-                        } else {
-                            result.success(true)
-                        }
-                    }
-                    "openNotificationSettings" -> {
-                        openAppNotificationSettings()
-                        result.success(true)
-                    }
-                    "scheduleDailyReminder" -> {
-                        val hour = call.argument<Int>("hour") ?: 19
-                        val minute = call.argument<Int>("minute") ?: 30
-                        ReminderScheduler.scheduleDaily(applicationContext, hour, minute)
-                        result.success(true)
-                    }
-                    "cancelDailyReminder" -> {
-                        ReminderScheduler.cancel(applicationContext)
-                        result.success(true)
-                    }
-                    "showWelcomeNotification" -> {
-                        val hour = call.argument<Int>("hour") ?: 19
-                        val minute = call.argument<Int>("minute") ?: 30
-                        ReminderScheduler.showWelcomeNotification(applicationContext, hour, minute)
-                        result.success(true)
-                    }
-                    else -> result.notImplemented()
+        val channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL)
+        reminderChannel = channel
+        channel.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "hasPermission" -> {
+                    result.success(hasNotificationPermission())
                 }
+                "requestPermission" -> {
+                    if (hasNotificationPermission()) {
+                        result.success(true)
+                    } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        pendingPermissionResult?.success(false)
+                        pendingPermissionResult = result
+                        requestPermissions(
+                            arrayOf(PERMISSION_POST_NOTIFICATIONS),
+                            REQUEST_NOTIFICATION_PERMISSION
+                        )
+                    } else {
+                        result.success(true)
+                    }
+                }
+                "openNotificationSettings" -> {
+                    openAppNotificationSettings()
+                    result.success(true)
+                }
+                "scheduleDailyReminder" -> {
+                    val hour = call.argument<Int>("hour") ?: 19
+                    val minute = call.argument<Int>("minute") ?: 30
+                    ReminderScheduler.scheduleDaily(applicationContext, hour, minute)
+                    result.success(true)
+                }
+                "cancelDailyReminder" -> {
+                    ReminderScheduler.cancel(applicationContext)
+                    result.success(true)
+                }
+                "showWelcomeNotification" -> {
+                    val hour = call.argument<Int>("hour") ?: 19
+                    val minute = call.argument<Int>("minute") ?: 30
+                    ReminderScheduler.showWelcomeNotification(applicationContext, hour, minute)
+                    result.success(true)
+                }
+                "syncChallengeReminderMeta" -> {
+                    val title = call.argument<String>("title")
+                    val startDateKey = call.argument<String>("startDateKey")
+                    val totalDays = call.argument<Int>("totalDays")
+                    val lastDoneDateKey = call.argument<String>("lastDoneDateKey")
+                    ReminderScheduler.syncChallengeMeta(
+                        applicationContext,
+                        title,
+                        startDateKey,
+                        totalDays,
+                        lastDoneDateKey
+                    )
+                    result.success(true)
+                }
+                "setSilentBypassEnabled" -> {
+                    val enabled = call.argument<Boolean>("enabled") ?: false
+                    ReminderScheduler.setSilentBypassEnabled(applicationContext, enabled)
+                    result.success(true)
+                }
+                "getReliabilityStatus" -> {
+                    result.success(
+                        mapOf(
+                            "notificationsEnabled" to hasNotificationPermission(),
+                            "exactAlarmsAllowed" to ReminderScheduler.canScheduleExactAlarms(applicationContext),
+                            "batteryUnrestricted" to ReminderScheduler.isIgnoringBatteryOptimizations(applicationContext),
+                            "dndAccessGranted" to ReminderScheduler.canBypassDnd(applicationContext),
+                            "silentBypassEnabled" to ReminderScheduler.isSilentBypassEnabled(applicationContext)
+                        )
+                    )
+                }
+                "requestBatteryUnrestricted" -> {
+                    ReminderScheduler.requestIgnoreBatteryOptimizations(applicationContext)
+                    result.success(true)
+                }
+                "openDndSettings" -> {
+                    ReminderScheduler.openDndSettings(applicationContext)
+                    result.success(true)
+                }
+                "openExactAlarmSettings" -> {
+                    ReminderScheduler.openExactAlarmSettings(applicationContext)
+                    result.success(true)
+                }
+                "consumeInitialRoute" -> {
+                    val route = initialLaunchRoute
+                    initialLaunchRoute = null
+                    result.success(route)
+                }
+                else -> result.notImplemented()
             }
+        }
     }
 
     private fun hasNotificationPermission(): Boolean {

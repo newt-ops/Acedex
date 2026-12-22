@@ -11,6 +11,7 @@ import 'core/ui/ui.dart';
 import 'features/auth/screens/auth_screen.dart';
 import 'features/auth/screens/login_pin_screen.dart';
 import 'features/home/screens/home_screen.dart';
+import 'features/challenges/screens/challenge_calendar_screen.dart';
 import 'features/onboarding/screens/onboarding_screen.dart';
 import 'features/onboarding/widgets/beta_tester_welcome_screen.dart';
 import 'features/reminders/screens/daily_reminder_setup_screen.dart';
@@ -186,6 +187,13 @@ class AcedexApp extends StatelessWidget {
             '/onboarding': (context) => const OnboardingScreen(),
           },
           onGenerateRoute: (settings) {
+            if (settings.name == '/challenges') {
+              final user = settings.arguments as UserProfile? ?? initialUser;
+              return MaterialPageRoute<void>(
+                settings: settings,
+                builder: (_) => ChallengeCalendarScreen(user: user),
+              );
+            }
             if (settings.name == '/reminder-setup') {
               final args = settings.arguments as Map<String, dynamic>?;
               final user = args?['user'] as UserProfile? ?? initialUser;

@@ -111,9 +111,12 @@ class OfflineOutboxService {
         id ?? '${DateTime.now().microsecondsSinceEpoch}_${queue.length}';
 
     // Deduplicate latest unit/topic/task status toggles targeting the exact same endpoint+type
-    if (type == 'unit_status' || type == 'topic_unit_mastery') {
+    if (type == 'unit_status' ||
+        type == 'topic_unit_mastery' ||
+        type == 'challenge_day_upsert' ||
+        type == 'challenge_update') {
       queue.removeWhere((m) => m.type == type && m.endpoint == endpoint);
-    } else if (type == 'streak_check_in') {
+    } else if (type == 'streak_check_in' || type == 'challenge_create') {
       queue.removeWhere((m) => m.id == mutationId);
     }
 

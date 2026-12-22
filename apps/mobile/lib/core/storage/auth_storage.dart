@@ -48,6 +48,8 @@ class AuthStorage {
       'acedex_last_streak_celebrated_v1_';
   static const String _keyLocalStreakStatePrefix =
       'acedex_local_streak_state_v1_';
+  static const String _keyStudyChallengesPrefix =
+      'acedex_study_challenges_v1_';
 
   final ValueNotifier<bool> sessionExpiredNotifier = ValueNotifier<bool>(false);
   final ValueNotifier<bool> appPinLockEnabledNotifier = ValueNotifier<bool>(true);
@@ -596,6 +598,33 @@ class AuthStorage {
         'activeDates': trimmedDates,
       }),
     );
+  }
+
+  Future<void> saveChallenges(
+    String userKey,
+    List<Map<String, dynamic>> challengesJson,
+  ) async {
+    final cleanKey = userKey.trim();
+    if (cleanKey.isEmpty) return;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      '$_keyStudyChallengesPrefix$cleanKey',
+      jsonEncode(challengesJson),
+    );
+  }
+
+  Future<List<Map<String, dynamic>>?> getChallenges(String userKey) async {
+    final cleanKey = userKey.trim();
+    if (cleanKey.isEmpty) return null;
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString('$_keyStudyChallengesPrefix$cleanKey');
+    if (raw == null || raw.isEmpty) return null;
+    try {
+      final decoded = jsonDecode(raw) as List<dynamic>;
+      return decoded.whereType<Map<String, dynamic>>().toList();
+    } catch (_) {
+      return null;
+    }
   }
 
   Future<void> saveStudyTasks(
