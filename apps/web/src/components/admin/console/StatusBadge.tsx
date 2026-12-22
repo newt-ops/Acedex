@@ -61,6 +61,29 @@ export function toneForUserStatus(status?: string): BadgeTone {
   return 'warning';
 }
 
+export function toneForRole(role?: string): BadgeTone {
+  if (role === 'super_admin' || role === 'admin') return 'success';
+  if (role === 'content_manager') return 'warning';
+  if (role === 'beta_tester') return 'info';
+  return 'neutral';
+}
+
+export function formatRoleLabel(role?: string): string {
+  switch (role) {
+    case 'super_admin':
+      return 'Super Admin';
+    case 'content_manager':
+      return 'Content Manager';
+    case 'beta_tester':
+      return 'Beta Tester';
+    case 'admin':
+      return 'Admin';
+    case 'student':
+    default:
+      return 'Student';
+  }
+}
+
 export function safeCount(val: unknown): number {
   if (typeof val === 'number' && Number.isFinite(val)) return val;
   if (val && typeof val === 'object') {

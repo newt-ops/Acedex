@@ -29,8 +29,11 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import {
   Add01Icon,
   ArrowLeft01Icon,
+  Calendar01Icon,
   Cancel01Icon,
+  Clock01Icon,
   Delete02Icon,
+  Download01Icon,
   Upload01Icon,
   CheckmarkCircle02Icon,
   PauseIcon,
@@ -776,22 +779,37 @@ export default function AdminStoreAppWorkspace() {
       {/* Tab 4: Statistics */}
       {tab === 'stats' && (
         <div className="space-y-5">
-          <div className="grid grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="rounded-xl border border-border bg-card p-4">
-              <div className="text-[12px] font-semibold text-muted-foreground">Total</div>
-              <div className="mt-1 font-display text-[24px] font-extrabold tabular-nums">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-[12px] font-semibold text-muted-foreground">Total</span>
+                <div className="w-7 h-7 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-[#036D3D] dark:text-[#34D399] flex items-center justify-center">
+                  <HugeiconsIcon icon={Download01Icon} size={15} />
+                </div>
+              </div>
+              <div className="font-display text-[24px] font-extrabold tabular-nums leading-none">
                 {formatDownloads(analytics?.totalDownloads)}
               </div>
             </div>
             <div className="rounded-xl border border-border bg-card p-4">
-              <div className="text-[12px] font-semibold text-muted-foreground">30 days</div>
-              <div className="mt-1 font-display text-[24px] font-extrabold tabular-nums">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-[12px] font-semibold text-muted-foreground">30 days</span>
+                <div className="w-7 h-7 rounded-lg bg-sky-50 dark:bg-sky-950/40 text-sky-600 dark:text-sky-400 flex items-center justify-center">
+                  <HugeiconsIcon icon={Calendar01Icon} size={15} />
+                </div>
+              </div>
+              <div className="font-display text-[24px] font-extrabold tabular-nums leading-none">
                 {formatDownloads(analytics?.last30DaysDownloads)}
               </div>
             </div>
             <div className="rounded-xl border border-border bg-card p-4">
-              <div className="text-[12px] font-semibold text-muted-foreground">7 days</div>
-              <div className="mt-1 font-display text-[24px] font-extrabold tabular-nums">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-[12px] font-semibold text-muted-foreground">7 days</span>
+                <div className="w-7 h-7 rounded-lg bg-secondary text-foreground flex items-center justify-center">
+                  <HugeiconsIcon icon={Clock01Icon} size={15} />
+                </div>
+              </div>
+              <div className="font-display text-[24px] font-extrabold tabular-nums leading-none">
                 {formatDownloads(analytics?.last7DaysDownloads)}
               </div>
             </div>

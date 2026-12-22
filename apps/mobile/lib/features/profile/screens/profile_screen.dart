@@ -538,6 +538,62 @@ class _ProfileScreenState extends State<ProfileScreen>
                 ),
               ),
 
+              const SizedBox(height: 12),
+
+              // ==============================================================
+              // 3.6 TEST STREAK ANIMATION
+              // ==============================================================
+              AcedexBounceable(
+                onTap: () {
+                  DailyStreakOverlay.show(
+                    context,
+                    currentStreak: 3,
+                    coinsAwarded: 5,
+                    weekDays: const [false, false, false, false, true, true, true],
+                  );
+                },
+                child: Container(
+                  key: const Key('test_streak_animation_button'),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 14,
+                  ),
+                  decoration: BoxDecoration(
+                    color: surfaceColor,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: lineColor),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Row(
+                        children: [
+                          HugeIcon(
+                            icon: HugeIcons.strokeRoundedFire,
+                            color: accentColor,
+                            size: 18,
+                          ),
+                          const SizedBox(width: 10),
+                          Text(
+                            'Test Streak Animation',
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                              color: theme.colorScheme.onSurface,
+                            ),
+                          ),
+                        ],
+                      ),
+                      HugeIcon(
+                        icon: HugeIcons.strokeRoundedArrowRight01,
+                        color: subtextColor,
+                        size: 16,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
               const SizedBox(height: 16),
 
               // ==============================================================
