@@ -2,6 +2,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../core/economy/economy.dart';
 import '../../../core/models/user_profile.dart';
+import '../../../core/network/api_client.dart';
+import '../../../core/network/api_endpoints.dart';
 import '../../../core/offline/offline_outbox_service.dart';
 import '../../../core/offline/offline_vault_service.dart';
 import '../../../core/storage/auth_storage.dart';
@@ -12,6 +14,7 @@ import '../../auth/services/auth_service.dart';
 import 'dashboard_screen.dart';
 import '../../ai_study/screens/ai_study_screen.dart';
 import '../../profile/screens/profile_screen.dart';
+import '../../profile/widgets/candidate_avatar_picker_sheet.dart';
 import '../../progress/screens/progress_screen.dart';
 import '../../study/screens/study_screen.dart';
 
@@ -54,6 +57,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         setState(() {
           _loadingTabs.remove(0);
         });
+        unawaited(_checkDailyStreak());
       }
     });
   }
@@ -74,6 +78,71 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       unawaited(AuthService().getProfile());
       unawaited(EconomyService.instance.syncWalletSilent());
       unawaited(OfflineOutboxService.instance.flushQueue());
+    }
+  }
+
+  bool _checkingStreak = false;
+
+  Future<void> _checkDailyStreak() async {
+    if (_checkingStreak || !mounted || _currentIndex != 0) return;
+    final userKey = widget.user?.id.isNotEmpty == true
+        ? widget.user!.id
+        : (widget.user?.phone ?? '');
+    if (userKey.isEmpty) return;
+
+    final now = DateTime.now();
+    final localToday =
+        '${now.year.toString().padLeft(4, '0')}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+    final alreadyShown =
+        await AuthStorage.instance.getLastStreakCelebratedDate(userKey);
+    if (alreadyShown == localToday) return;
+
+    _checkingStreak = true;
+    try {
+      final res = await ApiClient.instance.post(
+        ApiEndpoints.progressStreakCheckIn,
+      );
+      final data = res['data'];
+      if (data is! Map<String, dynamic>) return;
+
+      final todayKey = (data['todayKey'] as String?)?.trim().isNotEmpty == true
+          ? (data['todayKey'] as String).trim()
+          : localToday;
+      final isNewDay = data['isNewDay'] == true;
+      final coinsAwarded = (data['coinsAwarded'] as num?)?.toInt() ?? 0;
+      final newBalance = (data['newCoinBalance'] as num?)?.toInt();
+      final currentStreak = (data['currentStreak'] as num?)?.toInt() ?? 1;
+      final rawWeek = data['weekDays'];
+      final weekDays = rawWeek is List
+          ? rawWeek.map((e) => e == true).toList()
+          : null;
+
+      await AuthStorage.instance.setLastStreakCelebratedDate(userKey, todayKey);
+      if (todayKey != localToday) {
+        await AuthStorage.instance.setLastStreakCelebratedDate(
+          userKey,
+          localToday,
+        );
+      }
+
+      if (coinsAwarded > 0 || newBalance != null) {
+        EconomyService.instance.applyServerBalanceUpdate(
+          coinsAwarded: coinsAwarded,
+          newCoinBalance: newBalance,
+        );
+      }
+
+      if (!mounted || (!isNewDay && coinsAwarded <= 0)) return;
+      await DailyStreakOverlay.show(
+        context,
+        currentStreak: currentStreak,
+        coinsAwarded: coinsAwarded > 0 ? coinsAwarded : 5,
+        weekDays: weekDays,
+      );
+    } catch (_) {
+      // Silently ignore when offline or in unmocked test harnesses
+    } finally {
+      _checkingStreak = false;
     }
   }
 
@@ -177,7 +246,17 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           ? AcedexHeaderBar(
               user: widget.user,
               onProfileTap: () {
-                ProfilePhotoModal.show(context, user: widget.user);
+                CandidateAvatarPickerSheet.show(
+                  context,
+                  studentName: widget.user?.displayName ?? 'Student',
+                  onShowToast: (msg) {
+                    AcedexToast.show(
+                      context,
+                      message: msg,
+                      type: AcedexToastType.success,
+                    );
+                  },
+                );
               },
             )
           : null,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/ui/buttons/acedex_button.dart';
+import '../../../../core/ui/inputs/acedex_checkbox.dart';
 import '../../models/student_registration_draft.dart';
 import '../legal_document_sheet.dart';
 import '../student_id_card.dart';
@@ -35,7 +36,6 @@ class _StepReviewState extends State<StepReview> {
     final isDark = theme.brightness == Brightness.dark;
     final accent = isDark ? AppColors.darkAccent : AppColors.lightAccent;
     final subtext = isDark ? AppColors.darkSubtext : AppColors.lightSubtext;
-    final lineColor = isDark ? AppColors.darkLine : AppColors.lightLine;
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -108,39 +108,17 @@ class _StepReviewState extends State<StepReview> {
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
-                            Semantics(
-                              label: 'Accept Terms of Service and Privacy Policy',
-                              checked: _acceptedLegal,
-                              child: InkWell(
+                            Padding(
+                              padding: const EdgeInsets.all(4),
+                              child: AcedexCheckbox(
                                 key: const Key('signup_legal_checkbox'),
-                                borderRadius: BorderRadius.circular(6),
-                                onTap: widget.isSubmitting
-                                    ? null
-                                    : () => setState(() => _acceptedLegal = !_acceptedLegal),
-                                child: Padding(
-                                  padding: const EdgeInsets.all(4),
-                                  child: AnimatedContainer(
-                                    duration: const Duration(milliseconds: 160),
-                                    width: 20,
-                                    height: 20,
-                                    decoration: BoxDecoration(
-                                      color: _acceptedLegal ? accent : Colors.transparent,
-                                      borderRadius: BorderRadius.circular(6),
-                                      border: Border.all(
-                                        color: _acceptedLegal ? accent : lineColor,
-                                        width: 1.5,
-                                      ),
-                                    ),
-                                    alignment: Alignment.center,
-                                    child: _acceptedLegal
-                                        ? const Icon(
-                                            Icons.check_rounded,
-                                            size: 14,
-                                            color: Colors.white,
-                                          )
-                                        : null,
-                                  ),
-                                ),
+                                value: _acceptedLegal,
+                                size: 20,
+                                enabled: !widget.isSubmitting,
+                                semanticLabel:
+                                    'Accept Terms of Service and Privacy Policy',
+                                onChanged: (checked) =>
+                                    setState(() => _acceptedLegal = checked),
                               ),
                             ),
                             const SizedBox(width: 8),

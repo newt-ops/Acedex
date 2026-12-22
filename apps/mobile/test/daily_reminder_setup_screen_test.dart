@@ -111,4 +111,36 @@ void main() {
       isFalse,
     );
   });
+
+  testWidgets('Never ask again suppresses future login reminder prompts',
+      (tester) async {
+    var completedCalled = false;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: DailyReminderSetupScreen(
+          user: dummyUser,
+          phone: '+251911223344',
+          isOnboardingFlow: true,
+          onCompleted: () => completedCalled = true,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Never ask again'), findsOneWidget);
+    await tester.tap(find.text('Never ask again'));
+    await tester.pumpAndSettle();
+
+    expect(completedCalled, isTrue);
+    expect(
+      await AuthStorage.instance.isNeverAskReminder('+251911223344'),
+      isTrue,
+    );
+    expect(
+      await AuthStorage.instance.shouldPromptDailyReminder('+251911223344'),
+      isFalse,
+    );
+  });
 }

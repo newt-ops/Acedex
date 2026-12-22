@@ -643,9 +643,9 @@ class StudentIdCardState extends State<StudentIdCard>
                   version: QrVersions.auto,
                   size: 78.0,
                   gapless: false,
-                  eyeStyle: const QrEyeStyle(
+                  eyeStyle: QrEyeStyle(
                     eyeShape: QrEyeShape.square,
-                    color: Color(0xFF1C1C1E),
+                    color: isDark ? AppColors.accentDark : AppColors.accentLight,
                   ),
                   dataModuleStyle: const QrDataModuleStyle(
                     dataModuleShape: QrDataModuleShape.square,

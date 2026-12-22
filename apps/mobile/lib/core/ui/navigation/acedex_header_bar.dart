@@ -9,7 +9,8 @@ import '../../storage/auth_storage.dart';
 import '../../theme/app_colors.dart';
 import '../animations/bounceable.dart';
 import '../avatars/student_avatar_widget.dart';
-import '../feedback/profile_photo_modal.dart';
+import '../feedback/acedex_toast.dart';
+import '../../../features/profile/widgets/candidate_avatar_picker_sheet.dart';
 import '../../../main.dart';
 
 /// Single Unified Apple iOS Header Bar (68px Height)
@@ -258,7 +259,17 @@ class _AcedexHeaderBarState extends State<AcedexHeaderBar> {
     if (widget.onProfileTap != null) {
       widget.onProfileTap!();
     } else {
-      ProfilePhotoModal.show(context, user: widget.user);
+      CandidateAvatarPickerSheet.show(
+        context,
+        studentName: widget.user?.displayName ?? 'Student',
+        onShowToast: (msg) {
+          AcedexToast.show(
+            context,
+            message: msg,
+            type: AcedexToastType.success,
+          );
+        },
+      );
     }
   }
 

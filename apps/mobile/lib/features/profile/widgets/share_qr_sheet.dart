@@ -157,9 +157,9 @@ class _ShareQrSheetState extends State<ShareQrSheet> {
                       data: _verificationUrl,
                       version: QrVersions.auto,
                       size: 128,
-                      eyeStyle: const QrEyeStyle(
+                      eyeStyle: QrEyeStyle(
                         eyeShape: QrEyeShape.square,
-                        color: AppColors.lightText,
+                        color: accentColor,
                       ),
                       dataModuleStyle: const QrDataModuleStyle(
                         dataModuleShape: QrDataModuleShape.square,

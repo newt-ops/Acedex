@@ -20,4 +20,7 @@ router.get('/subjects/:subjectCode', ProgressController.getSubjectProgress);
 router.get('/tasks', ProgressController.getTasks);
 router.put('/tasks', ProgressController.syncTasks);
 
+// Real-time daily streak check-in (+5 AC once per day)
+router.post('/streak/check-in', ProgressController.checkInDailyStreak);
+
 export default router;

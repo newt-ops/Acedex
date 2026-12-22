@@ -42,6 +42,10 @@ class AuthStorage {
   static const String _keyDailyReminderMinute = 'acedex_daily_reminder_minute';
   static const String _keyNeedsReminderOnboardingPrefix =
       'acedex_needs_reminder_onboarding_v1_';
+  static const String _keyNeverAskReminderPrefix =
+      'acedex_never_ask_reminder_v1_';
+  static const String _keyLastStreakCelebratedPrefix =
+      'acedex_last_streak_celebrated_v1_';
 
   final ValueNotifier<bool> sessionExpiredNotifier = ValueNotifier<bool>(false);
   final ValueNotifier<bool> appPinLockEnabledNotifier = ValueNotifier<bool>(true);
@@ -442,6 +446,54 @@ class AuthStorage {
     if (clean.isEmpty) return false;
     final prefs = await SharedPreferences.getInstance();
     return prefs.getBool('$_keyNeedsReminderOnboardingPrefix$clean') ?? false;
+  }
+
+  Future<void> setNeverAskReminder(String phone, bool neverAsk) async {
+    final clean = phone.trim();
+    if (clean.isEmpty) return;
+    final prefs = await SharedPreferences.getInstance();
+    if (neverAsk) {
+      await prefs.setBool('$_keyNeverAskReminderPrefix$clean', true);
+    } else {
+      await prefs.remove('$_keyNeverAskReminderPrefix$clean');
+    }
+  }
+
+  Future<bool> isNeverAskReminder(String phone) async {
+    final clean = phone.trim();
+    if (clean.isEmpty) return false;
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool('$_keyNeverAskReminderPrefix$clean') ?? false;
+  }
+
+  /// Returns true when the user logs in without an active reminder and has not
+  /// tapped 'Never ask again'.
+  Future<bool> shouldPromptDailyReminder(String phone) async {
+    final enabled = await isDailyReminderEnabled();
+    if (enabled) return false;
+    final neverAsk = await isNeverAskReminder(phone);
+    if (neverAsk) return false;
+    return true;
+  }
+
+  Future<String?> getLastStreakCelebratedDate(String userKey) async {
+    final clean = userKey.trim();
+    if (clean.isEmpty) return null;
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString('$_keyLastStreakCelebratedPrefix$clean');
+  }
+
+  Future<void> setLastStreakCelebratedDate(
+    String userKey,
+    String dateKey,
+  ) async {
+    final clean = userKey.trim();
+    if (clean.isEmpty || dateKey.trim().isEmpty) return;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      '$_keyLastStreakCelebratedPrefix$clean',
+      dateKey.trim(),
+    );
   }
 
   Future<void> saveStudyTasks(

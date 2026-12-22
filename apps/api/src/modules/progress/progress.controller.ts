@@ -108,4 +108,24 @@ export class ProgressController {
       next(err);
     }
   }
+
+  public static async checkInDailyStreak(
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> {
+    try {
+      const authReq = req as AuthenticatedRequest;
+      if (!authReq.user) {
+        throw new UnauthorizedError('Authentication required');
+      }
+      const result = await ProgressService.checkInDailyStreak(authReq.user.id);
+      res.status(200).json({
+        success: true,
+        data: result,
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
 }

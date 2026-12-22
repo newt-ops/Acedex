@@ -103,14 +103,14 @@ describe('Ace Coins Economy, Milestones, Ad Top-Ups & Assessment Fee', { timeout
     expect(res.body.data.recentTransactions[0].amount).toBe(25);
   });
 
-  it('2. Completing unit awards +10 AC unit & +5 AC daily streak idempotently once only', async () => {
+  it('2. Completing unit awards +5 AC unit & +5 AC daily streak idempotently once only', async () => {
     const res1 = await request(app)
       .post(`/api/v1/study/units/${phyUnit.code}/complete`)
       .set('Authorization', `Bearer ${studentToken}`);
 
     expect(res1.status).toBe(200);
-    expect(res1.body.data.coinsAwarded).toBe(15); // +10 unit + 5 streak
-    expect(res1.body.data.newCoinBalance).toBe(40);
+    expect(res1.body.data.coinsAwarded).toBe(10); // +5 unit + 5 streak
+    expect(res1.body.data.newCoinBalance).toBe(35);
 
     // Unmark & re-complete should NOT double-award coins
     await request(app)
@@ -124,7 +124,7 @@ describe('Ace Coins Economy, Milestones, Ad Top-Ups & Assessment Fee', { timeout
 
     expect(res2.status).toBe(200);
     expect(res2.body.data.coinsAwarded).toBeUndefined();
-    expect(res2.body.data.newCoinBalance).toBe(40);
+    expect(res2.body.data.newCoinBalance).toBe(35);
   });
 
   it('3. Unit assessment deducts 15 AC once per unit, retakes are 0 AC, and reward is 5 AC only', async () => {
@@ -145,7 +145,7 @@ describe('Ace Coins Economy, Milestones, Ad Top-Ups & Assessment Fee', { timeout
     expect(submitRes.status).toBe(200);
     expect(submitRes.body.data.coinsSpent).toBe(15);
     expect(submitRes.body.data.coinsAwarded).toBe(5); // 5 coins only
-    expect(submitRes.body.data.newCoinBalance).toBe(30); // 40 - 15 + 5 = 30
+    expect(submitRes.body.data.newCoinBalance).toBe(25); // 35 - 15 + 5 = 25
 
     // Retaking the same unit assessment charges 0 AC (permanently unlocked for this unit)
     const retakeRes = await request(app)
@@ -158,7 +158,7 @@ describe('Ace Coins Economy, Milestones, Ad Top-Ups & Assessment Fee', { timeout
       });
     expect(retakeRes.status).toBe(200);
     expect(retakeRes.body.data.coinsSpent).toBe(0);
-    expect(retakeRes.body.data.newCoinBalance).toBe(30);
+    expect(retakeRes.body.data.newCoinBalance).toBe(25);
 
     // Calling spend for already-unlocked unit also charges 0 AC
     const spendAgainRes = await request(app)
@@ -167,7 +167,7 @@ describe('Ace Coins Economy, Milestones, Ad Top-Ups & Assessment Fee', { timeout
       .send({ itemKey: 'unit_assessment', targetUnitId: phyUnit.code });
     expect(spendAgainRes.status).toBe(200);
     expect(spendAgainRes.body.data.coinsSpent).toBe(0);
-    expect(spendAgainRes.body.data.newBalance).toBe(30);
+    expect(spendAgainRes.body.data.newBalance).toBe(25);
   });
 
   it('4. Mastering AI topic module grants +30 AC idempotently', async () => {
@@ -178,7 +178,7 @@ describe('Ace Coins Economy, Milestones, Ad Top-Ups & Assessment Fee', { timeout
 
     expect(modRes.status).toBe(200);
     expect(modRes.body.data.coinsAwarded).toBe(30);
-    expect(modRes.body.data.newCoinBalance).toBe(60); // 30 + 30
+    expect(modRes.body.data.newCoinBalance).toBe(55); // 25 + 30
   });
 
   it('5. Rewarded Ad (bonus_coins) grants +10 AC without daily ad limits', async () => {
@@ -200,11 +200,11 @@ describe('Ace Coins Economy, Milestones, Ad Top-Ups & Assessment Fee', { timeout
       expect(claimRes.body.data.coinsAwarded).toBe(10);
     }
 
-    // Balance should now be 60 + 5*10 = 110 AC, and ALL 5 earn_ad logs must exist
+    // Balance should now be 55 + 5*10 = 105 AC, and ALL 5 earn_ad logs must exist
     const walletRes = await request(app)
       .get('/api/v1/economy/wallet')
       .set('Authorization', `Bearer ${studentToken}`);
-    expect(walletRes.body.data.balance).toBe(110);
+    expect(walletRes.body.data.balance).toBe(105);
     expect(walletRes.body.data.coinsPerAd).toBe(10);
     expect(walletRes.body.data.dailyCoinAdsLimit).toBe(0);
     expect(walletRes.body.data.unlockedAssessmentUnits).toContain(phyUnit.code);
@@ -215,13 +215,13 @@ describe('Ace Coins Economy, Milestones, Ad Top-Ups & Assessment Fee', { timeout
   }, 120000);
 
   it('6. Spending 100 AC unlocks AI Study Plan Pass & 120 AC unlocks Gold Scholar Badge', async () => {
-    // Buy AI Plan Pass (100 AC -> 10 AC left)
+    // Buy AI Plan Pass (100 AC -> 5 AC left)
     const passRes = await request(app)
       .post('/api/v1/economy/spend')
       .set('Authorization', `Bearer ${studentToken}`)
       .send({ itemKey: 'ai_plan_pass' });
     expect(passRes.status).toBe(200);
-    expect(passRes.body.data.newBalance).toBe(10);
+    expect(passRes.body.data.newBalance).toBe(5);
     expect(passRes.body.data.aiPlanPasses).toBe(1);
 
     // Generate AI Study Program using coin pass without adSessionId
@@ -240,7 +240,7 @@ describe('Ace Coins Economy, Milestones, Ad Top-Ups & Assessment Fee', { timeout
     expect(planRes.status).toBe(200);
     expect(planRes.body.data.hasProgram).toBe(true);
 
-    // Earn +120 AC from 4 more topic modules (BIO-M01, CHE-M01, PHY-M01, ENG-M01 -> 10 + 120 = 130 AC)
+    // Earn +120 AC from 4 more topic modules (BIO-M01, CHE-M01, PHY-M01, ENG-M01 -> 5 + 120 = 125 AC)
     for (const moduleId of ['BIO-M01', 'CHE-M01', 'PHY-M01', 'ENG-M01']) {
       const mRes = await request(app)
         .post(`/api/v1/topics/modules/${moduleId}/progress`)
@@ -250,13 +250,13 @@ describe('Ace Coins Economy, Milestones, Ad Top-Ups & Assessment Fee', { timeout
       expect(mRes.body.data.coinsAwarded).toBe(30);
     }
 
-    // Buy Gold Scholar Badge (120 AC -> 10 AC left), and confirm BOTH spend logs exist
+    // Buy Gold Scholar Badge (120 AC -> 5 AC left), and confirm BOTH spend logs exist
     const badgeRes = await request(app)
       .post('/api/v1/economy/spend')
       .set('Authorization', `Bearer ${studentToken}`)
       .send({ itemKey: 'badge_euee_gold' });
     expect(badgeRes.status).toBe(200);
-    expect(badgeRes.body.data.newBalance).toBe(10);
+    expect(badgeRes.body.data.newBalance).toBe(5);
     expect(badgeRes.body.data.unlockedBadge).toBe('badge_euee_gold');
 
     const walletAfterSpend = await request(app)

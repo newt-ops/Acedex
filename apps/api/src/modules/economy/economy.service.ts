@@ -24,7 +24,7 @@ import { logger } from '../../common/utils/logger';
 
 export const ACE_COINS_CONFIG = {
   WELCOME_BONUS: 25,
-  UNIT_COMPLETE_REWARD: 10,
+  UNIT_COMPLETE_REWARD: 5,
   ASSESSMENT_PASS_REWARD: 5,
   ASSESSMENT_PERFECT_BONUS: 0,
   MODULE_COMPLETE_REWARD: 30,

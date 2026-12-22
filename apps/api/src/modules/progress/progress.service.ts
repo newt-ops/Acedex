@@ -1574,4 +1574,119 @@ export class ProgressService {
 
     return sanitized;
   }
+
+  /**
+   * Real-time daily streak check-in triggered when the student enters Home.
+   * Uses East Africa Time (EAT, UTC+3) calendar day key so daily streak & +5 AC
+   * reward are awarded idempotently once per real day.
+   */
+  public static async checkInDailyStreak(userId: string | Types.ObjectId): Promise<{
+    isNewDay: boolean;
+    todayKey: string;
+    currentStreak: number;
+    longestStreak: number;
+    coinsAwarded: number;
+    newCoinBalance?: number;
+    weekDays: boolean[];
+  }> {
+    const userObjectId = new Types.ObjectId(userId);
+    let progress = await StudentProgressModel.findOne({ userId: userObjectId });
+    if (!progress) {
+      progress = await StudentProgressModel.create({
+        userId: userObjectId,
+        overallStats: {
+          totalAssessmentsTaken: 0,
+          totalAssessmentsPassed: 0,
+          averageScore: 0,
+          totalTimeSpentSeconds: 0,
+        },
+        streak: {
+          currentStreak: 0,
+          longestStreak: 0,
+          lastActivityDate: '',
+          previousBrokenStreak: 0,
+        },
+      });
+    }
+
+    const todayKey = EconomyService.getEatTodayKey();
+    const lastDateStr = progress.streak?.lastActivityDate || '';
+    let isNewDay = false;
+
+    if (!lastDateStr) {
+      progress.streak.currentStreak = 1;
+      progress.streak.longestStreak = Math.max(1, progress.streak.longestStreak || 0);
+      progress.streak.lastActivityDate = todayKey;
+      isNewDay = true;
+    } else if (lastDateStr !== todayKey) {
+      const lastDate = new Date(`${lastDateStr}T00:00:00Z`);
+      const todayDate = new Date(`${todayKey}T00:00:00Z`);
+      const diffDays = Math.round(
+        (todayDate.getTime() - lastDate.getTime()) / (1000 * 3600 * 24)
+      );
+      if (diffDays === 1) {
+        progress.streak.currentStreak = (progress.streak.currentStreak || 0) + 1;
+        if (progress.streak.currentStreak > (progress.streak.longestStreak || 0)) {
+          progress.streak.longestStreak = progress.streak.currentStreak;
+        }
+      } else if (diffDays > 1) {
+        progress.streak.previousBrokenStreak = progress.streak.currentStreak || 0;
+        progress.streak.currentStreak = 1;
+      }
+      progress.streak.lastActivityDate = todayKey;
+      isNewDay = diffDays >= 1;
+    }
+
+    if (isNewDay) {
+      this.logDailyActivity(progress, { minutesDelta: 0 });
+      await progress.save();
+    }
+
+    let coinsAwarded = 0;
+    let newCoinBalance: number | undefined;
+
+    const streakAward = await EconomyService.awardMilestone({
+      userId: userObjectId,
+      milestoneKey: `STREAK:${todayKey}`,
+      amount: ACE_COINS_CONFIG.DAILY_STREAK_REWARD,
+      reason: `Daily Streak (${todayKey})`,
+    });
+    coinsAwarded += streakAward.coinsAwarded;
+    newCoinBalance = streakAward.newCoinBalance;
+
+    const curStreak = progress.streak?.currentStreak || 1;
+    if (isNewDay && curStreak >= 7 && curStreak % 7 === 0) {
+      const sevenAward = await EconomyService.awardMilestone({
+        userId: userObjectId,
+        milestoneKey: `STREAK_7:${curStreak}`,
+        amount: ACE_COINS_CONFIG.SEVEN_DAY_STREAK_BONUS,
+        reason: `${curStreak}-Day Streak Bonus`,
+      });
+      coinsAwarded += sevenAward.coinsAwarded;
+      if (sevenAward.awarded) newCoinBalance = sevenAward.newCoinBalance;
+    }
+
+    // Build rolling 7-day boolean activity strip ending on todayKey
+    const activeDates = new Set<string>(
+      (progress.dailyActivity || []).map((d: any) => String(d.date || ''))
+    );
+    activeDates.add(todayKey);
+    const todayUtc = new Date(`${todayKey}T00:00:00Z`);
+    const weekDays: boolean[] = [];
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date(todayUtc.getTime() - i * 86400000);
+      const key = d.toISOString().split('T')[0];
+      weekDays.push(activeDates.has(key) || (i < curStreak && activeDates.has(todayKey)));
+    }
+
+    return {
+      isNewDay: isNewDay || streakAward.awarded,
+      todayKey,
+      currentStreak: curStreak,
+      longestStreak: progress.streak?.longestStreak || curStreak,
+      coinsAwarded,
+      newCoinBalance,
+      weekDays,
+    };
+  }
 }

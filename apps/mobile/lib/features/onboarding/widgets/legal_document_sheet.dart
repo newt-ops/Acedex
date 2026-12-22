@@ -64,7 +64,7 @@ class _LegalDocumentSheetState extends State<LegalDocumentSheet> {
               ),
               (
                 'Ace Coins Rules',
-                'You earn +25 AC welcome bonus, +10 AC per unit completion, +5 AC per completed assessment, +5 AC daily streak (+50 AC at 7 days), and +10 AC per rewarded video ad. Unlocking a 15-question unit assessment costs 15 AC once per unit. Ace Coins carry no cash value.',
+                'You earn +25 AC welcome bonus, +5 AC per unit completion, +5 AC per completed assessment, +5 AC daily streak (+50 AC at 7 days), and +10 AC per rewarded video ad. Unlocking a 15-question unit assessment costs 15 AC once per unit. Ace Coins carry no cash value.',
               ),
               (
                 'Candidate Pass Integrity',

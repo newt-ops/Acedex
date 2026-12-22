@@ -309,6 +309,11 @@ void main() {
         tester.view.resetDevicePixelRatio();
       });
 
+      await AuthStorage.instance.setDailyReminder(
+        enabled: true,
+        hour: 19,
+        minute: 30,
+      );
       final mockAuth = MockLoginAuthService();
       bool homeReached = false;
 
@@ -373,6 +378,7 @@ void main() {
         tester.view.resetDevicePixelRatio();
       });
 
+      await AuthStorage.instance.setNeverAskReminder('+251912345678', true);
       final mockAuth = MockLoginAuthService();
       final mockBio = MockBiometricAuthService();
       bool homeReached = false;

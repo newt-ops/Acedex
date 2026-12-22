@@ -205,6 +205,42 @@ class _DailyReminderSetupScreenState extends State<DailyReminderSetupScreen>
     }
   }
 
+  Future<void> _handleNeverAskAgainTap() async {
+    if (_isSubmitting) return;
+    setState(() => _isSubmitting = true);
+    HapticFeedback.selectionClick();
+
+    final effectivePhone =
+        widget.phone ??
+        widget.user?.phone ??
+        await AuthStorage.instance.getLastPhone();
+    if (effectivePhone != null && effectivePhone.isNotEmpty) {
+      await AuthStorage.instance.setNeverAskReminder(effectivePhone, true);
+      await AuthStorage.instance.setNeedsReminderOnboarding(
+        effectivePhone,
+        false,
+      );
+    }
+
+    if (!mounted) return;
+    setState(() => _isSubmitting = false);
+
+    if (widget.onCompleted != null) {
+      widget.onCompleted!();
+      return;
+    }
+
+    if (widget.isOnboardingFlow) {
+      Navigator.of(context).pushNamedAndRemoveUntil(
+        '/home',
+        (route) => false,
+        arguments: widget.user,
+      );
+    } else {
+      Navigator.of(context).pop(false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -400,6 +436,30 @@ class _DailyReminderSetupScreenState extends State<DailyReminderSetupScreen>
                             ? _handleAddReminderTap
                             : _handleAllowTap),
                 ),
+
+                if (widget.isOnboardingFlow) ...[
+                  const SizedBox(height: 10),
+                  Center(
+                    child: TextButton(
+                      key: const Key('reminder_never_ask_again'),
+                      onPressed: _isSubmitting ? null : _handleNeverAskAgainTap,
+                      style: TextButton.styleFrom(
+                        foregroundColor: subtextColor,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 10,
+                        ),
+                      ),
+                      child: const Text(
+                        'Never ask again',
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),

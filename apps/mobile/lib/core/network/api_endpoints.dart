@@ -44,6 +44,7 @@ class ApiEndpoints {
   // Live Progress & Performance Analytics
   static const String progressAnalytics = '/api/v1/progress/analytics';
   static const String progressTasks = '/api/v1/progress/tasks';
+  static const String progressStreakCheckIn = '/api/v1/progress/streak/check-in';
 
   // AI Cross-Grade Topic Study & Gemini Planner
   static const String topicProgram = '/api/v1/topics/program';

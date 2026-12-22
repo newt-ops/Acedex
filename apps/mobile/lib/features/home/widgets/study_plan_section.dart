@@ -3,6 +3,7 @@ import 'package:hugeicons/hugeicons.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/ui/animations/bounceable.dart';
 import '../../../core/ui/feedback/acedex_dialog.dart';
+import '../../../core/ui/inputs/acedex_checkbox.dart';
 import '../models/dashboard_data.dart';
 import 'add_study_plan_sheet.dart';
 
@@ -368,30 +369,13 @@ class _StudyPlanSectionState extends State<StudyPlanSection> {
                     // Main row: Checkbox + Full-width Task Title
                     Row(
                       children: [
-                        AcedexBounceable(
-                          onTap: () => widget.onToggleTask(task.id),
-                          child: Container(
-                            width: 22,
-                            height: 22,
-                            decoration: BoxDecoration(
-                              color: task.completed ? primaryColor : raisedBg,
-                              borderRadius: BorderRadius.circular(7),
-                              border: Border.all(
-                                color: task.completed
-                                    ? primaryColor
-                                    : subtextColor,
-                                width: 1.8,
-                              ),
-                            ),
-                            alignment: Alignment.center,
-                            child: task.completed
-                                ? const Icon(
-                                    Icons.check_rounded,
-                                    size: 15,
-                                    color: Colors.white,
-                                  )
-                                : null,
-                          ),
+                        AcedexCheckbox(
+                          value: task.completed,
+                          onChanged: (_) => widget.onToggleTask(task.id),
+                          size: 22,
+                          semanticLabel: task.completed
+                              ? 'Mark ${task.title} incomplete'
+                              : 'Mark ${task.title} complete',
                         ),
                         const SizedBox(width: 10),
                         Expanded(

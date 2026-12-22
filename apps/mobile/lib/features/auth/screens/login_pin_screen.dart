@@ -156,7 +156,7 @@ class _LoginPinScreenState extends State<LoginPinScreen>
       await _biometricService.savePin(cleanPhone, _pin);
       await AuthStorage.instance.setSeenSplash(true);
       final needsReminderSetup =
-          await AuthStorage.instance.needsReminderOnboarding(cleanPhone);
+          await AuthStorage.instance.shouldPromptDailyReminder(cleanPhone);
       if (!mounted) return;
 
       _verifyWaveController.stop();
@@ -193,7 +193,7 @@ class _LoginPinScreenState extends State<LoginPinScreen>
             cachedProfile.phone != null &&
             AuthService.normalizePhone(cachedProfile.phone!) == cleanPhone) {
           final needsReminderSetup =
-              await AuthStorage.instance.needsReminderOnboarding(cleanPhone);
+              await AuthStorage.instance.shouldPromptDailyReminder(cleanPhone);
           if (!mounted) return;
           _verifyWaveController.stop();
           HapticFeedback.mediumImpact();
