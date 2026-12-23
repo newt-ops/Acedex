@@ -80,8 +80,34 @@ void main() {
     expect(challenge.lastCompletedDateKey, '2026-12-21');
   });
 
-  testWidgets('ChallengeCalendarScreen creates 30-day challenge and checks off Day 1',
+  testWidgets(
+      'ChallengeCalendarScreen walks through 4-step onboarding, allows battery, and checks off Day 1',
       (tester) async {
+    var batteryAllowed = false;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(reminderChannel, (call) async {
+      switch (call.method) {
+        case 'hasPermission':
+        case 'requestPermission':
+        case 'scheduleDailyReminder':
+        case 'syncChallengeReminderMeta':
+        case 'setSilentBypassEnabled':
+          return true;
+        case 'requestBatteryUnrestricted':
+          batteryAllowed = true;
+          return true;
+        case 'getReliabilityStatus':
+          return {
+            'notificationsEnabled': true,
+            'exactAlarmsAllowed': true,
+            'batteryUnrestricted': batteryAllowed,
+            'dndAccessGranted': false,
+            'silentBypassEnabled': false,
+          };
+      }
+      return null;
+    });
+
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.lightTheme,
@@ -94,18 +120,46 @@ void main() {
     await tester.tap(find.byKey(const Key('challenge_empty_create_btn')));
     await tester.pumpAndSettle();
 
+    // Step 1: Title
     await tester.enterText(
       find.byKey(const Key('challenge_title_input')),
       'Physics Sprint',
     );
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('challenge_next_button')));
+    await tester.pumpAndSettle();
+
+    // Step 2: Duration
+    await tester.tap(find.byKey(const Key('challenge_preset_60')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('challenge_next_button')));
+    await tester.pumpAndSettle();
+
+    // Step 3: Daily tasks
     await tester.enterText(
       find.byKey(const Key('challenge_task_input')),
       'Solve 20 questions',
     );
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('challenge_next_button')));
+    await tester.pumpAndSettle();
+
+    // Step 4: Reminder + Unrestricted Battery
+    expect(find.text('Unrestricted battery'), findsOneWidget);
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const Key('battery_unrestricted_row')),
+        matching: find.text('Allow'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Allowed'), findsNWidgets(2));
+
     await tester.tap(find.byKey(const Key('challenge_save_button')));
     await tester.pumpAndSettle();
 
     expect(find.text('Physics Sprint'), findsOneWidget);
+    expect(find.text('Day 1 / 60'), findsOneWidget);
     expect(find.byKey(const Key('challenge_day_tile_1')), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('challenge_day_tile_1')));
@@ -121,7 +175,8 @@ void main() {
 
     final active = ChallengeService.instance.activeChallenge;
     expect(active, isNotNull);
-    expect(active!.completedDaysCount, 1);
+    expect(active!.totalDays, 60);
+    expect(active.completedDaysCount, 1);
     expect(active.entryForDay(1).note, 'Finished kinematics problems');
     await tester.pump(const Duration(seconds: 4));
   });

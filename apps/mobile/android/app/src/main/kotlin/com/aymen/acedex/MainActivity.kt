@@ -15,10 +15,12 @@ class MainActivity : FlutterFragmentActivity() {
     companion object {
         private const val CHANNEL = "com.aymen.acedex/reminders"
         private const val REQUEST_NOTIFICATION_PERMISSION = 4409
+        private const val REQUEST_BATTERY_OPTIMIZATION = 4410
         private const val PERMISSION_POST_NOTIFICATIONS = "android.permission.POST_NOTIFICATIONS"
     }
 
     private var pendingPermissionResult: MethodChannel.Result? = null
+    private var pendingBatteryResult: MethodChannel.Result? = null
     private var initialLaunchRoute: String? = null
     private var reminderChannel: MethodChannel? = null
 
@@ -108,8 +110,22 @@ class MainActivity : FlutterFragmentActivity() {
                     )
                 }
                 "requestBatteryUnrestricted" -> {
-                    ReminderScheduler.requestIgnoreBatteryOptimizations(applicationContext)
-                    result.success(true)
+                    if (ReminderScheduler.isIgnoringBatteryOptimizations(applicationContext)) {
+                        result.success(true)
+                    } else {
+                        pendingBatteryResult?.success(
+                            ReminderScheduler.isIgnoringBatteryOptimizations(applicationContext)
+                        )
+                        pendingBatteryResult = result
+                        val launched = ReminderScheduler.requestIgnoreBatteryOptimizations(
+                            this,
+                            REQUEST_BATTERY_OPTIMIZATION
+                        )
+                        if (!launched) {
+                            pendingBatteryResult?.success(false)
+                            pendingBatteryResult = null
+                        }
+                    }
                 }
                 "openDndSettings" -> {
                     ReminderScheduler.openDndSettings(applicationContext)
@@ -149,6 +165,15 @@ class MainActivity : FlutterFragmentActivity() {
         }
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         startActivity(intent)
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQUEST_BATTERY_OPTIMIZATION) {
+            val unrestricted = ReminderScheduler.isIgnoringBatteryOptimizations(applicationContext)
+            pendingBatteryResult?.success(unrestricted)
+            pendingBatteryResult = null
+        }
     }
 
     override fun onRequestPermissionsResult(

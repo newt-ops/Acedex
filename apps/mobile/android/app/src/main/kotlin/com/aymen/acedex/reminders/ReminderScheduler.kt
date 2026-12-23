@@ -1,5 +1,6 @@
 package com.aymen.acedex.reminders
 
+import android.app.Activity
 import android.app.AlarmManager
 import android.app.Notification
 import android.app.NotificationChannel
@@ -112,23 +113,59 @@ object ReminderScheduler {
         return nm.isNotificationPolicyAccessGranted
     }
 
-    fun requestIgnoreBatteryOptimizations(context: Context) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return
-        val intent = if (!isIgnoringBatteryOptimizations(context)) {
-            Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
-                data = Uri.parse("package:${context.packageName}")
-            }
-        } else {
-            Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
-        }
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        try {
-            context.startActivity(intent)
-        } catch (_: Exception) {
-            val fallback = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).apply {
+    fun requestIgnoreBatteryOptimizations(
+        context: Context,
+        requestCode: Int? = null
+    ): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return true
+        if (isIgnoringBatteryOptimizations(context)) return true
+
+        val directIntent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
+            data = Uri.parse("package:${context.packageName}")
+            if (context !is Activity) {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
-            context.startActivity(fallback)
+        }
+        try {
+            if (context is Activity && requestCode != null) {
+                context.startActivityForResult(directIntent, requestCode)
+            } else {
+                context.startActivity(directIntent)
+            }
+            return true
+        } catch (_: Exception) {
+            // Fallback 1: Battery optimization list
+            try {
+                val listIntent = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).apply {
+                    if (context !is Activity) {
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                }
+                if (context is Activity && requestCode != null) {
+                    context.startActivityForResult(listIntent, requestCode)
+                } else {
+                    context.startActivity(listIntent)
+                }
+                return true
+            } catch (_: Exception) {
+                // Fallback 2: App info screen where user can set Battery -> Unrestricted
+                try {
+                    val detailsIntent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                        data = Uri.fromParts("package", context.packageName, null)
+                        if (context !is Activity) {
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
+                    }
+                    if (context is Activity && requestCode != null) {
+                        context.startActivityForResult(detailsIntent, requestCode)
+                    } else {
+                        context.startActivity(detailsIntent)
+                    }
+                    return true
+                } catch (_: Exception) {
+                    return false
+                }
+            }
         }
     }
 

@@ -182,13 +182,14 @@ class DailyReminderService {
     }
   }
 
-  Future<void> requestBatteryUnrestricted() async {
+  Future<bool> requestBatteryUnrestricted() async {
     try {
-      await _channel.invokeMethod<bool>('requestBatteryUnrestricted');
+      final result = await _channel.invokeMethod<bool>('requestBatteryUnrestricted');
+      return result ?? false;
     } on MissingPluginException {
-      // No-op
+      return true;
     } on PlatformException {
-      // No-op
+      return false;
     }
   }
 

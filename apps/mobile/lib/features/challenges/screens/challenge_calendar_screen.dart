@@ -22,7 +22,8 @@ class ChallengeCalendarScreen extends StatefulWidget {
       _ChallengeCalendarScreenState();
 }
 
-class _ChallengeCalendarScreenState extends State<ChallengeCalendarScreen> {
+class _ChallengeCalendarScreenState extends State<ChallengeCalendarScreen>
+    with WidgetsBindingObserver {
   ReminderReliabilityStatus _reliability = const ReminderReliabilityStatus();
 
   String get _userKey {
@@ -36,7 +37,28 @@ class _ChallengeCalendarScreenState extends State<ChallengeCalendarScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     unawaited(_init());
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_refreshReliability());
+    }
+  }
+
+  Future<void> _refreshReliability() async {
+    final status = await DailyReminderService.instance.getReliabilityStatus();
+    if (mounted) {
+      setState(() => _reliability = status);
+    }
   }
 
   Future<void> _init() async {

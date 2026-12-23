@@ -6,7 +6,14 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/ui/ui.dart';
 import '../models/challenge_models.dart';
 
-/// Minimalist bottom sheet for creating or editing a 30/60/90/Custom-day challenge.
+/// Full-screen 4-step onboarding wizard for creating or editing a
+/// 30 / 60 / 90 / Custom-day Study Challenge.
+///
+/// Steps:
+/// 1. Title
+/// 2. Duration (30d / 60d / 90d / Custom with live finish date)
+/// 3. Daily tasks checklist
+/// 4. Daily reminder time + live battery / silent-DND reliability checks
 class CreateChallengeSheet extends StatefulWidget {
   final StudyChallenge? initial;
   final Future<void> Function({
@@ -17,10 +24,13 @@ class CreateChallengeSheet extends StatefulWidget {
     required int reminderMinute,
     required bool silentBypassEnabled,
     required List<ChallengeTaskTemplate> dailyTasks,
-  })
-  onSave;
+  }) onSave;
 
-  const CreateChallengeSheet({super.key, this.initial, required this.onSave});
+  const CreateChallengeSheet({
+    super.key,
+    this.initial,
+    required this.onSave,
+  });
 
   static Future<void> show(
     BuildContext context, {
@@ -33,15 +43,13 @@ class CreateChallengeSheet extends StatefulWidget {
       required int reminderMinute,
       required bool silentBypassEnabled,
       required List<ChallengeTaskTemplate> dailyTasks,
-    })
-    onSave,
+    }) onSave,
   }) {
-    return showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      barrierColor: Colors.black.withValues(alpha: 0.55),
-      builder: (_) => CreateChallengeSheet(initial: initial, onSave: onSave),
+    return Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        fullscreenDialog: true,
+        builder: (_) => CreateChallengeSheet(initial: initial, onSave: onSave),
+      ),
     );
   }
 
@@ -49,8 +57,17 @@ class CreateChallengeSheet extends StatefulWidget {
   State<CreateChallengeSheet> createState() => _CreateChallengeSheetState();
 }
 
-class _CreateChallengeSheetState extends State<CreateChallengeSheet> {
+class _CreateChallengeSheetState extends State<CreateChallengeSheet>
+    with WidgetsBindingObserver {
+  static const int _totalSteps = 4;
   static const List<int> _presets = [30, 60, 90];
+  static const List<String> _months = [
+    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+  ];
+
+  late final PageController _pageCtrl;
+  int _step = 0;
 
   late final TextEditingController _titleCtrl;
   late final TextEditingController _customDaysCtrl;
@@ -65,6 +82,7 @@ class _CreateChallengeSheetState extends State<CreateChallengeSheet> {
   late bool _isPm;
   late List<ChallengeTaskTemplate> _tasks;
   bool _saving = false;
+  bool _checkingReliability = false;
   ReminderReliabilityStatus _reliability = const ReminderReliabilityStatus();
 
   late FixedExtentScrollController _hourCtrl;
@@ -74,6 +92,9 @@ class _CreateChallengeSheetState extends State<CreateChallengeSheet> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _pageCtrl = PageController();
+
     final init = widget.initial;
     _titleCtrl = TextEditingController(text: init?.title ?? '');
     _selectedDays = init?.totalDays ?? 30;
@@ -93,18 +114,43 @@ class _CreateChallengeSheetState extends State<CreateChallengeSheet> {
     _minCtrl = FixedExtentScrollController(initialItem: _minute);
     _periodCtrl = FixedExtentScrollController(initialItem: _isPm ? 1 : 0);
 
+    _titleCtrl.addListener(_onInputChanged);
+    _customDaysCtrl.addListener(_onInputChanged);
+    _taskInputCtrl.addListener(_onInputChanged);
     _loadReliability();
   }
 
+  void _onInputChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _loadReliability();
+    }
+  }
+
   Future<void> _loadReliability() async {
-    final status = await DailyReminderService.instance.getReliabilityStatus();
-    if (mounted) {
-      setState(() => _reliability = status);
+    if (_checkingReliability) return;
+    _checkingReliability = true;
+    try {
+      final status = await DailyReminderService.instance.getReliabilityStatus();
+      if (mounted) {
+        setState(() => _reliability = status);
+      }
+    } finally {
+      _checkingReliability = false;
     }
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _titleCtrl.removeListener(_onInputChanged);
+    _customDaysCtrl.removeListener(_onInputChanged);
+    _taskInputCtrl.removeListener(_onInputChanged);
+    _pageCtrl.dispose();
     _titleCtrl.dispose();
     _customDaysCtrl.dispose();
     _taskInputCtrl.dispose();
@@ -117,6 +163,29 @@ class _CreateChallengeSheetState extends State<CreateChallengeSheet> {
   int get _hour24 {
     if (_isPm) return _hour12 == 12 ? 12 : _hour12 + 12;
     return _hour12 == 12 ? 0 : _hour12;
+  }
+
+  int? get _effectiveDays {
+    if (!_isCustomDays) return _selectedDays;
+    final parsed = int.tryParse(_customDaysCtrl.text.trim());
+    if (parsed == null || parsed < 1 || parsed > 365) return null;
+    return parsed;
+  }
+
+  String _formattedEndDate() {
+    final days = _effectiveDays;
+    if (days == null) return '';
+    final start = widget.initial != null
+        ? StudyChallenge.parseDateKey(widget.initial!.startDateKey)
+        : DateTime.now();
+    final end = start.add(Duration(days: days - 1));
+    return '${end.day} ${_months[end.month - 1]} ${end.year}';
+  }
+
+  String get _formattedReminderTime {
+    final hh = _hour12.toString().padLeft(2, '0');
+    final mm = _minute.toString().padLeft(2, '0');
+    return '$hh:$mm ${_isPm ? 'PM' : 'AM'}';
   }
 
   void _addTask() {
@@ -134,43 +203,55 @@ class _CreateChallengeSheetState extends State<CreateChallengeSheet> {
     });
   }
 
-  Future<void> _submit() async {
-    final title = _titleCtrl.text.trim();
-    if (title.isEmpty) {
-      AcedexToast.show(
-        context,
-        message: 'Enter a challenge title',
-        type: AcedexToastType.warning,
-      );
+  bool get _canAdvance {
+    if (_step == 0) return _titleCtrl.text.trim().isNotEmpty;
+    if (_step == 1) return _effectiveDays != null;
+    return true;
+  }
+
+  void _goBack() {
+    FocusScope.of(context).unfocus();
+    if (_step == 0) {
+      Navigator.of(context).pop();
       return;
     }
+    setState(() => _step -= 1);
+    _pageCtrl.animateToPage(
+      _step,
+      duration: const Duration(milliseconds: 280),
+      curve: Curves.easeOutCubic,
+    );
+  }
 
-    int days = _selectedDays;
-    if (_isCustomDays) {
-      final parsed = int.tryParse(_customDaysCtrl.text.trim());
-      if (parsed == null || parsed < 1 || parsed > 365) {
-        AcedexToast.show(
-          context,
-          message: 'Enter days between 1 and 365',
-          type: AcedexToastType.warning,
-        );
-        return;
-      }
-      days = parsed;
+  void _goNext() {
+    FocusScope.of(context).unfocus();
+    if (!_canAdvance) return;
+    HapticFeedback.selectionClick();
+
+    // Auto-capture pending task text when leaving Step 3
+    if (_step == 2 && _taskInputCtrl.text.trim().isNotEmpty) {
+      _addTask();
     }
 
-    // Include unsaved text inside task input cleanly
-    final pendingTask = _taskInputCtrl.text.trim();
-    final finalTasks = [..._tasks];
-    if (pendingTask.isNotEmpty) {
-      finalTasks.add(
-        ChallengeTaskTemplate(
-          id: 't_${DateTime.now().microsecondsSinceEpoch}',
-          title: pendingTask,
-        ),
+    if (_step < _totalSteps - 1) {
+      setState(() => _step += 1);
+      _pageCtrl.animateToPage(
+        _step,
+        duration: const Duration(milliseconds: 280),
+        curve: Curves.easeOutCubic,
       );
+      if (_step == _totalSteps - 1) {
+        _loadReliability();
+      }
     }
+  }
 
+  Future<void> _submit() async {
+    final title = _titleCtrl.text.trim();
+    final days = _effectiveDays;
+    if (title.isEmpty || days == null) return;
+
+    FocusScope.of(context).unfocus();
     setState(() => _saving = true);
     try {
       if (_reminderEnabled) {
@@ -186,7 +267,7 @@ class _CreateChallengeSheetState extends State<CreateChallengeSheet> {
         reminderHour: _hour24,
         reminderMinute: _minute,
         silentBypassEnabled: _silentBypass,
-        dailyTasks: finalTasks,
+        dailyTasks: _tasks,
       );
       if (mounted) Navigator.of(context).pop();
     } finally {
@@ -194,537 +275,847 @@ class _CreateChallengeSheetState extends State<CreateChallengeSheet> {
     }
   }
 
+  Future<void> _requestBatteryUnrestricted() async {
+    HapticFeedback.selectionClick();
+    final granted =
+        await DailyReminderService.instance.requestBatteryUnrestricted();
+    if (!mounted) return;
+    await _loadReliability();
+    if (!mounted) return;
+    if (granted || _reliability.batteryUnrestricted) {
+      AcedexToast.show(
+        context,
+        message: 'Battery unrestricted enabled',
+        type: AcedexToastType.success,
+      );
+    }
+  }
+
+  Future<void> _requestNotifications() async {
+    HapticFeedback.selectionClick();
+    final granted = await DailyReminderService.instance.requestPermission();
+    if (!mounted) return;
+    await _loadReliability();
+    if (!granted && mounted) {
+      await DailyReminderService.instance.openNotificationSettings();
+    }
+  }
+
+  Future<void> _toggleSilentBypass(bool value) async {
+    setState(() => _silentBypass = value);
+    await DailyReminderService.instance.setSilentBypassEnabled(value);
+    if (value && !_reliability.dndAccessGranted) {
+      await DailyReminderService.instance.openDndSettings();
+      await _loadReliability();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final sheetBg = AppColors.cardBackground(context);
+    final bgColor = AppColors.appBackground(context);
+    final cardBg = AppColors.cardBackground(context);
     final mutedBg = AppColors.mutedSurface(context);
     final lineColor = AppColors.border(context);
     final subtext = isDark ? AppColors.darkSubtext : AppColors.lightSubtext;
     final accent = isDark ? AppColors.accentDark : AppColors.accentLight;
-    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+    final accentSoft =
+        isDark ? AppColors.accentSoftDark : AppColors.accentSoftLight;
 
-    return Container(
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.of(context).size.height * 0.90,
-      ),
-      padding: EdgeInsets.only(bottom: bottomInset),
-      decoration: BoxDecoration(
-        color: sheetBg,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-        border: Border(top: BorderSide(color: lineColor)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Drag Handle + Header
-            Padding(
-              padding: const EdgeInsets.fromLTRB(18, 10, 14, 10),
-              child: Column(
-                children: [
-                  Container(
-                    width: 36,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: lineColor,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        widget.initial == null
-                            ? 'New Challenge'
-                            : 'Edit Challenge',
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: -0.3,
+    final progress = (_step + 1) / _totalSteps;
+
+    return PopScope(
+      canPop: _step == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _step > 0) _goBack();
+      },
+      child: Scaffold(
+        backgroundColor: bgColor,
+        body: SafeArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Onboarding Header: Back/Close + Step Progress + Counter
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+                child: Row(
+                  children: [
+                    AcedexBounceable(
+                      onTap: _goBack,
+                      child: Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: cardBg,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: lineColor),
+                        ),
+                        alignment: Alignment.center,
+                        child: HugeIcon(
+                          icon: _step == 0
+                              ? HugeIcons.strokeRoundedCancel01
+                              : HugeIcons.strokeRoundedArrowLeft01,
+                          size: 18,
                           color: theme.colorScheme.onSurface,
                         ),
                       ),
-                      AcedexBounceable(
-                        onTap: () => Navigator.of(context).pop(),
-                        child: Container(
-                          width: 32,
-                          height: 32,
-                          decoration: BoxDecoration(
-                            color: mutedBg,
-                            shape: BoxShape.circle,
-                            border: Border.all(color: lineColor),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(999),
+                        child: TweenAnimationBuilder<double>(
+                          tween: Tween(begin: 0.25, end: progress),
+                          duration: const Duration(milliseconds: 280),
+                          curve: Curves.easeOutCubic,
+                          builder: (_, value, _) => LinearProgressIndicator(
+                            value: value,
+                            minHeight: 6,
+                            backgroundColor: mutedBg,
+                            valueColor: AlwaysStoppedAnimation<Color>(accent),
                           ),
-                          alignment: Alignment.center,
-                          child: HugeIcon(
-                            icon: HugeIcons.strokeRoundedCancel01,
-                            size: 16,
-                            color: theme.colorScheme.onSurface,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            Divider(height: 1, color: lineColor),
-
-            // Form Body
-            Flexible(
-              child: SingleChildScrollView(
-                physics: const BouncingScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    // Title Input
-                    TextField(
-                      key: const Key('challenge_title_input'),
-                      controller: _titleCtrl,
-                      maxLength: 80,
-                      textCapitalization: TextCapitalization.sentences,
-                      decoration: InputDecoration(
-                        hintText: 'Challenge title (e.g. EUEE Math Grind)',
-                        counterText: '',
-                        filled: true,
-                        fillColor: mutedBg,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          borderSide: BorderSide(color: lineColor),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          borderSide: BorderSide(color: lineColor),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          borderSide: BorderSide(color: accent, width: 1.4),
-                        ),
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 13,
                         ),
                       ),
                     ),
-
-                    const SizedBox(height: 16),
-
-                    // Duration Selector (30 / 60 / 90 / Custom)
-                    Row(
-                      children: [
-                        for (final p in _presets) ...[
-                          Expanded(
-                            child: AcedexBounceable(
-                              onTap: () {
-                                HapticFeedback.selectionClick();
-                                setState(() {
-                                  _isCustomDays = false;
-                                  _selectedDays = p;
-                                });
-                              },
-                              child: Container(
-                                key: Key('challenge_preset_$p'),
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 10,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: (!_isCustomDays && _selectedDays == p)
-                                      ? accent
-                                      : mutedBg,
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(
-                                    color:
-                                        (!_isCustomDays && _selectedDays == p)
-                                        ? accent
-                                        : lineColor,
-                                  ),
-                                ),
-                                alignment: Alignment.center,
-                                child: Text(
-                                  '${p}d',
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w800,
-                                    color:
-                                        (!_isCustomDays && _selectedDays == p)
-                                        ? Colors.white
-                                        : theme.colorScheme.onSurface,
-                                    fontFeatures: const [
-                                      FontFeature.tabularFigures(),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                        ],
-                        Expanded(
-                          child: AcedexBounceable(
-                            onTap: () {
-                              HapticFeedback.selectionClick();
-                              setState(() => _isCustomDays = true);
-                            },
-                            child: Container(
-                              key: const Key('challenge_preset_custom'),
-                              padding: const EdgeInsets.symmetric(vertical: 10),
-                              decoration: BoxDecoration(
-                                color: _isCustomDays ? accent : mutedBg,
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(
-                                  color: _isCustomDays ? accent : lineColor,
-                                ),
-                              ),
-                              alignment: Alignment.center,
-                              child: Text(
-                                'Custom',
-                                style: TextStyle(
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.w800,
-                                  color: _isCustomDays
-                                      ? Colors.white
-                                      : theme.colorScheme.onSurface,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-
-                    if (_isCustomDays) ...[
-                      const SizedBox(height: 10),
-                      TextField(
-                        key: const Key('challenge_custom_days_input'),
-                        controller: _customDaysCtrl,
-                        keyboardType: TextInputType.number,
-                        inputFormatters: [
-                          FilteringTextInputFormatter.digitsOnly,
-                          LengthLimitingTextInputFormatter(3),
-                        ],
-                        decoration: InputDecoration(
-                          hintText: 'Days (1–365)',
-                          filled: true,
-                          fillColor: mutedBg,
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(14),
-                            borderSide: BorderSide(color: lineColor),
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(14),
-                            borderSide: BorderSide(color: lineColor),
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(14),
-                            borderSide: BorderSide(color: accent, width: 1.4),
-                          ),
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 12,
-                          ),
-                        ),
+                    const SizedBox(width: 14),
+                    Text(
+                      '${_step + 1}/$_totalSteps',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w800,
+                        color: subtext,
+                        fontFeatures: const [FontFeature.tabularFigures()],
                       ),
-                    ],
-
-                    const SizedBox(height: 18),
-
-                    // Daily Checklist Builder
-                    Row(
-                      children: [
-                        Expanded(
-                          child: TextField(
-                            key: const Key('challenge_task_input'),
-                            controller: _taskInputCtrl,
-                            textInputAction: TextInputAction.done,
-                            onSubmitted: (_) => _addTask(),
-                            decoration: InputDecoration(
-                              hintText: 'Daily task (e.g. Solve 20 Qs)',
-                              filled: true,
-                              fillColor: mutedBg,
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(14),
-                                borderSide: BorderSide(color: lineColor),
-                              ),
-                              enabledBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(14),
-                                borderSide: BorderSide(color: lineColor),
-                              ),
-                              focusedBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(14),
-                                borderSide: BorderSide(
-                                  color: accent,
-                                  width: 1.4,
-                                ),
-                              ),
-                              contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                                vertical: 11,
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        AcedexBounceable(
-                          onTap: _addTask,
-                          child: Container(
-                            width: 44,
-                            height: 44,
-                            decoration: BoxDecoration(
-                              color: accent,
-                              borderRadius: BorderRadius.circular(13),
-                            ),
-                            alignment: Alignment.center,
-                            child: const Icon(
-                              Icons.add_rounded,
-                              color: Colors.white,
-                              size: 22,
-                            ),
-                          ),
-                        ),
-                      ],
                     ),
-
-                    if (_tasks.isNotEmpty) ...[
-                      const SizedBox(height: 10),
-                      for (var i = 0; i < _tasks.length; i++)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 6),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 9,
-                            ),
-                            decoration: BoxDecoration(
-                              color: mutedBg,
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: lineColor),
-                            ),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    _tasks[i].title,
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w600,
-                                      color: theme.colorScheme.onSurface,
-                                    ),
-                                  ),
-                                ),
-                                GestureDetector(
-                                  onTap: () =>
-                                      setState(() => _tasks.removeAt(i)),
-                                  child: Icon(
-                                    Icons.close_rounded,
-                                    size: 16,
-                                    color: subtext,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                    ],
-
-                    const SizedBox(height: 18),
-                    Divider(height: 1, color: lineColor),
-                    const SizedBox(height: 14),
-
-                    // Daily Reminder Toggle
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          'Daily Reminder',
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                            color: theme.colorScheme.onSurface,
-                          ),
-                        ),
-                        AcedexToggle(
-                          value: _reminderEnabled,
-                          onChanged: (v) =>
-                              setState(() => _reminderEnabled = v),
-                        ),
-                      ],
-                    ),
-
-                    if (_reminderEnabled) ...[
-                      const SizedBox(height: 12),
-                      AcedexWheelPickerBox(
-                        borderRadius: 18,
-                        bandHeight: 38,
-                        bandColor: mutedBg,
-                        backgroundColor: sheetBg,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 6,
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: AcedexWheelColumn(
-                                width: null,
-                                height: 112,
-                                itemExtent: 36,
-                                perspective: 0.002,
-                                selectedFontSize: 18,
-                                unselectedFontSize: 14,
-                                enableHaptics: true,
-                                controller: _hourCtrl,
-                                itemCount: 12,
-                                selectedIndex: _hour12 - 1,
-                                labelBuilder: (i) =>
-                                    (i + 1).toString().padLeft(2, '0'),
-                                onChanged: (idx) =>
-                                    setState(() => _hour12 = idx + 1),
-                                selectedColor: theme.colorScheme.onSurface,
-                                unselectedColor: subtext,
-                              ),
-                            ),
-                            Text(
-                              ':',
-                              style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.w800,
-                                color: theme.colorScheme.onSurface,
-                              ),
-                            ),
-                            Expanded(
-                              child: AcedexWheelColumn(
-                                width: null,
-                                height: 112,
-                                itemExtent: 36,
-                                perspective: 0.002,
-                                selectedFontSize: 18,
-                                unselectedFontSize: 14,
-                                enableHaptics: true,
-                                controller: _minCtrl,
-                                itemCount: 60,
-                                selectedIndex: _minute,
-                                labelBuilder: (i) =>
-                                    i.toString().padLeft(2, '0'),
-                                onChanged: (idx) =>
-                                    setState(() => _minute = idx),
-                                selectedColor: theme.colorScheme.onSurface,
-                                unselectedColor: subtext,
-                              ),
-                            ),
-                            Expanded(
-                              child: AcedexWheelColumn(
-                                width: null,
-                                height: 112,
-                                itemExtent: 36,
-                                perspective: 0.002,
-                                selectedFontSize: 18,
-                                unselectedFontSize: 14,
-                                enableHaptics: true,
-                                controller: _periodCtrl,
-                                itemCount: 2,
-                                selectedIndex: _isPm ? 1 : 0,
-                                labelBuilder: (i) => i == 0 ? 'AM' : 'PM',
-                                onChanged: (idx) =>
-                                    setState(() => _isPm = idx == 1),
-                                selectedColor: theme.colorScheme.onSurface,
-                                unselectedColor: subtext,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-
-                      // Silent / DND Alarm Bypass
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            'Alarm in Silent',
-                            style: TextStyle(
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w600,
-                              color: theme.colorScheme.onSurface,
-                            ),
-                          ),
-                          AcedexToggle(
-                            value: _silentBypass,
-                            onChanged: (v) async {
-                              setState(() => _silentBypass = v);
-                              if (v && !_reliability.dndAccessGranted) {
-                                await DailyReminderService.instance
-                                    .openDndSettings();
-                                await _loadReliability();
-                              }
-                            },
-                          ),
-                        ],
-                      ),
-
-                      if (!_reliability.batteryUnrestricted) ...[
-                        const SizedBox(height: 10),
-                        AcedexBounceable(
-                          onTap: () async {
-                            await DailyReminderService.instance
-                                .requestBatteryUnrestricted();
-                            await _loadReliability();
-                          },
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 9,
-                            ),
-                            decoration: BoxDecoration(
-                              color: mutedBg,
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: lineColor),
-                            ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text(
-                                  'Allow unrestricted battery',
-                                  style: TextStyle(
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.w600,
-                                    color: theme.colorScheme.onSurface,
-                                  ),
-                                ),
-                                Text(
-                                  'Fix',
-                                  style: TextStyle(
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.w700,
-                                    color: accent,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
-                    ],
                   ],
                 ),
               ),
-            ),
 
-            // Sticky Primary CTA
-            Padding(
-              padding: const EdgeInsets.fromLTRB(18, 10, 18, 16),
-              child: AcedexButton(
-                key: const Key('challenge_save_button'),
-                label: widget.initial == null ? 'Start Challenge' : 'Save',
-                isLoading: _saving,
-                onPressed: _saving ? null : _submit,
+              // Step Pages
+              Expanded(
+                child: PageView(
+                  controller: _pageCtrl,
+                  physics: const NeverScrollableScrollPhysics(),
+                  children: [
+                    _buildTitleStep(
+                      theme: theme,
+                      cardBg: cardBg,
+                      lineColor: lineColor,
+                      accent: accent,
+                      accentSoft: accentSoft,
+                    ),
+                    _buildDurationStep(
+                      theme: theme,
+                      cardBg: cardBg,
+                      mutedBg: mutedBg,
+                      lineColor: lineColor,
+                      subtext: subtext,
+                      accent: accent,
+                      accentSoft: accentSoft,
+                    ),
+                    _buildTasksStep(
+                      theme: theme,
+                      cardBg: cardBg,
+                      mutedBg: mutedBg,
+                      lineColor: lineColor,
+                      subtext: subtext,
+                      accent: accent,
+                    ),
+                    _buildReminderStep(
+                      theme: theme,
+                      cardBg: cardBg,
+                      mutedBg: mutedBg,
+                      lineColor: lineColor,
+                      subtext: subtext,
+                      accent: accent,
+                      accentSoft: accentSoft,
+                    ),
+                  ],
+                ),
+              ),
+
+              // Sticky Bottom Action Bar
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+                child: _step < _totalSteps - 1
+                    ? AcedexButton(
+                        key: const Key('challenge_next_button'),
+                        label: _step == 2 &&
+                                _tasks.isEmpty &&
+                                _taskInputCtrl.text.trim().isEmpty
+                            ? 'Skip'
+                            : 'Continue',
+                        onPressed: _canAdvance ? _goNext : null,
+                      )
+                    : AcedexButton(
+                        key: const Key('challenge_save_button'),
+                        label: widget.initial == null
+                            ? 'Start Challenge'
+                            : 'Save',
+                        isLoading: _saving,
+                        onPressed: _saving ? null : _submit,
+                      ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStepHeader({
+    required ThemeData theme,
+    required Color accent,
+    required Color accentSoft,
+    required dynamic icon,
+    required String title,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 48,
+          height: 48,
+          decoration: BoxDecoration(
+            color: accentSoft,
+            borderRadius: BorderRadius.circular(14),
+          ),
+          alignment: Alignment.center,
+          child: HugeIcon(icon: icon, size: 24, color: accent),
+        ),
+        const SizedBox(height: 18),
+        Text(
+          title,
+          style: TextStyle(
+            fontSize: 27,
+            fontWeight: FontWeight.w900,
+            letterSpacing: -0.6,
+            height: 1.12,
+            color: theme.colorScheme.onSurface,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildTitleStep({
+    required ThemeData theme,
+    required Color cardBg,
+    required Color lineColor,
+    required Color accent,
+    required Color accentSoft,
+  }) {
+    return SingleChildScrollView(
+      physics: const BouncingScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(22, 28, 22, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _buildStepHeader(
+            theme: theme,
+            accent: accent,
+            accentSoft: accentSoft,
+            icon: HugeIcons.strokeRoundedFlag02,
+            title: 'Name your\nchallenge',
+          ),
+          const SizedBox(height: 28),
+          TextField(
+            key: const Key('challenge_title_input'),
+            controller: _titleCtrl,
+            autofocus: widget.initial == null,
+            maxLength: 80,
+            textCapitalization: TextCapitalization.sentences,
+            textInputAction: TextInputAction.next,
+            onSubmitted: (_) => _goNext(),
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              color: theme.colorScheme.onSurface,
+            ),
+            decoration: InputDecoration(
+              hintText: 'EUEE Math Grind',
+              counterText: '',
+              filled: true,
+              fillColor: cardBg,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(16),
+                borderSide: BorderSide(color: lineColor),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(16),
+                borderSide: BorderSide(color: lineColor),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(16),
+                borderSide: BorderSide(color: accent, width: 1.6),
+              ),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 16,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDurationStep({
+    required ThemeData theme,
+    required Color cardBg,
+    required Color mutedBg,
+    required Color lineColor,
+    required Color subtext,
+    required Color accent,
+    required Color accentSoft,
+  }) {
+    final endStr = _formattedEndDate();
+
+    return SingleChildScrollView(
+      physics: const BouncingScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(22, 28, 22, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _buildStepHeader(
+            theme: theme,
+            accent: accent,
+            accentSoft: accentSoft,
+            icon: HugeIcons.strokeRoundedCalendar03,
+            title: 'Choose\nduration',
+          ),
+          if (endStr.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Text(
+              'Ends $endStr',
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: subtext,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ],
+          const SizedBox(height: 24),
+          GridView.count(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            crossAxisCount: 2,
+            crossAxisSpacing: 12,
+            mainAxisSpacing: 12,
+            childAspectRatio: 1.45,
+            children: [
+              for (final p in _presets)
+                _buildDurationTile(
+                  key: Key('challenge_preset_$p'),
+                  label: '$p',
+                  unit: 'days',
+                  selected: !_isCustomDays && _selectedDays == p,
+                  theme: theme,
+                  cardBg: cardBg,
+                  lineColor: lineColor,
+                  subtext: subtext,
+                  accent: accent,
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    setState(() {
+                      _isCustomDays = false;
+                      _selectedDays = p;
+                    });
+                  },
+                ),
+              _buildDurationTile(
+                key: const Key('challenge_preset_custom'),
+                label: 'Custom',
+                unit: '1–365',
+                selected: _isCustomDays,
+                theme: theme,
+                cardBg: cardBg,
+                lineColor: lineColor,
+                subtext: subtext,
+                accent: accent,
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  setState(() => _isCustomDays = true);
+                },
+              ),
+            ],
+          ),
+          if (_isCustomDays) ...[
+            const SizedBox(height: 16),
+            TextField(
+              key: const Key('challenge_custom_days_input'),
+              controller: _customDaysCtrl,
+              autofocus: true,
+              keyboardType: TextInputType.number,
+              inputFormatters: [
+                FilteringTextInputFormatter.digitsOnly,
+                LengthLimitingTextInputFormatter(3),
+              ],
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+                color: theme.colorScheme.onSurface,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+              decoration: InputDecoration(
+                hintText: '45',
+                suffixText: 'days',
+                filled: true,
+                fillColor: cardBg,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  borderSide: BorderSide(color: lineColor),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  borderSide: BorderSide(color: lineColor),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  borderSide: BorderSide(color: accent, width: 1.6),
+                ),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 15,
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDurationTile({
+    required Key key,
+    required String label,
+    required String unit,
+    required bool selected,
+    required ThemeData theme,
+    required Color cardBg,
+    required Color lineColor,
+    required Color subtext,
+    required Color accent,
+    required VoidCallback onTap,
+  }) {
+    return AcedexBounceable(
+      onTap: onTap,
+      child: AnimatedContainer(
+        key: key,
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeOutCubic,
+        decoration: BoxDecoration(
+          color: selected ? accent : cardBg,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: selected ? accent : lineColor,
+            width: selected ? 1.6 : 1.0,
+          ),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: label == 'Custom' ? 20 : 28,
+                fontWeight: FontWeight.w900,
+                letterSpacing: -0.6,
+                color: selected ? Colors.white : theme.colorScheme.onSurface,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              unit,
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+                color: selected
+                    ? Colors.white.withValues(alpha: 0.85)
+                    : subtext,
               ),
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildTasksStep({
+    required ThemeData theme,
+    required Color cardBg,
+    required Color mutedBg,
+    required Color lineColor,
+    required Color subtext,
+    required Color accent,
+  }) {
+    final isDark = theme.brightness == Brightness.dark;
+    final accentSoft =
+        isDark ? AppColors.accentSoftDark : AppColors.accentSoftLight;
+
+    return SingleChildScrollView(
+      physics: const BouncingScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(22, 28, 22, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _buildStepHeader(
+            theme: theme,
+            accent: accent,
+            accentSoft: accentSoft,
+            icon: HugeIcons.strokeRoundedCheckList,
+            title: 'Plan daily\ntasks',
+          ),
+          const SizedBox(height: 24),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  key: const Key('challenge_task_input'),
+                  controller: _taskInputCtrl,
+                  textInputAction: TextInputAction.done,
+                  onSubmitted: (_) => _addTask(),
+                  decoration: InputDecoration(
+                    hintText: 'Solve 20 questions',
+                    filled: true,
+                    fillColor: cardBg,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: BorderSide(color: lineColor),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: BorderSide(color: lineColor),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: BorderSide(color: accent, width: 1.5),
+                    ),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 14,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              AcedexBounceable(
+                onTap: _addTask,
+                child: Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: accent,
+                    borderRadius: BorderRadius.circular(15),
+                  ),
+                  alignment: Alignment.center,
+                  child: const Icon(
+                    Icons.add_rounded,
+                    color: Colors.white,
+                    size: 24,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (_tasks.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            for (var i = 0; i < _tasks.length; i++)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
+                  ),
+                  decoration: BoxDecoration(
+                    color: cardBg,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: lineColor),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          _tasks[i].title,
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: theme.colorScheme.onSurface,
+                          ),
+                        ),
+                      ),
+                      GestureDetector(
+                        onTap: () => setState(() => _tasks.removeAt(i)),
+                        child: Icon(
+                          Icons.close_rounded,
+                          size: 18,
+                          color: subtext,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildReminderStep({
+    required ThemeData theme,
+    required Color cardBg,
+    required Color mutedBg,
+    required Color lineColor,
+    required Color subtext,
+    required Color accent,
+    required Color accentSoft,
+  }) {
+    return SingleChildScrollView(
+      physics: const BouncingScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(22, 24, 22, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _buildStepHeader(
+            theme: theme,
+            accent: accent,
+            accentSoft: accentSoft,
+            icon: HugeIcons.strokeRoundedNotification01,
+            title: 'Daily reminder',
+          ),
+          const SizedBox(height: 18),
+
+          // Enable Toggle Row
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            decoration: BoxDecoration(
+              color: cardBg,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: lineColor),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  _reminderEnabled ? _formattedReminderTime : 'Off',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                    color: _reminderEnabled ? accent : subtext,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+                AcedexToggle(
+                  value: _reminderEnabled,
+                  onChanged: (v) => setState(() => _reminderEnabled = v),
+                ),
+              ],
+            ),
+          ),
+
+          if (_reminderEnabled) ...[
+            const SizedBox(height: 14),
+            AcedexWheelPickerBox(
+              borderRadius: 20,
+              bandHeight: 42,
+              bandColor: mutedBg,
+              backgroundColor: cardBg,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: AcedexWheelColumn(
+                      width: null,
+                      height: 128,
+                      itemExtent: 40,
+                      perspective: 0.002,
+                      selectedFontSize: 20,
+                      unselectedFontSize: 15,
+                      enableHaptics: true,
+                      controller: _hourCtrl,
+                      itemCount: 12,
+                      selectedIndex: _hour12 - 1,
+                      labelBuilder: (i) => (i + 1).toString().padLeft(2, '0'),
+                      onChanged: (idx) => setState(() => _hour12 = idx + 1),
+                      selectedColor: theme.colorScheme.onSurface,
+                      unselectedColor: subtext,
+                    ),
+                  ),
+                  Text(
+                    ':',
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                      color: theme.colorScheme.onSurface,
+                    ),
+                  ),
+                  Expanded(
+                    child: AcedexWheelColumn(
+                      width: null,
+                      height: 128,
+                      itemExtent: 40,
+                      perspective: 0.002,
+                      selectedFontSize: 20,
+                      unselectedFontSize: 15,
+                      enableHaptics: true,
+                      controller: _minCtrl,
+                      itemCount: 60,
+                      selectedIndex: _minute,
+                      labelBuilder: (i) => i.toString().padLeft(2, '0'),
+                      onChanged: (idx) => setState(() => _minute = idx),
+                      selectedColor: theme.colorScheme.onSurface,
+                      unselectedColor: subtext,
+                    ),
+                  ),
+                  Expanded(
+                    child: AcedexWheelColumn(
+                      width: null,
+                      height: 128,
+                      itemExtent: 40,
+                      perspective: 0.002,
+                      selectedFontSize: 20,
+                      unselectedFontSize: 15,
+                      enableHaptics: true,
+                      controller: _periodCtrl,
+                      itemCount: 2,
+                      selectedIndex: _isPm ? 1 : 0,
+                      labelBuilder: (i) => i == 0 ? 'AM' : 'PM',
+                      onChanged: (idx) => setState(() => _isPm = idx == 1),
+                      selectedColor: theme.colorScheme.onSurface,
+                      unselectedColor: subtext,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            const SizedBox(height: 14),
+
+            // Reliability Group Card
+            Container(
+              decoration: BoxDecoration(
+                color: cardBg,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: lineColor),
+              ),
+              child: Column(
+                children: [
+                  _buildStatusRow(
+                    theme: theme,
+                    label: 'Notifications',
+                    allowed: _reliability.notificationsEnabled,
+                    accent: accent,
+                    actionLabel: 'Allow',
+                    onTap: _requestNotifications,
+                  ),
+                  Divider(height: 1, color: lineColor),
+                  _buildStatusRow(
+                    key: const Key('battery_unrestricted_row'),
+                    theme: theme,
+                    label: 'Unrestricted battery',
+                    allowed: _reliability.batteryUnrestricted,
+                    accent: accent,
+                    actionLabel: 'Allow',
+                    onTap: _requestBatteryUnrestricted,
+                  ),
+                  Divider(height: 1, color: lineColor),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 11,
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Alarm in Silent',
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w600,
+                            color: theme.colorScheme.onSurface,
+                          ),
+                        ),
+                        AcedexToggle(
+                          value: _silentBypass,
+                          onChanged: _toggleSilentBypass,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStatusRow({
+    Key? key,
+    required ThemeData theme,
+    required String label,
+    required bool allowed,
+    required Color accent,
+    required String actionLabel,
+    required VoidCallback onTap,
+  }) {
+    return Padding(
+      key: key,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 13.5,
+              fontWeight: FontWeight.w600,
+              color: theme.colorScheme.onSurface,
+            ),
+          ),
+          if (allowed)
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.check_circle_rounded, size: 17, color: accent),
+                const SizedBox(width: 5),
+                Text(
+                  'Allowed',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: accent,
+                  ),
+                ),
+              ],
+            )
+          else
+            AcedexBounceable(
+              onTap: onTap,
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                decoration: BoxDecoration(
+                  color: accent,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  actionLabel,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
