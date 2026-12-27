@@ -7,6 +7,7 @@ import android.os.Build
 import android.provider.Settings
 import com.aymen.acedex.reminders.ReminderScheduler
 import com.aymen.acedex.updater.AppUpdaterPlugin
+import com.aymen.acedex.widget.CountdownWidgetPlugin
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -37,6 +38,7 @@ class MainActivity : FlutterFragmentActivity() {
         super.configureFlutterEngine(flutterEngine)
         initialLaunchRoute = intent?.getStringExtra("route")
         AppUpdaterPlugin.register(applicationContext, flutterEngine.dartExecutor.binaryMessenger)
+        CountdownWidgetPlugin.register(applicationContext, flutterEngine.dartExecutor.binaryMessenger)
 
         val channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL)
         reminderChannel = channel

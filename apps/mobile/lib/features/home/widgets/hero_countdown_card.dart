@@ -1,9 +1,12 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:hugeicons/hugeicons.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/ui/animations/bounceable.dart';
 import '../../../core/ui/display/flip_clock_tile.dart';
+import '../../../core/ui/feedback/acedex_dialog.dart';
+import '../../../core/widgets/countdown_widget_service.dart';
 
 /// EUEE Remaining Study Time Flip Clock Countdown Card
 ///
@@ -65,6 +68,7 @@ class _HeroCountdownCardState extends State<HeroCountdownCard> {
   void initState() {
     super.initState();
     _recomputeCountdown();
+    unawaited(CountdownWidgetService.instance.syncTargetDate(_effectiveTarget));
     _tickTimer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted) return;
       setState(() {
@@ -79,7 +83,23 @@ class _HeroCountdownCardState extends State<HeroCountdownCard> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.targetDate != widget.targetDate) {
       setState(_recomputeCountdown);
+      unawaited(
+        CountdownWidgetService.instance.syncTargetDate(_effectiveTarget),
+      );
     }
+  }
+
+  Future<void> _onAddWidgetTap() async {
+    HapticFeedback.selectionClick();
+    await CountdownWidgetService.instance.syncTargetDate(_effectiveTarget);
+    final accepted = await CountdownWidgetService.instance.requestPinWidget();
+    if (!mounted || accepted) return;
+    await showAcedexDialog<void>(
+      context,
+      title: 'Add Widget',
+      message: 'Touch and hold your home screen, open Widgets, and pick Acedex.',
+      confirmLabel: 'OK',
+    );
   }
 
   @override
@@ -171,6 +191,34 @@ class _HeroCountdownCardState extends State<HeroCountdownCard> {
                         ),
                       ),
                     ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Tooltip(
+                message: 'Add home widget',
+                child: Semantics(
+                  button: true,
+                  label: 'Add countdown widget to home screen',
+                  child: AcedexBounceable(
+                    key: const Key('add_countdown_widget_button'),
+                    scaleFactor: 0.9,
+                    onTap: _onAddWidgetTap,
+                    child: Container(
+                      width: 26,
+                      height: 26,
+                      decoration: BoxDecoration(
+                        color: mutedBg,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: lineBorder, width: 1),
+                      ),
+                      alignment: Alignment.center,
+                      child: HugeIcon(
+                        icon: HugeIcons.strokeRoundedPlusSignSquare,
+                        color: primaryColor,
+                        size: 14,
+                      ),
+                    ),
                   ),
                 ),
               ),

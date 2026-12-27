@@ -68,6 +68,23 @@
             </intent-filter>
         </receiver>
 
+        <receiver
+            android:name="com.aymen.acedex.widget.EueeCountdownWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_euee_countdown_desc">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/euee_countdown_widget_info" />
+        </receiver>
+
         <!-- Keep Unity Ads fullscreen activity inside Acedex's own Android task
              so it never shows up as a duplicate card in Android Recents. -->
         <activity

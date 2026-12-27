@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:acedex/core/theme/app_theme.dart';
 import 'package:acedex/core/ui/display/flip_clock_tile.dart';
@@ -68,5 +69,57 @@ void main() {
 
     final sampleText = tester.widget<Text>(find.text('41').first);
     expect(sampleText.style?.color, Colors.white);
+  });
+
+  testWidgets('Add widget button syncs target date and calls requestPinWidget',
+      (tester) async {
+    const channel = MethodChannel('com.aymen.acedex/countdown_widget');
+    final calls = <String>[];
+    var pinResult = true;
+
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+      calls.add(call.method);
+      if (call.method == 'requestPinWidget') return pinResult;
+      return true;
+    });
+    addTearDown(() {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, null);
+    });
+
+    final futureTarget = DateTime.now().add(const Duration(days: 30));
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: Scaffold(
+          body: HeroCountdownCard(
+            readinessScore: 50,
+            targetDate: futureTarget,
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.byKey(const Key('add_countdown_widget_button')), findsOneWidget);
+    expect(calls, contains('syncTargetDate'));
+
+    calls.clear();
+    await tester.tap(find.byKey(const Key('add_countdown_widget_button')));
+    await tester.pumpAndSettle();
+
+    expect(calls, containsAll(['syncTargetDate', 'requestPinWidget']));
+    expect(find.text('Add Widget'), findsNothing);
+
+    // Fallback instructions dialog when launcher does not support pinning
+    pinResult = false;
+    await tester.tap(find.byKey(const Key('add_countdown_widget_button')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Add Widget'), findsOneWidget);
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    expect(find.text('Add Widget'), findsNothing);
   });
 }

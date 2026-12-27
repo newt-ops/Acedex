@@ -3,6 +3,7 @@ package com.aymen.acedex.reminders
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import com.aymen.acedex.widget.EueeCountdownWidgetProvider
 
 class BootCompletedReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
@@ -16,6 +17,7 @@ class BootCompletedReceiver : BroadcastReceiver() {
             Intent.ACTION_TIME_CHANGED,
             Intent.ACTION_TIMEZONE_CHANGED -> {
                 ReminderScheduler.rescheduleIfEnabled(context)
+                EueeCountdownWidgetProvider.updateAll(context)
             }
         }
     }
