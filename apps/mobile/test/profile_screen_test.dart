@@ -73,14 +73,18 @@ void main() {
     expect(find.text('Male'), findsNothing);
     expect(find.text('Flip'), findsNothing);
 
-    // 3. Storage & Security + Appearance + Sign Out
-    expect(find.text('Storage & Security'), findsOneWidget);
-    expect(find.text('Offline Study Pack'), findsOneWidget);
+    // 3. Security & Reminders (no manual offline sync button) + Appearance + App + Sign Out
+    expect(find.text('Security & Reminders'), findsOneWidget);
+    expect(find.text('Offline Study Pack'), findsNothing);
+    expect(find.text('Sync'), findsNothing);
     expect(find.text('App PIN Lock'), findsOneWidget);
     expect(find.text('Change PIN'), findsOneWidget);
     expect(find.text('Daily Reminders'), findsOneWidget);
     expect(find.text('Appearance'), findsOneWidget);
+    expect(find.text('App'), findsOneWidget);
+    expect(find.text('Check for Updates'), findsOneWidget);
     expect(find.text('Sign Out'), findsOneWidget);
+    expect(find.text('ACX-26-1194'), findsOneWidget);
   });
 
   testWidgets('about & credits sheet displays Acedex Study branding without location text', (tester) async {
@@ -138,17 +142,12 @@ void main() {
     await tester.pump(const Duration(milliseconds: 2300));
   });
 
-  testWidgets('offline sync displays real vault metadata and updates state cleanly', (tester) async {
+  testWidgets('manual offline sync button is removed since syncing runs silently', (tester) async {
     await pumpProfileScreen(tester);
 
-    expect(find.text('Sync'), findsOneWidget);
-    expect(find.text('Not downloaded'), findsOneWidget);
-
-    await tester.tap(find.text('Sync'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Sign in required to sync'), findsOneWidget);
-    await tester.pump(const Duration(milliseconds: 2300));
+    expect(find.text('Offline Study Pack'), findsNothing);
+    expect(find.text('Sync'), findsNothing);
+    expect(find.text('Not downloaded'), findsNothing);
   });
 
   testWidgets('change PIN keypad sheet inputs digits and updates PIN', (tester) async {

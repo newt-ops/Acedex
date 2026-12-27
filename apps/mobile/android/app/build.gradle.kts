@@ -41,7 +41,7 @@ android {
         if (isBetaBuild) {
             applicationIdSuffix = ".beta"
         }
-        manifestPlaceholders["appLabel"] = if (isBetaBuild) "Acedex Beta Test" else "Acedex"
+        manifestPlaceholders["appLabel"] = if (isBetaBuild) "Acedex Beta" else "Acedex"
     }
 
     buildTypes {

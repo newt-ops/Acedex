@@ -49,7 +49,7 @@ export class TopicsController {
 
   /**
    * POST /api/v1/topics/modules/:moduleId/progress
-   * Toggles a learning sequence step or marks an entire cross-grade module mastered
+   * Marks an entire cross-grade module mastered or unmarked
    */
   public static async updateModuleProgress(
     req: AuthenticatedRequest,

@@ -67,8 +67,6 @@ class TopicReadingReference {
 class TopicUnitMasteryResult {
   final String unitCode;
   final bool isStudyCompleted;
-  final List<int> syncedStepNumbers;
-  final List<int>? updatedCompletedSteps;
   final bool? updatedModuleCompleted;
   final int? updatedProgressPercentage;
   final int? coinsAwarded;
@@ -77,8 +75,6 @@ class TopicUnitMasteryResult {
   const TopicUnitMasteryResult({
     required this.unitCode,
     required this.isStudyCompleted,
-    this.syncedStepNumbers = const [],
-    this.updatedCompletedSteps,
     this.updatedModuleCompleted,
     this.updatedProgressPercentage,
     this.coinsAwarded,
@@ -90,13 +86,6 @@ class TopicUnitMasteryResult {
     return TopicUnitMasteryResult(
       unitCode: (json['unitCode'] as String? ?? '').toUpperCase().trim(),
       isStudyCompleted: json['isStudyCompleted'] as bool? ?? false,
-      syncedStepNumbers: (json['syncedStepNumbers'] as List<dynamic>? ?? [])
-          .map((e) => (e as num).toInt())
-          .toList(),
-      updatedCompletedSteps:
-          (modJson?['completedSteps'] as List<dynamic>?)
-              ?.map((e) => (e as num).toInt())
-              .toList(),
       updatedModuleCompleted: modJson?['isCompleted'] as bool?,
       updatedProgressPercentage:
           (modJson?['progressPercentage'] as num?)?.toInt(),
@@ -104,46 +93,6 @@ class TopicUnitMasteryResult {
       newCoinBalance: (json['newCoinBalance'] as num?)?.toInt(),
     );
   }
-}
-
-/// Interactive step inside a cross-grade topic module sequence.
-@immutable
-class TopicLearningStep {
-  final int stepNumber;
-  final String text;
-  final int? grade;
-  final int? unitNumber;
-  final String? unitCode;
-  final String? pages;
-
-  const TopicLearningStep({
-    required this.stepNumber,
-    required this.text,
-    this.grade,
-    this.unitNumber,
-    this.unitCode,
-    this.pages,
-  });
-
-  factory TopicLearningStep.fromJson(Map<String, dynamic> json) {
-    return TopicLearningStep(
-      stepNumber: (json['stepNumber'] as num?)?.toInt() ?? 1,
-      text: json['text'] as String? ?? '',
-      grade: (json['grade'] as num?)?.toInt(),
-      unitNumber: (json['unitNumber'] as num?)?.toInt(),
-      unitCode: json['unitCode'] as String?,
-      pages: json['pages'] as String?,
-    );
-  }
-
-  Map<String, dynamic> toJson() => {
-        'stepNumber': stepNumber,
-        'text': text,
-        if (grade != null) 'grade': grade,
-        if (unitNumber != null) 'unitNumber': unitNumber,
-        if (unitCode != null) 'unitCode': unitCode,
-        if (pages != null) 'pages': pages,
-      };
 }
 
 /// Full Cross-Grade Topic Module item with 0%..100% real user mastery.
@@ -158,10 +107,8 @@ class TopicModuleItem {
   final String title;
   final String rationale;
   final List<TopicReadingReference> references;
-  final List<TopicLearningStep> sequence;
   final List<String> prerequisites;
   final String masteryCheckpoint;
-  final List<int> completedSteps;
   final bool isCompleted;
   final int progressPercentage;
   final int? coinsAwarded;
@@ -177,10 +124,8 @@ class TopicModuleItem {
     required this.title,
     required this.rationale,
     required this.references,
-    required this.sequence,
     required this.prerequisites,
     required this.masteryCheckpoint,
-    required this.completedSteps,
     required this.isCompleted,
     required this.progressPercentage,
     this.coinsAwarded,
@@ -201,17 +146,10 @@ class TopicModuleItem {
           .whereType<Map<String, dynamic>>()
           .map(TopicReadingReference.fromJson)
           .toList(),
-      sequence: (json['sequence'] as List<dynamic>? ?? [])
-          .whereType<Map<String, dynamic>>()
-          .map(TopicLearningStep.fromJson)
-          .toList(),
       prerequisites: (json['prerequisites'] as List<dynamic>? ?? [])
           .map((e) => e.toString())
           .toList(),
       masteryCheckpoint: json['masteryCheckpoint'] as String? ?? '',
-      completedSteps: (json['completedSteps'] as List<dynamic>? ?? [])
-          .map((e) => (e as num).toInt())
-          .toList(),
       isCompleted: json['isCompleted'] as bool? ?? false,
       progressPercentage: (json['progressPercentage'] as num?)?.toInt() ?? 0,
       coinsAwarded: (json['coinsAwarded'] as num?)?.toInt(),
@@ -229,17 +167,14 @@ class TopicModuleItem {
         'title': title,
         'rationale': rationale,
         'references': references.map((r) => r.toJson()).toList(),
-        'sequence': sequence.map((s) => s.toJson()).toList(),
         'prerequisites': prerequisites,
         'masteryCheckpoint': masteryCheckpoint,
-        'completedSteps': completedSteps,
         'isCompleted': isCompleted,
         'progressPercentage': progressPercentage,
       };
 
   TopicModuleItem copyWith({
     List<TopicReadingReference>? references,
-    List<int>? completedSteps,
     bool? isCompleted,
     int? progressPercentage,
     int? coinsAwarded,
@@ -255,10 +190,8 @@ class TopicModuleItem {
       title: title,
       rationale: rationale,
       references: references ?? this.references,
-      sequence: sequence,
       prerequisites: prerequisites,
       masteryCheckpoint: masteryCheckpoint,
-      completedSteps: completedSteps ?? this.completedSteps,
       isCompleted: isCompleted ?? this.isCompleted,
       progressPercentage: progressPercentage ?? this.progressPercentage,
       coinsAwarded: coinsAwarded ?? this.coinsAwarded,

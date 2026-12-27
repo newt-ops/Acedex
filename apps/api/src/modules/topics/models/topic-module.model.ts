@@ -2,7 +2,6 @@ import mongoose, { Schema, Document } from 'mongoose';
 import {
   SubjectStreamCategory,
   TopicReadingReference,
-  TopicLearningStep,
 } from '@acedex/contracts';
 
 export interface ITopicModuleDocument extends Document {
@@ -15,7 +14,6 @@ export interface ITopicModuleDocument extends Document {
   title: string;
   rationale: string;
   references: TopicReadingReference[];
-  sequence: TopicLearningStep[];
   prerequisites: string[];
   masteryCheckpoint: string;
   sourceFile: string;
@@ -30,18 +28,6 @@ const TopicReferenceSchema = new Schema<TopicReadingReference>(
     unitCode: { type: String, required: true },
     unitTitle: { type: String, required: true },
     pages: { type: String, default: '' },
-  },
-  { _id: false }
-);
-
-const TopicLearningStepSchema = new Schema<TopicLearningStep>(
-  {
-    stepNumber: { type: Number, required: true },
-    text: { type: String, required: true },
-    grade: { type: Number },
-    unitNumber: { type: Number },
-    unitCode: { type: String },
-    pages: { type: String },
   },
   { _id: false }
 );
@@ -62,7 +48,6 @@ const TopicModuleSchema = new Schema<ITopicModuleDocument>(
     title: { type: String, required: true },
     rationale: { type: String, default: '' },
     references: { type: [TopicReferenceSchema], default: [] },
-    sequence: { type: [TopicLearningStepSchema], default: [] },
     prerequisites: { type: [String], default: [] },
     masteryCheckpoint: { type: String, default: '' },
     sourceFile: { type: String, default: '' },

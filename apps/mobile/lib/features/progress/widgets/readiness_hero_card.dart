@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/ui/ui.dart';
 import '../models/progress_models.dart';
 
 /// Card 1: Stream-Scoped Unit Coverage Card across 7 Days, 30 Days, and All Time.
@@ -48,7 +49,8 @@ class _ReadinessHeroCardState extends State<ReadinessHeroCard>
   void didUpdateWidget(covariant ReadinessHeroCard oldWidget) {
     super.didUpdateWidget(oldWidget);
     final oldFraction = oldWidget.data.totalUnits > 0
-        ? (oldWidget.data.completedUnits / oldWidget.data.totalUnits).clamp(0.0, 1.0)
+        ? (oldWidget.data.completedUnits / oldWidget.data.totalUnits)
+            .clamp(0.0, 1.0)
         : 0.0;
     if (oldFraction != _coverageFraction) {
       _gaugeAnimation = Tween<double>(
@@ -72,9 +74,12 @@ class _ReadinessHeroCardState extends State<ReadinessHeroCard>
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final accentColor = isDark ? AppColors.accentDark : AppColors.accentLight;
+    final accentSoftColor =
+        isDark ? AppColors.accentSoftDark : AppColors.accentSoftLight;
     final subtextColor = isDark ? AppColors.darkSubtext : AppColors.lightSubtext;
     final lineColor = isDark ? AppColors.darkLine : AppColors.lightLine;
     final surfaceColor = AppColors.cardBackground(context);
+    final mutedBg = AppColors.mutedSurface(context);
 
     final isSocial = widget.stream.toLowerCase() == 'social';
     final streamLabel = isSocial ? 'Social Science' : 'Natural Science';
@@ -82,99 +87,139 @@ class _ReadinessHeroCardState extends State<ReadinessHeroCard>
         ? widget.data.totalUnits
         : ProgressAnalyticsData.defaultTotalUnitsForStream(widget.stream);
 
-    return Container(
-      decoration: BoxDecoration(
-        color: surfaceColor,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: lineColor),
-      ),
-      padding: const EdgeInsets.all(16),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 74,
-            height: 74,
-            child: AnimatedBuilder(
-              animation: _gaugeAnimation,
-              builder: (context, _) {
-                final pct = (_gaugeAnimation.value * 100).round();
-                return Stack(
-                  alignment: Alignment.center,
+    return AcedexBounceable(
+      scaleFactor: 0.98,
+      child: Container(
+        decoration: BoxDecoration(
+          color: surfaceColor,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: lineColor),
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(19),
+          child: Stack(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 19),
+                child: Row(
                   children: [
-                    CustomPaint(
-                      size: const Size(74, 74),
-                      painter: _UnitGaugePainter(
-                        progress: _gaugeAnimation.value,
-                        trackColor: lineColor,
-                        progressColor: accentColor,
+                    SizedBox(
+                      width: 72,
+                      height: 72,
+                      child: AnimatedBuilder(
+                        animation: _gaugeAnimation,
+                        builder: (context, _) {
+                          final pct = (_gaugeAnimation.value * 100).round();
+                          return Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              CustomPaint(
+                                size: const Size(72, 72),
+                                painter: _UnitGaugePainter(
+                                  progress: _gaugeAnimation.value,
+                                  trackColor: accentSoftColor,
+                                  progressColor: accentColor,
+                                ),
+                              ),
+                              Text(
+                                '$pct%',
+                                style: TextStyle(
+                                  fontSize: 17.5,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: -0.5,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                  color: theme.colorScheme.onSurface,
+                                ),
+                              ),
+                            ],
+                          );
+                        },
                       ),
                     ),
-                    Text(
-                      '$pct%',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.5,
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                        color: theme.colorScheme.onSurface,
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                'Units Covered',
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: subtextColor,
+                                ),
+                              ),
+                              Text(
+                                streamLabel,
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: subtextColor,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 5),
+                          Text(
+                            '${widget.data.completedUnits} / $totalUnits units',
+                            style: TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.45,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                              color: theme.colorScheme.onSurface,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            '${widget.timeframe.label} · ${widget.data.activeDays} active days',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w500,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                              color: subtextColor,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
-                );
-              },
-            ),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      'Units Covered',
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w600,
-                        color: subtextColor,
+                ),
+              ),
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                height: 3.5,
+                child: AnimatedBuilder(
+                  animation: _gaugeAnimation,
+                  builder: (context, _) {
+                    return ColoredBox(
+                      color: mutedBg,
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: FractionallySizedBox(
+                          widthFactor: _gaugeAnimation.value.clamp(0.0, 1.0),
+                          heightFactor: 1.0,
+                          child: ColoredBox(color: accentColor),
+                        ),
                       ),
-                    ),
-                    Text(
-                      streamLabel,
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w600,
-                        color: subtextColor,
-                      ),
-                    ),
-                  ],
+                    );
+                  },
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  '${widget.data.completedUnits} / $totalUnits units',
-                  style: TextStyle(
-                    fontSize: 19,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.4,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                    color: theme.colorScheme.onSurface,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  '${widget.timeframe.label} · ${widget.data.activeDays} active days',
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w500,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                    color: subtextColor,
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -194,18 +239,20 @@ class _UnitGaugePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
-    final radius = (size.width - 14) / 2;
+    final radius = (size.width - 13) / 2;
 
     final trackPaint = Paint()
       ..color = trackColor
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 7.0;
+      ..strokeWidth = 6.5;
     canvas.drawCircle(center, radius, trackPaint);
+
+    if (progress <= 0) return;
 
     final progressPaint = Paint()
       ..color = progressColor
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 7.0
+      ..strokeWidth = 6.5
       ..strokeCap = StrokeCap.round;
 
     final sweepAngle = 2 * math.pi * progress.clamp(0.0, 1.0);

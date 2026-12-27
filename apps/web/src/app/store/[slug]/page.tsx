@@ -91,6 +91,7 @@ export default function StoreAppDetailPage() {
   }, [loadData]);
 
   const latestRelease = releases[0] || app?.latestRelease || null;
+  const historyReleases = releases.slice(1, 5);
   const selectedArtifact =
     latestRelease?.artifacts.find((a) => a.abi === selectedAbi) ||
     latestRelease?.artifacts[0] ||
@@ -351,8 +352,8 @@ export default function StoreAppDetailPage() {
               </div>
             </section>
 
-            {/* Version History */}
-            {releases.length > 1 && (
+            {/* Version History (latest 4 previous versions; main release shown above) */}
+            {historyReleases.length > 0 && (
               <section className="rounded-2xl border border-border bg-card overflow-hidden">
                 <button
                   type="button"
@@ -360,7 +361,7 @@ export default function StoreAppDetailPage() {
                   className="w-full px-6 py-4 flex items-center justify-between text-left hover:bg-secondary/40 transition-colors"
                 >
                   <span className="font-display text-[16px] font-bold text-foreground">
-                    Version history ({releases.length})
+                    Version history ({historyReleases.length})
                   </span>
                   <HugeiconsIcon
                     icon={showHistory ? ArrowUp01Icon : ArrowDown01Icon}
@@ -370,7 +371,7 @@ export default function StoreAppDetailPage() {
                 </button>
                 {showHistory && (
                   <div className="border-t border-border divide-y divide-border">
-                    {releases.map((rel) => {
+                    {historyReleases.map((rel) => {
                       const art = rel.artifacts[0];
                       return (
                         <div

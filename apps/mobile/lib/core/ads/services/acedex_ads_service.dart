@@ -72,9 +72,22 @@ abstract class AcedexAdsRepository {
 /// Common Unity Ads + Backend Monetization Service shared across all ACEDEX features.
 class AcedexAdsService implements AcedexAdsRepository {
   static final AcedexAdsService instance = AcedexAdsService();
+  static const Duration _preloadFreshness = Duration(minutes: 30);
+  static const Duration _initTimeout = Duration(seconds: 8);
+  static const Duration _parallelLoadTimeout = Duration(seconds: 8);
 
   final ApiClient _apiClient;
   String? _initializedGameId;
+  Future<bool>? _initInFlight;
+  String? _initInFlightGameId;
+  AcedexAdConfig? _cachedConfig;
+  bool _warmUpRunning = false;
+
+  /// Placements successfully loaded and ready for instant fullscreen playback.
+  final Map<String, DateTime> _readyPlacements = {};
+
+  /// Active in-flight load futures so concurrent preload/show share one load.
+  final Map<String, Future<bool>> _loadingPlacements = {};
 
   AcedexAdsService({ApiClient? apiClient})
     : _apiClient = apiClient ?? ApiClient.instance;
@@ -96,6 +109,81 @@ class AcedexAdsService implements AcedexAdsRepository {
     return 'android';
   }
 
+  bool _isPlacementFresh(String placementId) {
+    final loadedAt = _readyPlacements[placementId];
+    if (loadedAt == null) return false;
+    if (DateTime.now().difference(loadedAt) > _preloadFreshness) {
+      _readyPlacements.remove(placementId);
+      return false;
+    }
+    return true;
+  }
+
+  /// Proactively fetches ad config, initializes Unity Ads, and preloads
+  /// rewarded placements in the background so ads play instantly when tapped.
+  Future<void> warmUp() async {
+    if (!isSupportedNativePlatform || _warmUpRunning) return;
+    _warmUpRunning = true;
+    try {
+      final config = _cachedConfig ?? await fetchConfig();
+      if (!config.enabled) return;
+
+      final isIos = _currentPlatform == 'ios';
+      final gameId = isIos ? config.iosGameId : config.androidGameId;
+      final placements = isIos
+          ? config.iosPlacements
+          : config.androidPlacements;
+
+      final ready = await ensureInitialized(gameId);
+      if (!ready) return;
+
+      await preloadPlacements(gameId, placements);
+    } catch (e) {
+      debugPrint('[UnityAds warmUp skipped] $e');
+    } finally {
+      _warmUpRunning = false;
+    }
+  }
+
+  /// Kicks off non-blocking initialization/preload from cached config while
+  /// `startRewardedSession` runs in parallel.
+  Future<void> ensureReadyFromCache() async {
+    if (!isSupportedNativePlatform) return;
+    final config = _cachedConfig;
+    if (config == null || !config.enabled) return;
+    final isIos = _currentPlatform == 'ios';
+    final gameId = isIos ? config.iosGameId : config.androidGameId;
+    final placements = isIos ? config.iosPlacements : config.androidPlacements;
+    final ready = await ensureInitialized(gameId);
+    if (ready) {
+      unawaited(preloadPlacements(gameId, placements));
+    }
+  }
+
+  /// Preloads any non-fresh placements in parallel without blocking UI.
+  Future<void> preloadPlacements(
+    String gameId,
+    List<String> placementIds,
+  ) async {
+    if (!isSupportedNativePlatform || placementIds.isEmpty) return;
+    final initialized = await ensureInitialized(gameId);
+    if (!initialized) return;
+
+    final seen = <String>{};
+    final toLoad = <Future<bool>>[];
+    for (final raw in placementIds) {
+      final id = raw.trim();
+      if (id.isEmpty || !seen.add(id)) continue;
+      if (_isPlacementFresh(id)) continue;
+      toLoad.add(_loadPlacement(id));
+    }
+    if (toLoad.isNotEmpty) {
+      await Future.wait(
+        toLoad,
+      ).timeout(_parallelLoadTimeout, onTimeout: () => const []);
+    }
+  }
+
   @override
   Future<AcedexAdConfig> fetchConfig() async {
     final res = await _apiClient.get(
@@ -103,7 +191,9 @@ class AcedexAdsService implements AcedexAdsRepository {
       requiresAuth: false,
     );
     final data = (res['data'] as Map<String, dynamic>?) ?? res;
-    return AcedexAdConfig.fromJson(data);
+    final config = AcedexAdConfig.fromJson(data);
+    _cachedConfig = config;
+    return config;
   }
 
   @override
@@ -136,9 +226,18 @@ class AcedexAdsService implements AcedexAdsRepository {
     return AcedexAdSession.fromJson(data);
   }
 
-  /// Ensures Unity Ads SDK is initialized for the active Game ID.
+  /// Ensures Unity Ads SDK is initialized for the active Game ID, coalescing
+  /// concurrent calls so warm-up and taps share the exact same init flight.
   Future<bool> ensureInitialized(String gameId) async {
     if (!isSupportedNativePlatform) return false;
+
+    if (_initializedGameId == gameId) {
+      return true;
+    }
+
+    if (_initInFlight != null && _initInFlightGameId == gameId) {
+      return _initInFlight!;
+    }
 
     try {
       final alreadyInit = await UnityAds.isInitialized();
@@ -150,6 +249,13 @@ class AcedexAdsService implements AcedexAdsRepository {
     }
 
     final completer = Completer<bool>();
+    final future = completer.future.timeout(
+      _initTimeout,
+      onTimeout: () => false,
+    );
+    _initInFlight = future;
+    _initInFlightGameId = gameId;
+
     try {
       await UnityAds.init(
         gameId: gameId,
@@ -163,45 +269,92 @@ class AcedexAdsService implements AcedexAdsRepository {
           if (!completer.isCompleted) completer.complete(false);
         },
       );
-      return await completer.future.timeout(
-        const Duration(seconds: 12),
-        onTimeout: () => false,
-      );
+      return await future;
     } catch (e) {
       debugPrint('[UnityAds init exception] $e');
       return false;
+    } finally {
+      if (_initInFlight == future) {
+        _initInFlight = null;
+        _initInFlightGameId = null;
+      }
     }
   }
 
-  Future<bool> _tryLoadAndShowPlacement(
+  Future<bool> _loadPlacement(String placementId) {
+    if (_isPlacementFresh(placementId)) {
+      return Future.value(true);
+    }
+    final existing = _loadingPlacements[placementId];
+    if (existing != null) {
+      return existing;
+    }
+
+    final completer = Completer<bool>();
+    final future = completer.future.timeout(
+      _parallelLoadTimeout,
+      onTimeout: () => false,
+    );
+    _loadingPlacements[placementId] = future;
+
+    UnityAds.load(
+      placementId: placementId,
+      onComplete: (_) {
+        _readyPlacements[placementId] = DateTime.now();
+        if (!completer.isCompleted) completer.complete(true);
+      },
+      onFailed: (id, error, message) {
+        _readyPlacements.remove(id);
+        debugPrint('[UnityAds load failed] $id ($error): $message');
+        if (!completer.isCompleted) completer.complete(false);
+      },
+    ).catchError((Object e) {
+      debugPrint('[UnityAds load exception] $placementId: $e');
+      if (!completer.isCompleted) completer.complete(false);
+    });
+
+    future.whenComplete(() {
+      if (_loadingPlacements[placementId] == future) {
+        _loadingPlacements.remove(placementId);
+      }
+    });
+
+    return future;
+  }
+
+  /// Races all candidate placements in parallel and resolves with the first
+  /// one that loads successfully (or `null` if all fail or time out).
+  Future<String?> _raceLoadPlacements(List<String> candidates) async {
+    if (candidates.isEmpty) return null;
+
+    final winner = Completer<String?>();
+    var remaining = candidates.length;
+
+    for (final placementId in candidates) {
+      unawaited(
+        _loadPlacement(placementId).then((loaded) {
+          if (loaded && !winner.isCompleted) {
+            winner.complete(placementId);
+          } else {
+            remaining -= 1;
+            if (remaining <= 0 && !winner.isCompleted) {
+              winner.complete(null);
+            }
+          }
+        }),
+      );
+    }
+
+    return winner.future.timeout(_parallelLoadTimeout, onTimeout: () => null);
+  }
+
+  Future<bool> _showLoadedPlacement(
     AcedexAdSession session,
     String placementId,
   ) async {
-    // 1. Load rewarded placement with generous timeout for mobile networks
-    final loadCompleter = Completer<bool>();
-    try {
-      await UnityAds.load(
-        placementId: placementId,
-        onComplete: (_) {
-          if (!loadCompleter.isCompleted) loadCompleter.complete(true);
-        },
-        onFailed: (id, error, message) {
-          debugPrint('[UnityAds load failed] $id ($error): $message');
-          if (!loadCompleter.isCompleted) loadCompleter.complete(false);
-        },
-      );
+    // Consume from preloaded cache before showing so next refill reloads cleanly.
+    _readyPlacements.remove(placementId);
 
-      final loaded = await loadCompleter.future.timeout(
-        const Duration(seconds: 20),
-        onTimeout: () => false,
-      );
-      if (!loaded) return false;
-    } catch (e) {
-      debugPrint('[UnityAds load exception] $placementId: $e');
-      return false;
-    }
-
-    // 2. Play fullscreen rewarded video passing serverId = adSessionId for Unity S2S
     final showCompleter = Completer<bool>();
     final lifecycleObserver = _AdForegroundResumeObserver();
     var completedFired = false;
@@ -250,21 +403,34 @@ class AcedexAdsService implements AcedexAdsRepository {
 
   @override
   Future<bool> showUnityRewardedAd(AcedexAdSession session) async {
-    final initialized = await ensureInitialized(session.gameId);
-    if (!initialized) return false;
-
     final candidates = session.effectivePlacementIds;
-    for (final placementId in candidates) {
-      debugPrint('[UnityAds] Trying placement: $placementId');
-      final ok = await _tryLoadAndShowPlacement(session, placementId);
-      if (ok) {
-        debugPrint('[UnityAds] Completed via placement: $placementId');
-        return true;
-      }
-      debugPrint('[UnityAds] Placement unavailable, trying fallback: $placementId');
-    }
+    try {
+      final initialized = await ensureInitialized(session.gameId);
+      if (!initialized) return false;
 
-    return false;
+      // Fast path: play any fresh preloaded placement instantly (0ms load wait).
+      for (final placementId in candidates) {
+        if (_isPlacementFresh(placementId)) {
+          debugPrint(
+            '[UnityAds] Instant play from preload cache: $placementId',
+          );
+          final played = await _showLoadedPlacement(session, placementId);
+          if (played) return true;
+        }
+      }
+
+      // Parallel race fallback: load all remaining placements at once instead of 20s x N sequentially.
+      final fastestPlacement = await _raceLoadPlacements(candidates);
+      if (fastestPlacement != null) {
+        debugPrint('[UnityAds] Fastest loaded placement: $fastestPlacement');
+        return await _showLoadedPlacement(session, fastestPlacement);
+      }
+
+      return false;
+    } finally {
+      // Refill cache immediately in background so the next ad is instant.
+      unawaited(preloadPlacements(session.gameId, candidates));
+    }
   }
 
   @override

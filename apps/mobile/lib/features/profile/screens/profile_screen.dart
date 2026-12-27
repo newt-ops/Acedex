@@ -6,16 +6,22 @@ import '../../../core/models/user_profile.dart';
 import '../../../core/storage/auth_storage.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/ui/ui.dart';
-import '../models/profile_models.dart';
-import '../widgets/about_credits_sheet.dart';
 import '../../../core/updater/services/app_update_service.dart';
 import '../../../core/updater/widgets/app_update_modal.dart';
+import '../models/profile_models.dart';
+import '../widgets/about_credits_sheet.dart';
 import '../widgets/candidate_avatar_picker_sheet.dart';
 import '../widgets/edit_registration_sheet.dart';
 import '../widgets/share_qr_sheet.dart';
 import '../widgets/storage_security_card.dart';
 
-/// Minimalist Candidate Profile Screen (Tab 4: Profile)
+/// Unified Candidate Profile Screen (Tab 4: Profile)
+///
+/// Cohesive zero-glow layout:
+/// - Compact header row with Share QR & Edit pills
+/// - Left-stripe Identity Hero Card with solid emerald avatar ring & candidate ID
+/// - Grouped settings: Security & Reminders, Appearance, App
+/// - Full-width Sign Out button with confirmation dialog
 class ProfileScreen extends StatefulWidget {
   final UserProfile? user;
   final VoidCallback onSignOut;
@@ -124,6 +130,29 @@ class _ProfileScreenState extends State<ProfileScreen>
     );
   }
 
+  Future<void> _checkForUpdates() async {
+    final info = await AppUpdateService.instance.checkForUpdate(
+      ignoreSnooze: true,
+      notifyIfNew: false,
+    );
+    if (!mounted) return;
+    final installed = await AppUpdateService.instance.getInstalledInfo();
+    if (!mounted) return;
+    if (info != null) {
+      await AppUpdateModal.show(
+        context,
+        info: info,
+        currentVersionName: installed.versionName,
+      );
+    } else {
+      AcedexToast.show(
+        context,
+        message: 'Up to date (v${installed.versionName})',
+        type: AcedexToastType.success,
+      );
+    }
+  }
+
   Future<void> _confirmSignOut() async {
     final confirmed = await showAcedexConfirmDialog(
       context,
@@ -148,12 +177,17 @@ class _ProfileScreenState extends State<ProfileScreen>
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final accentColor = isDark ? AppColors.accentDark : AppColors.accentLight;
+    final accentText =
+        isDark ? AppColors.darkAccentText : AppColors.lightPrimary;
+    final accentSoft =
+        isDark ? AppColors.accentSoftDark : AppColors.accentSoftLight;
     final subtextColor = isDark ? AppColors.darkSubtext : AppColors.lightSubtext;
     final lineColor = isDark ? AppColors.darkLine : AppColors.lightLine;
-    final surfaceColor = isDark ? AppColors.darkSurface : AppColors.lightSurface;
-    final cardBg = isDark ? AppColors.darkRaised : AppColors.lightRaised;
+    final surfaceColor = AppColors.cardBackground(context);
+    final raisedBg = isDark ? AppColors.darkRaised : AppColors.lightRaised;
 
-    final formattedPhone = EthiopianPhoneInputFormatter.formatInternational(_record.phone);
+    final formattedPhone =
+        EthiopianPhoneInputFormatter.formatInternational(_record.phone);
 
     return Stack(
       children: [
@@ -162,15 +196,13 @@ class _ProfileScreenState extends State<ProfileScreen>
           padding: EdgeInsets.only(
             left: 16,
             right: 16,
-            top: MediaQuery.paddingOf(context).top + 18,
-            bottom: MediaQuery.paddingOf(context).bottom + 156,
+            top: MediaQuery.paddingOf(context).top + 14,
+            bottom: MediaQuery.paddingOf(context).bottom + 148,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // ==============================================================
-              // 1. HEADER & SHARE QR + EDIT TRIGGERS
-              // ==============================================================
+              // 1. Compact Header Row
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 crossAxisAlignment: CrossAxisAlignment.center,
@@ -178,7 +210,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                   Text(
                     'Profile',
                     style: TextStyle(
-                      fontSize: 28,
+                      fontSize: 26,
                       fontWeight: FontWeight.w800,
                       letterSpacing: -0.6,
                       color: theme.colorScheme.onSurface,
@@ -190,10 +222,8 @@ class _ProfileScreenState extends State<ProfileScreen>
                       AcedexBounceable(
                         onTap: _openShareQr,
                         child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 11,
-                            vertical: 6,
-                          ),
+                          height: 32,
+                          padding: const EdgeInsets.symmetric(horizontal: 11),
                           decoration: BoxDecoration(
                             color: surfaceColor,
                             borderRadius: BorderRadius.circular(999),
@@ -204,7 +234,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                             children: [
                               HugeIcon(
                                 icon: HugeIcons.strokeRoundedQrCode,
-                                color: accentColor,
+                                color: accentText,
                                 size: 13.5,
                               ),
                               const SizedBox(width: 5),
@@ -224,10 +254,8 @@ class _ProfileScreenState extends State<ProfileScreen>
                       AcedexBounceable(
                         onTap: _openEditProfile,
                         child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 6,
-                          ),
+                          height: 32,
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
                           decoration: BoxDecoration(
                             color: surfaceColor,
                             borderRadius: BorderRadius.circular(999),
@@ -261,353 +289,208 @@ class _ProfileScreenState extends State<ProfileScreen>
 
               const SizedBox(height: 16),
 
-              // ==============================================================
-              // 2. ACCOUNT IDENTITY (open hierarchy, no pills or pencil clutter)
-              // ==============================================================
-              Row(
-                children: [
-                  Semantics(
-                    label: 'Change profile photo',
-                    button: true,
-                    child: GestureDetector(
-                      onTap: _openAvatarPicker,
-                      child: Stack(
-                        clipBehavior: Clip.none,
-                        children: [
-                          Container(
-                            width: 68,
-                            height: 68,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              gradient: LinearGradient(
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                                colors: isDark
-                                    ? const [
-                                        AppColors.darkPrimary,
-                                        AppColors.darkAccentText,
-                                      ]
-                                    : const [
-                                        AppColors.emerald,
-                                        AppColors.accentDark,
-                                      ],
-                              ),
-                            ),
-                            padding: const EdgeInsets.all(2.5),
-                            child: Container(
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: isDark ? AppColors.darkBackground : Colors.white,
-                                  width: 2.0,
-                                ),
-                              ),
-                              child: ValueListenableBuilder<StudentAvatar>(
-                                valueListenable: AuthStorage.instance.avatarNotifier,
-                                builder: (context, avatar, _) {
-                                  return StudentAvatarWidget(
-                                    avatar: avatar,
-                                    size: 59,
-                                    initials: _record.name,
-                                  );
-                                },
-                              ),
-                            ),
-                          ),
-                          Positioned(
-                            right: -2,
-                            bottom: -2,
-                            child: Container(
-                              width: 22,
-                              height: 22,
-                              decoration: BoxDecoration(
-                                color: surfaceColor,
-                                shape: BoxShape.circle,
-                                border: Border.all(color: lineColor),
-                              ),
-                              alignment: Alignment.center,
-                              child: HugeIcon(
-                                icon: HugeIcons.strokeRoundedCamera01,
-                                color: theme.colorScheme.onSurface,
-                                size: 11,
-                              ),
-                            ),
-                          ),
-                        ],
+              // 2. Identity Hero Card (flush 3.5px left emerald accent stripe)
+              Container(
+                decoration: BoxDecoration(
+                  color: surfaceColor,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: lineColor),
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(19),
+                  child: Stack(
+                    children: [
+                      Positioned(
+                        left: 0,
+                        top: 0,
+                        bottom: 0,
+                        width: 3.5,
+                        child: ColoredBox(color: accentColor),
                       ),
-                    ),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(17, 16, 16, 16),
+                        child: Row(
                           children: [
-                            Flexible(
-                              child: Text(
-                                _record.name,
-                                style: TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: -0.3,
-                                  color: theme.colorScheme.onSurface,
+                            Semantics(
+                              label: 'Change profile photo',
+                              button: true,
+                              child: GestureDetector(
+                                onTap: _openAvatarPicker,
+                                child: Stack(
+                                  clipBehavior: Clip.none,
+                                  children: [
+                                    Container(
+                                      width: 64,
+                                      height: 64,
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        border: Border.all(
+                                          color: accentColor,
+                                          width: 2.0,
+                                        ),
+                                      ),
+                                      padding: const EdgeInsets.all(2.5),
+                                      child: ValueListenableBuilder<
+                                          StudentAvatar>(
+                                        valueListenable:
+                                            AuthStorage.instance.avatarNotifier,
+                                        builder: (context, avatar, _) {
+                                          return StudentAvatarWidget(
+                                            avatar: avatar,
+                                            size: 55,
+                                            initials: _record.name,
+                                          );
+                                        },
+                                      ),
+                                    ),
+                                    Positioned(
+                                      right: -2,
+                                      bottom: -2,
+                                      child: Container(
+                                        width: 22,
+                                        height: 22,
+                                        decoration: BoxDecoration(
+                                          color: surfaceColor,
+                                          shape: BoxShape.circle,
+                                          border: Border.all(color: lineColor),
+                                        ),
+                                        alignment: Alignment.center,
+                                        child: HugeIcon(
+                                          icon: HugeIcons.strokeRoundedCamera01,
+                                          color: theme.colorScheme.onSurface,
+                                          size: 11,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
                               ),
                             ),
-                            const SizedBox(width: 5),
-                            Semantics(
-                              label: 'Verified account',
-                              child: Icon(
-                                Icons.verified_rounded,
-                                size: 16,
-                                color: accentColor,
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Flexible(
+                                        child: Text(
+                                          _record.name,
+                                          style: TextStyle(
+                                            fontSize: 17.5,
+                                            fontWeight: FontWeight.w800,
+                                            letterSpacing: -0.35,
+                                            color: theme.colorScheme.onSurface,
+                                          ),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 5),
+                                      Semantics(
+                                        label: 'Verified account',
+                                        child: Icon(
+                                          Icons.verified_rounded,
+                                          size: 15.5,
+                                          color: accentText,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    formattedPhone,
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: subtextColor,
+                                      fontFeatures: const [
+                                        FontFeature.tabularFigures(),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    '${_record.gender} · ${_record.grade} · ${_record.stream}',
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: subtextColor,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  const SizedBox(height: 5),
+                                  Row(
+                                    children: [
+                                      Text(
+                                        _record.candidateId,
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w700,
+                                          letterSpacing: 0.2,
+                                          color: accentText,
+                                          fontFeatures: const [
+                                            FontFeature.tabularFigures(),
+                                          ],
+                                        ),
+                                      ),
+                                      if (widget.user?.isBetaTester == true) ...[
+                                        const SizedBox(width: 8),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 7,
+                                            vertical: 2,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: accentSoft,
+                                            borderRadius:
+                                                BorderRadius.circular(999),
+                                          ),
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Icon(
+                                                Icons.science_rounded,
+                                                size: 10.5,
+                                                color: accentText,
+                                              ),
+                                              const SizedBox(width: 3),
+                                              Text(
+                                                'Beta Tester',
+                                                style: TextStyle(
+                                                  fontSize: 10.5,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: accentText,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                ],
                               ),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 2),
-                        Text(
-                          formattedPhone,
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w500,
-                            color: subtextColor,
-                          ),
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          '${_record.gender} · ${_record.grade} · ${_record.stream}',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: subtextColor,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        if (widget.user?.isBetaTester == true) ...[
-                          const SizedBox(height: 6),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: accentColor.withValues(alpha: 0.12),
-                              borderRadius: BorderRadius.circular(999),
-                              border: Border.all(
-                                color: accentColor.withValues(alpha: 0.28),
-                              ),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.science_rounded,
-                                  size: 12,
-                                  color: accentColor,
-                                ),
-                                const SizedBox(width: 4),
-                                Text(
-                                  'Beta Tester',
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w700,
-                                    color: accentColor,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 16),
-
-              // ==============================================================
-              // 3. ABOUT & CREDITS (Repositioned cleanly under Identity)
-              // ==============================================================
-              AcedexBounceable(
-                onTap: () => AboutCreditsSheet.show(context),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                  decoration: BoxDecoration(
-                    color: surfaceColor,
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: lineColor),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Row(
-                        children: [
-                          HugeIcon(
-                            icon: HugeIcons.strokeRoundedInformationCircle,
-                            color: accentColor,
-                            size: 18,
-                          ),
-                          const SizedBox(width: 10),
-                          Text(
-                            'About & Credits',
-                            style: TextStyle(
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w700,
-                              color: theme.colorScheme.onSurface,
-                            ),
-                          ),
-                        ],
-                      ),
-                      HugeIcon(
-                        icon: HugeIcons.strokeRoundedArrowRight01,
-                        color: subtextColor,
-                        size: 16,
                       ),
                     ],
                   ),
                 ),
               ),
 
-              const SizedBox(height: 10),
+              const SizedBox(height: 18),
 
-              AcedexBounceable(
-                onTap: () async {
-                  final info = await AppUpdateService.instance.checkForUpdate(
-                    ignoreSnooze: true,
-                    notifyIfNew: false,
-                  );
-                  if (!context.mounted) return;
-                  final installed =
-                      await AppUpdateService.instance.getInstalledInfo();
-                  if (!context.mounted) return;
-                  if (info != null) {
-                    await AppUpdateModal.show(
-                      context,
-                      info: info,
-                      currentVersionName: installed.versionName,
-                    );
-                  } else {
-                    AcedexToast.show(
-                      context,
-                      message: 'Up to date (v${installed.versionName})',
-                      type: AcedexToastType.success,
-                    );
-                  }
-                },
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                  decoration: BoxDecoration(
-                    color: surfaceColor,
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: lineColor),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Row(
-                        children: [
-                          HugeIcon(
-                            icon: HugeIcons.strokeRoundedDownload04,
-                            color: accentColor,
-                            size: 18,
-                          ),
-                          const SizedBox(width: 10),
-                          Text(
-                            'Check for Updates',
-                            style: TextStyle(
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w700,
-                              color: theme.colorScheme.onSurface,
-                            ),
-                          ),
-                        ],
-                      ),
-                      HugeIcon(
-                        icon: HugeIcons.strokeRoundedArrowRight01,
-                        color: subtextColor,
-                        size: 16,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 12),
-
-              // ==============================================================
-              // 3.6 TEST STREAK ANIMATION
-              // ==============================================================
-              AcedexBounceable(
-                onTap: () {
-                  DailyStreakOverlay.show(
-                    context,
-                    currentStreak: 3,
-                    coinsAwarded: 5,
-                    weekDays: const [false, false, false, false, true, true, true],
-                  );
-                },
-                child: Container(
-                  key: const Key('test_streak_animation_button'),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 14,
-                  ),
-                  decoration: BoxDecoration(
-                    color: surfaceColor,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: lineColor),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Row(
-                        children: [
-                          HugeIcon(
-                            icon: HugeIcons.strokeRoundedFire,
-                            color: accentColor,
-                            size: 18,
-                          ),
-                          const SizedBox(width: 10),
-                          Text(
-                            'Test Streak Animation',
-                            style: TextStyle(
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w700,
-                              color: theme.colorScheme.onSurface,
-                            ),
-                          ),
-                        ],
-                      ),
-                      HugeIcon(
-                        icon: HugeIcons.strokeRoundedArrowRight01,
-                        color: subtextColor,
-                        size: 16,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 16),
-
-              // ==============================================================
-              // 4. STORAGE & SECURITY
-              // ==============================================================
+              // 3. Security & Reminders (no manual sync button — syncs silently)
               StorageSecurityCard(onShowToast: _showToast),
 
               const SizedBox(height: 16),
 
-              // ==============================================================
-              // 5. APPEARANCE
-              // ==============================================================
+              // 4. Appearance
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                padding: const EdgeInsets.fromLTRB(16, 13, 16, 14),
                 decoration: BoxDecoration(
                   color: surfaceColor,
                   borderRadius: BorderRadius.circular(20),
@@ -620,7 +503,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                       'Appearance',
                       style: TextStyle(
                         fontSize: 13.5,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w800,
                         color: theme.colorScheme.onSurface,
                       ),
                     ),
@@ -634,11 +517,49 @@ class _ProfileScreenState extends State<ProfileScreen>
                 ),
               ),
 
+              const SizedBox(height: 16),
+
+              // 5. Unified App Section
+              AcedexGroupedSection(
+                title: 'App',
+                children: [
+                  _ProfileActionRow(
+                    icon: HugeIcons.strokeRoundedDownload04,
+                    label: 'Check for Updates',
+                    onTap: _checkForUpdates,
+                  ),
+                  _ProfileActionRow(
+                    icon: HugeIcons.strokeRoundedInformationCircle,
+                    label: 'About & Credits',
+                    onTap: () => AboutCreditsSheet.show(context),
+                  ),
+                  _ProfileActionRow(
+                    key: const Key('test_streak_animation_button'),
+                    icon: HugeIcons.strokeRoundedFire,
+                    label: 'Test Streak Animation',
+                    onTap: () {
+                      DailyStreakOverlay.show(
+                        context,
+                        currentStreak: 3,
+                        coinsAwarded: 5,
+                        weekDays: const [
+                          false,
+                          false,
+                          false,
+                          false,
+                          true,
+                          true,
+                          true,
+                        ],
+                      );
+                    },
+                  ),
+                ],
+              ),
+
               const SizedBox(height: 18),
 
-              // ==============================================================
-              // 8. SIGN OUT BUTTON
-              // ==============================================================
+              // 6. Sign Out
               AcedexButton(
                 label: 'Sign Out',
                 variant: AcedexButtonVariant.outline,
@@ -655,7 +576,7 @@ class _ProfileScreenState extends State<ProfileScreen>
           ),
         ),
 
-        // Floating Feedback Toast Pill (anchored cleanly above the bottom nav bar)
+        // Floating Feedback Toast Pill (zero glow)
         if (_toastMessage != null)
           Positioned(
             bottom: MediaQuery.paddingOf(context).bottom + 108,
@@ -668,9 +589,12 @@ class _ProfileScreenState extends State<ProfileScreen>
                   opacity: _toastFade,
                   child: Center(
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
                       decoration: BoxDecoration(
-                        color: cardBg,
+                        color: raisedBg,
                         borderRadius: BorderRadius.circular(999),
                         border: Border.all(color: lineColor),
                         boxShadow: [
@@ -687,7 +611,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                           Icon(
                             Icons.check_circle_rounded,
                             size: 16,
-                            color: accentColor,
+                            color: accentText,
                           ),
                           const SizedBox(width: 8),
                           Flexible(
@@ -711,6 +635,54 @@ class _ProfileScreenState extends State<ProfileScreen>
             ),
           ),
       ],
+    );
+  }
+}
+
+class _ProfileActionRow extends StatelessWidget {
+  final dynamic icon;
+  final String label;
+  final VoidCallback onTap;
+
+  const _ProfileActionRow({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final subtextColor = isDark ? AppColors.darkSubtext : AppColors.lightSubtext;
+
+    return AcedexBounceable(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        child: Row(
+          children: [
+            AcedexIconTile(icon: icon),
+            const SizedBox(width: 11),
+            Expanded(
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
+                  color: theme.colorScheme.onSurface,
+                ),
+              ),
+            ),
+            HugeIcon(
+              icon: HugeIcons.strokeRoundedArrowRight01,
+              color: subtextColor,
+              size: 15,
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

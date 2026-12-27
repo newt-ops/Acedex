@@ -5,7 +5,6 @@ import {
   SubjectStreamCategory,
   SubjectTopicBankJson,
   SubjectTopicBankJsonSchema,
-  TopicLearningStep,
   TopicReadingReference,
 } from '@acedex/contracts';
 import { EUEE_SUBJECTS } from '../curriculum/curriculum-seeder.service';
@@ -23,7 +22,6 @@ export interface ParsedTopicModuleInput {
   title: string;
   rationale: string;
   references: TopicReadingReference[];
-  sequence: TopicLearningStep[];
   prerequisites: string[];
   masteryCheckpoint: string;
   sourceFile: string;
@@ -527,39 +525,6 @@ export class TopicBankParserService {
         unitLookup
       );
 
-      // Build structured learning steps from explicit sequence or unit references
-      const rawSteps =
-        sequenceLines.length > 0
-          ? sequenceLines
-          : fallbackNumberedRationale.length > 0
-            ? fallbackNumberedRationale
-            : references.map(
-                (r) =>
-                  `Study Grade ${r.grade} Unit ${r.unitNumber}: ${r.unitTitle} (${r.pages})`
-              );
-
-      const sequence: TopicLearningStep[] = rawSteps.map((stepText, idx) => {
-        const inlineRefMatch = stepText.match(
-          /Grade\s+(\d{1,2})\s*,?\s*Unit\s+(\d{1,2})(?:,\s*(pp?\.?\s*[\d–\-,\s]+))?/i
-        );
-        const stepGrade = inlineRefMatch ? Number(inlineRefMatch[1]) : undefined;
-        const stepUnit = inlineRefMatch ? Number(inlineRefMatch[2]) : undefined;
-        const stepPages = inlineRefMatch?.[3]?.trim();
-
-        return {
-          stepNumber: idx + 1,
-          text: this.cleanMarkdownText(stepText),
-          ...(stepGrade && stepUnit
-            ? {
-                grade: stepGrade,
-                unitNumber: stepUnit,
-                unitCode: this.buildUnitCode(subjectMeta.code, stepGrade, stepUnit),
-                ...(stepPages ? { pages: stepPages } : {}),
-              }
-            : {}),
-        };
-      });
-
       const prerequisites = this.splitPrerequisites(prereqRaw);
 
       return {
@@ -572,7 +537,6 @@ export class TopicBankParserService {
         title: this.cleanMarkdownText(mod.title),
         rationale: this.cleanMarkdownText(rationaleRaw),
         references,
-        sequence,
         prerequisites,
         masteryCheckpoint: this.cleanMarkdownText(checkpointRaw),
         sourceFile: fileName,

@@ -67,81 +67,97 @@ class _CurriculumHeroCardState extends State<CurriculumHeroCard> {
 
     final ctaText = widget.ctaLabel ?? 'Explore';
 
-    return Container(
-      padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
-      decoration: BoxDecoration(
-        color: surfaceColor,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: lineBorder),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: RichText(
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              text: TextSpan(
-                style: TextStyle(
-                  fontSize: 13,
-                  letterSpacing: -0.15,
-                  color: theme.colorScheme.onSurface,
-                ),
-                children: [
-                  TextSpan(
-                    text: 'Up Next · ',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w600,
-                      color: subtextColor,
-                    ),
-                  ),
-                  TextSpan(
-                    text: upNextTitle,
-                    style: const TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(width: 10),
-          AcedexBounceable(
-            onTap: _handleActionTap,
-            child: Container(
-              height: 34,
-              padding: const EdgeInsets.symmetric(horizontal: 13),
-              decoration: BoxDecoration(
-                color: primaryColor,
-                borderRadius: BorderRadius.circular(999),
-              ),
-              alignment: Alignment.center,
-              child: _isLoadingAction
-                  ? const AcedexDotsLoader(
-                      color: Colors.white,
-                      dotSize: 4.5,
-                      gap: 3.5,
-                    )
-                  : Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          ctaText,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.white,
-                            letterSpacing: -0.1,
+    return AcedexBounceable(
+      scaleFactor: 0.985,
+      onTap: _handleActionTap,
+      child: Container(
+        decoration: BoxDecoration(
+          color: surfaceColor,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: lineBorder),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(width: 3.5, color: primaryColor),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: RichText(
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          text: TextSpan(
+                            style: TextStyle(
+                              fontSize: 13,
+                              letterSpacing: -0.15,
+                              color: theme.colorScheme.onSurface,
+                            ),
+                            children: [
+                              TextSpan(
+                                text: 'Up Next · ',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                  color: subtextColor,
+                                ),
+                              ),
+                              TextSpan(
+                                text: upNextTitle,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                        const SizedBox(width: 4),
-                        const Icon(
-                          Icons.arrow_forward_rounded,
-                          size: 14,
-                          color: Colors.white,
+                      ),
+                      const SizedBox(width: 10),
+                      Container(
+                        height: 32,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        decoration: BoxDecoration(
+                          color: primaryColor,
+                          borderRadius: BorderRadius.circular(999),
                         ),
-                      ],
-                    ),
-            ),
+                        alignment: Alignment.center,
+                        child: _isLoadingAction
+                            ? const AcedexDotsLoader(
+                                color: Colors.white,
+                                dotSize: 4.0,
+                                gap: 3.0,
+                              )
+                            : Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    ctaText,
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                      color: Colors.white,
+                                      letterSpacing: -0.1,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  const Icon(
+                                    Icons.arrow_forward_rounded,
+                                    size: 14,
+                                    color: Colors.white,
+                                  ),
+                                ],
+                              ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

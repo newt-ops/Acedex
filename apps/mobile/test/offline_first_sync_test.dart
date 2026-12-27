@@ -65,9 +65,7 @@ class _ToggleableOfflineAiRepo implements AiStudyRepository {
   Future<TopicModuleItem> updateModuleProgress({
     required String moduleId,
     TopicModuleItem? existingModule,
-    int? stepNumber,
-    bool? stepCompleted,
-    bool? isCompleted,
+    required bool isCompleted,
   }) async =>
       throw UnimplementedError();
 

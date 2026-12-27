@@ -4,6 +4,7 @@ import '../../../core/models/user_profile.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/ui/branding/acedex_logo.dart';
 import '../../../core/ui/inputs/acedex_theme_toggle.dart';
+import '../../../core/ui/layout/acedex_app_background.dart';
 import '../services/auth_service.dart';
 import '../widgets/login_form.dart';
 
@@ -58,16 +59,24 @@ class _AuthScreenState extends State<AuthScreen> {
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
         backgroundColor: heroGradient.last,
-        body: Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: heroGradient,
+        body: Stack(
+          fit: StackFit.expand,
+          children: [
+            DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: heroGradient,
+                ),
+              ),
             ),
-          ),
-          child: Column(
-            children: [
+            // Woven diamond dot-matrix texture behind the hero header
+            const Positioned.fill(
+              child: AcedexDotPatternLayer(forceLightDots: true),
+            ),
+            Column(
+              children: [
               // 1. Deep Forest Emerald Hero Header (Zero Ambient Glow Orbs)
               SafeArea(
                 bottom: false,
@@ -194,8 +203,9 @@ class _AuthScreenState extends State<AuthScreen> {
                   ),
                 ),
               ),
-            ],
-          ),
+              ],
+            ),
+          ],
         ),
       ),
     );

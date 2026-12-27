@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/storage/auth_storage.dart';
 import '../../../core/ui/feedback/acedex_toast.dart';
+import '../../../core/ui/layout/acedex_app_background.dart';
 import '../../auth/services/auth_service.dart';
 import '../models/student_registration_draft.dart';
 import '../widgets/onboarding_header.dart';
@@ -247,32 +248,33 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final steps = _buildSteps();
 
-    return Scaffold(
-      backgroundColor: theme.scaffoldBackgroundColor,
-      body: SafeArea(
-        child: Column(
-          children: [
-            // Top Header: Brand/Back + Step Indicator + Segmented Progress Bar
-            OnboardingHeader(
-              currentStep: _currentPage,
-              totalSteps: _draft.totalSteps,
-              onBack: _previousPage,
-              onSignInTap: _goToSignIn,
-            ),
-
-            // Step Content PageView (Swiping disabled: guided via button/keypad)
-            Expanded(
-              child: PageView(
-                controller: _pageController,
-                physics: const NeverScrollableScrollPhysics(),
-                onPageChanged: _onPageChanged,
-                children: steps,
+    return AcedexAppBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: SafeArea(
+          child: Column(
+            children: [
+              // Top Header: Brand/Back + Step Indicator + Segmented Progress Bar
+              OnboardingHeader(
+                currentStep: _currentPage,
+                totalSteps: _draft.totalSteps,
+                onBack: _previousPage,
+                onSignInTap: _goToSignIn,
               ),
-            ),
-          ],
+
+              // Step Content PageView (Swiping disabled: guided via button/keypad)
+              Expanded(
+                child: PageView(
+                  controller: _pageController,
+                  physics: const NeverScrollableScrollPhysics(),
+                  onPageChanged: _onPageChanged,
+                  children: steps,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

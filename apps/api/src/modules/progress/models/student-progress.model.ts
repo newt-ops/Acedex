@@ -5,7 +5,6 @@ export interface ITopicModuleProgressSubdoc {
   moduleId: string;
   subjectCode: string;
   moduleNumber: number;
-  completedSteps: number[];
   isCompleted: boolean;
   completedAt?: Date;
 }
@@ -148,7 +147,6 @@ const TopicModuleProgressSchema = new Schema<ITopicModuleProgressSubdoc>(
     moduleId: { type: String, required: true },
     subjectCode: { type: String, required: true },
     moduleNumber: { type: Number, required: true },
-    completedSteps: { type: [Number], default: [] },
     isCompleted: { type: Boolean, default: false },
     completedAt: { type: Date },
   },

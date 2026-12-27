@@ -4,6 +4,8 @@ import 'app_colors.dart';
 
 /// Central Material 3 Theme Configuration for Acedex Mobile (Forest Emerald System)
 abstract class AppTheme {
+  static const String fontFamily = 'PlusJakartaSans';
+
   /// --- Light Theme ---
   static ThemeData get lightTheme {
     final colorScheme = ColorScheme(
@@ -33,6 +35,7 @@ abstract class AppTheme {
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.light,
+      fontFamily: fontFamily,
       splashFactory: NoSplash.splashFactory,
       splashColor: Colors.transparent,
       highlightColor: Colors.transparent,
@@ -47,6 +50,7 @@ abstract class AppTheme {
         systemOverlayStyle: SystemUiOverlayStyle.dark,
         centerTitle: false,
         titleTextStyle: TextStyle(
+          fontFamily: fontFamily,
           color: AppColors.lightText,
           fontSize: 18,
           fontWeight: FontWeight.bold,
@@ -73,6 +77,7 @@ abstract class AppTheme {
             borderRadius: BorderRadius.circular(12),
           ),
           textStyle: const TextStyle(
+            fontFamily: fontFamily,
             fontSize: 15,
             fontWeight: FontWeight.w600,
             letterSpacing: 0.2,
@@ -88,7 +93,11 @@ abstract class AppTheme {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
-          textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+          textStyle: const TextStyle(
+            fontFamily: fontFamily,
+            fontSize: 15,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
@@ -133,12 +142,14 @@ abstract class AppTheme {
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
             return const TextStyle(
+              fontFamily: fontFamily,
               fontSize: 12,
               fontWeight: FontWeight.bold,
               color: AppColors.lightPrimary,
             );
           }
           return const TextStyle(
+            fontFamily: fontFamily,
             fontSize: 12,
             fontWeight: FontWeight.normal,
             color: AppColors.lightSecondaryText,
@@ -192,6 +203,7 @@ abstract class AppTheme {
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
+      fontFamily: fontFamily,
       splashFactory: NoSplash.splashFactory,
       splashColor: Colors.transparent,
       highlightColor: Colors.transparent,
@@ -206,6 +218,7 @@ abstract class AppTheme {
         systemOverlayStyle: SystemUiOverlayStyle.light,
         centerTitle: false,
         titleTextStyle: TextStyle(
+          fontFamily: fontFamily,
           color: AppColors.darkText,
           fontSize: 18,
           fontWeight: FontWeight.bold,
@@ -248,6 +261,7 @@ abstract class AppTheme {
             borderRadius: BorderRadius.circular(12),
           ),
           textStyle: const TextStyle(
+            fontFamily: fontFamily,
             fontSize: 15,
             fontWeight: FontWeight.w600,
             letterSpacing: 0.2,
@@ -263,7 +277,11 @@ abstract class AppTheme {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
-          textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+          textStyle: const TextStyle(
+            fontFamily: fontFamily,
+            fontSize: 15,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
@@ -308,12 +326,14 @@ abstract class AppTheme {
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
             return const TextStyle(
+              fontFamily: fontFamily,
               fontSize: 12,
               fontWeight: FontWeight.bold,
               color: AppColors.darkAccentText,
             );
           }
           return const TextStyle(
+            fontFamily: fontFamily,
             fontSize: 12,
             fontWeight: FontWeight.normal,
             color: AppColors.darkSecondaryText,

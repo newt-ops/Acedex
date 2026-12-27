@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../../core/ads/ads.dart';
 import '../../../core/economy/economy.dart';
 import '../../../core/models/user_profile.dart';
 import '../../../core/notifications/daily_reminder_service.dart';
@@ -9,6 +10,7 @@ import '../../../core/network/api_exception.dart';
 import '../../../core/offline/offline_outbox_service.dart';
 import '../../../core/offline/offline_vault_service.dart';
 import '../../../core/storage/auth_storage.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../core/ui/ui.dart';
 import '../../../core/updater/services/app_update_service.dart';
 import '../../../core/updater/widgets/app_update_modal.dart';
@@ -38,6 +40,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   final List<int> _reloadKeys = [0, 0, 0, 0, 0];
 
   bool _handlingSessionExpiry = false;
+  Timer? _silentSyncTimer;
+
+  void _triggerSilentSync() {
+    unawaited(OfflineOutboxService.instance.flushQueue());
+    unawaited(
+      OfflineVaultService.instance.syncIfStale(stream: widget.user?.stream),
+    );
+  }
 
   @override
   void initState() {
@@ -45,10 +55,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     AuthStorage.instance.sessionExpiredNotifier.addListener(_onSessionExpired);
     unawaited(AuthService().getProfile());
-    unawaited(OfflineOutboxService.instance.flushQueue());
-    unawaited(
-      OfflineVaultService.instance.syncIfStale(stream: widget.user?.stream),
-    );
+    _triggerSilentSync();
+    _silentSyncTimer = Timer.periodic(const Duration(seconds: 90), (_) {
+      if (!mounted) return;
+      _triggerSilentSync();
+    });
+    unawaited(AcedexAdsService.instance.warmUp());
     WidgetsBinding.instance.addPostFrameCallback((_) {
       unawaited(_checkAppUpdate());
       unawaited(_handleNotificationDeepLink());
@@ -72,6 +84,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _silentSyncTimer?.cancel();
     DailyReminderService.instance.setNotificationRouteListener(null);
     WidgetsBinding.instance.removeObserver(this);
     AuthStorage.instance.sessionExpiredNotifier.removeListener(
@@ -86,7 +99,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       // Proactively re-validate & silently refresh session tokens while app remains open
       unawaited(AuthService().getProfile());
       unawaited(EconomyService.instance.syncWalletSilent());
-      unawaited(OfflineOutboxService.instance.flushQueue());
+      _triggerSilentSync();
     }
   }
 
@@ -288,91 +301,95 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return Scaffold(
-      extendBody: true,
-      backgroundColor: theme.scaffoldBackgroundColor,
-      appBar: _currentIndex == 0
-          ? AcedexHeaderBar(
-              user: widget.user,
-              onProfileTap: () {
-                CandidateAvatarPickerSheet.show(
-                  context,
-                  studentName: widget.user?.displayName ?? 'Student',
-                  onShowToast: (msg) {
-                    AcedexToast.show(
-                      context,
-                      message: msg,
-                      type: AcedexToastType.success,
-                    );
-                  },
-                );
-              },
-            )
-          : null,
-      body: IndexedStack(
-        index: _currentIndex,
-        children: [
-          AnimatedSwitcher(
-            duration: const Duration(milliseconds: 240),
-            child: _loadingTabs.contains(0)
-                ? const AcedexDashboardSkeleton(key: ValueKey('skeleton_0'))
-                : DashboardScreen(
-                    key: ValueKey('screen_0_${_reloadKeys[0]}'),
-                    user: widget.user,
-                    onNavigateToStudy: () => _navigateToTab(1),
-                    onNavigateToAiStudy: () => _navigateToTab(2),
-                  ),
-          ),
-          AnimatedSwitcher(
-            duration: const Duration(milliseconds: 240),
-            child: _loadingTabs.contains(1)
-                ? const AcedexStudySkeleton(key: ValueKey('skeleton_1'))
-                : StudyScreen(
-                    key: ValueKey('screen_1_${_reloadKeys[1]}'),
-                    user: widget.user,
-                  ),
-          ),
-          AnimatedSwitcher(
-            duration: const Duration(milliseconds: 240),
-            child: _loadingTabs.contains(2)
-                ? const AcedexAiStudySkeleton(key: ValueKey('skeleton_2'))
-                : AiStudyScreen(
-                    key: ValueKey('screen_2_${_reloadKeys[2]}'),
-                    user: widget.user,
-                  ),
-          ),
-          AnimatedSwitcher(
-            duration: const Duration(milliseconds: 240),
-            child: _loadingTabs.contains(3)
-                ? const AcedexProgressSkeleton(key: ValueKey('skeleton_3'))
-                : ProgressScreen(
-                    key: ValueKey('screen_3_${_reloadKeys[3]}'),
-                    user: widget.user,
-                  ),
-          ),
-          AnimatedSwitcher(
-            duration: const Duration(milliseconds: 240),
-            child: _loadingTabs.contains(4)
-                ? const AcedexProfileSkeleton(key: ValueKey('skeleton_4'))
-                : ProfileScreen(
-                    key: ValueKey('screen_4_${_reloadKeys[4]}'),
-                    user: widget.user,
-                    onSignOut: () => _signOut(context),
-                  ),
-          ),
-        ],
-      ),
-      bottomNavigationBar: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.only(bottom: 8.0),
-          child: AcedexBottomNavBar(
-            key: _navBarKey,
-            currentIndex: _currentIndex,
-            onTap: _navigateToTab,
-            onActiveCircleTap: () => _reloadTab(_currentIndex),
+    return AcedexAppBackground(
+      child: Scaffold(
+        extendBody: true,
+        backgroundColor: Colors.transparent,
+        appBar: _currentIndex == 0
+            ? AcedexHeaderBar(
+                user: widget.user,
+                backgroundColor: AppColors.cardBackground(context),
+                borderRadius: const BorderRadius.vertical(
+                  bottom: Radius.circular(24),
+                ),
+                onProfileTap: () {
+                  CandidateAvatarPickerSheet.show(
+                    context,
+                    studentName: widget.user?.displayName ?? 'Student',
+                    onShowToast: (msg) {
+                      AcedexToast.show(
+                        context,
+                        message: msg,
+                        type: AcedexToastType.success,
+                      );
+                    },
+                  );
+                },
+              )
+            : null,
+        body: IndexedStack(
+          index: _currentIndex,
+          children: [
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 240),
+              child: _loadingTabs.contains(0)
+                  ? const AcedexDashboardSkeleton(key: ValueKey('skeleton_0'))
+                  : DashboardScreen(
+                      key: ValueKey('screen_0_${_reloadKeys[0]}'),
+                      user: widget.user,
+                      onNavigateToStudy: () => _navigateToTab(1),
+                      onNavigateToAiStudy: () => _navigateToTab(2),
+                    ),
+            ),
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 240),
+              child: _loadingTabs.contains(1)
+                  ? const AcedexStudySkeleton(key: ValueKey('skeleton_1'))
+                  : StudyScreen(
+                      key: ValueKey('screen_1_${_reloadKeys[1]}'),
+                      user: widget.user,
+                    ),
+            ),
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 240),
+              child: _loadingTabs.contains(2)
+                  ? const AcedexAiStudySkeleton(key: ValueKey('skeleton_2'))
+                  : AiStudyScreen(
+                      key: ValueKey('screen_2_${_reloadKeys[2]}'),
+                      user: widget.user,
+                    ),
+            ),
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 240),
+              child: _loadingTabs.contains(3)
+                  ? const AcedexProgressSkeleton(key: ValueKey('skeleton_3'))
+                  : ProgressScreen(
+                      key: ValueKey('screen_3_${_reloadKeys[3]}'),
+                      user: widget.user,
+                    ),
+            ),
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 240),
+              child: _loadingTabs.contains(4)
+                  ? const AcedexProfileSkeleton(key: ValueKey('skeleton_4'))
+                  : ProfileScreen(
+                      key: ValueKey('screen_4_${_reloadKeys[4]}'),
+                      user: widget.user,
+                      onSignOut: () => _signOut(context),
+                    ),
+            ),
+          ],
+        ),
+        bottomNavigationBar: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 8.0),
+            child: AcedexBottomNavBar(
+              key: _navBarKey,
+              currentIndex: _currentIndex,
+              onTap: _navigateToTab,
+              onActiveCircleTap: () => _reloadTab(_currentIndex),
+            ),
           ),
         ),
       ),

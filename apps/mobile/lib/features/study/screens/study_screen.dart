@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:hugeicons/hugeicons.dart';
 import '../../../core/ads/ads.dart';
 import '../../../core/config/feature_flags.dart';
@@ -53,6 +54,7 @@ class _StudyScreenState extends State<StudyScreen> {
   int _selectedGrade = 12;
   late String _studentStream;
   String _selectedFilter = 'all'; // 'all', 'progress', 'bookmarked'
+  bool _isGridView = true;
   bool _isLoading = false;
   String? _loadingUnitsSubjectId;
   String? _errorMessage;
@@ -62,6 +64,7 @@ class _StudyScreenState extends State<StudyScreen> {
     super.initState();
     _selectedGrade = widget.user?.grade ?? 12;
     _studentStream = widget.user?.stream ?? 'natural';
+    unawaited(_loadViewModePreference());
     AuthStorage.instance.completedUnitsNotifier.addListener(
       _onExternalUnitCompletionsChanged,
     );
@@ -83,6 +86,27 @@ class _StudyScreenState extends State<StudyScreen> {
       _onExternalUnitCompletionsChanged,
     );
     super.dispose();
+  }
+
+  Future<void> _loadViewModePreference() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = prefs.getBool('acedex_study_grid_view');
+      if (saved != null && mounted && saved != _isGridView) {
+        setState(() => _isGridView = saved);
+      }
+    } catch (_) {}
+  }
+
+  void _onToggleViewMode(bool isGrid) {
+    if (_isGridView == isGrid) return;
+    setState(() => _isGridView = isGrid);
+    unawaited(() async {
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setBool('acedex_study_grid_view', isGrid);
+      } catch (_) {}
+    }());
   }
 
   /// Keeps Tab 1 (StudyScreen) units synchronized in real time when units are
@@ -1046,9 +1070,11 @@ class _StudyScreenState extends State<StudyScreen> {
 
           const SizedBox(height: 14),
 
-          // 4. Syllabus Units List
+          // 4. Syllabus Units (2-column Grid default with Grid/List toggle)
           SyllabusUnitAccordion(
             subject: subj,
+            isGridMode: _isGridView,
+            onToggleViewMode: _onToggleViewMode,
             isLoading: _loadingUnitsSubjectId == subj.id || (_isLoading && subj.units.isEmpty),
             searchQuery: '',
             activeFilter: _selectedFilter,

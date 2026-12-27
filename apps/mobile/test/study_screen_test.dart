@@ -166,15 +166,16 @@ void main() {
       await tester.pumpWidget(createStudyHarness());
       await tester.pump();
 
-      // Component 1: Subject Switcher & Search / Filter (single progress indicator, no duplicate %)
+      // Component 1: Subject Switcher Rail (single progress indicator, no filter bar)
       expect(find.byType(SubjectPillRailAndSearch), findsOneWidget);
       expect(find.text('Physics'), findsOneWidget);
       expect(find.text('Mathematics'), findsOneWidget);
       expect(find.text('Chemistry'), findsOneWidget);
       expect(find.text('Biology'), findsOneWidget);
       expect(find.text('0% Mastered'), findsNothing);
-      expect(find.text('All Units'), findsOneWidget);
-      expect(find.text('In Progress'), findsOneWidget);
+      expect(find.text('All Units'), findsNothing);
+      expect(find.text('In Progress'), findsNothing);
+      expect(find.text('Bookmarked'), findsNothing);
 
       // Component 2: Compact Next Action Bar (replaces duplicate hero card & mastery ring)
       expect(find.byType(CurriculumHeroCard), findsOneWidget);
@@ -210,7 +211,7 @@ void main() {
       expect(find.text('Mathematical Applications in Business'), findsOneWidget);
     });
 
-    testWidgets('omits search bar & track subtitle while filter tabs remain interactive', (tester) async {
+    testWidgets('omits search bar, track subtitle, and filter tabs', (tester) async {
       configureViewport(tester);
       await tester.pumpWidget(createStudyHarness());
       await tester.pump();
@@ -219,9 +220,9 @@ void main() {
       expect(find.text('Natural Science Track'), findsNothing);
       expect(find.text('Social Science Track'), findsNothing);
       expect(find.byType(TextField), findsNothing);
-
-      await tester.tap(find.text('In Progress'));
-      await tester.pumpAndSettle();
+      expect(find.text('All Units'), findsNothing);
+      expect(find.text('In Progress'), findsNothing);
+      expect(find.text('Bookmarked'), findsNothing);
       expect(find.text('Application of Physics in Other Fields'), findsOneWidget);
     });
 
@@ -311,6 +312,25 @@ void main() {
       EconomyService.instance.markAssessmentUnlocked('PHY-G12-U01');
       await tester.pumpAndSettle();
       expect(find.text('Take Assessment'), findsWidgets);
+    });
+
+    testWidgets('toggles cleanly between Grid and List syllabus views', (tester) async {
+      configureViewport(tester);
+      await tester.pumpWidget(createStudyHarness());
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('study_view_grid_button')), findsOneWidget);
+      expect(find.byKey(const Key('study_view_list_button')), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('study_view_list_button')));
+      await tester.pumpAndSettle();
+
+      // List view shows inline expand chevrons
+      expect(find.byIcon(Icons.keyboard_arrow_down_rounded), findsWidgets);
+
+      await tester.tap(find.byKey(const Key('study_view_grid_button')));
+      await tester.pumpAndSettle();
+      expect(find.text('Application of Physics in Other Fields'), findsOneWidget);
     });
 
     testWidgets('initial load without curriculum displays loading / error state gracefully',

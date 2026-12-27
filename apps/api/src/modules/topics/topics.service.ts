@@ -94,24 +94,30 @@ export class TopicsService {
   }
 
   /**
-   * Computes real module progress percentage (0%..100%) from completed steps or full completion flag
+   * Computes real module progress percentage (0%..100%) from full completion flag
+   * or referenced textbook units mastered.
    */
   private static calculateModuleProgressPct(
     mod: ITopicModuleDocument,
-    rec?: ITopicModuleProgressSubdoc
+    rec?: ITopicModuleProgressSubdoc,
+    completedUnitCodes?: Set<string>
   ): number {
-    if (!rec) return 0;
-    if (rec.isCompleted) return 100;
-    const totalSteps = mod.sequence?.length || 0;
-    if (totalSteps === 0) return 0;
-    return Math.min(99, Math.round((rec.completedSteps.length / totalSteps) * 100));
+    if (rec?.isCompleted) return 100;
+    const refs = mod.references || [];
+    if (!completedUnitCodes || refs.length === 0) return 0;
+    const masteredCount = refs.filter((r) =>
+      completedUnitCodes.has((r.unitCode || '').toUpperCase().trim())
+    ).length;
+    if (masteredCount <= 0) return 0;
+    return Math.min(99, Math.round((masteredCount / refs.length) * 100));
   }
 
   private static async buildSubjectSummaries(
     stream: StudentStream,
     allModules: ITopicModuleDocument[],
     topicProgressMap: Map<string, ITopicModuleProgressSubdoc>,
-    weakSubjectCodes: string[] = []
+    weakSubjectCodes: string[] = [],
+    completedUnitCodes?: Set<string>
   ): Promise<AiTopicSubjectSummary[]> {
     const streamSubjects = EUEE_SUBJECTS.filter(
       (s) => s.streamCategory === 'common' || s.streamCategory === stream
@@ -135,7 +141,13 @@ export class TopicsService {
       let masteryPercentage = 0;
       if (totalModules > 0) {
         const sumPct = mods.reduce(
-          (acc, m) => acc + this.calculateModuleProgressPct(m, topicProgressMap.get(m.moduleId)),
+          (acc, m) =>
+            acc +
+            this.calculateModuleProgressPct(
+              m,
+              topicProgressMap.get(m.moduleId),
+              completedUnitCodes
+            ),
           0
         );
         masteryPercentage = Math.round(sumPct / totalModules);
@@ -212,11 +224,18 @@ export class TopicsService {
     const adConfig = await AdConfigModel.findOne({ singletonId: 'global_ad_config' }).lean();
     const requiresAd = adConfig ? adConfig.isAdsEnabled : true;
 
+    const completedUnitCodes = new Set(
+      (progress?.units || [])
+        .filter((u) => u.isStudyCompleted)
+        .map((u) => u.unitCode.toUpperCase().trim())
+    );
+
     const subjectSummaries = await this.buildSubjectSummaries(
       stream,
       allModules as unknown as ITopicModuleDocument[],
       topicProgressMap,
-      weakCodes
+      weakCodes,
+      completedUnitCodes
     );
 
     return {
@@ -370,7 +389,8 @@ export class TopicsService {
       stream,
       allModules as unknown as ITopicModuleDocument[],
       topicProgressMap,
-      normalizedCalibration.weakSubjectCodes
+      normalizedCalibration.weakSubjectCodes,
+      new Set(completedUnitCodes.map((c) => c.toUpperCase().trim()))
     );
 
     return {
@@ -432,13 +452,19 @@ export class TopicsService {
       Array.from(allRefUnitCodes)
     );
 
+    const completedUnitSet = new Set(
+      (progress?.units || [])
+        .filter((u) => u.isStudyCompleted)
+        .map((u) => u.unitCode.toUpperCase().trim())
+    );
+
     return modules.map((mod) => {
       const rec = progressMap.get(mod.moduleId);
-      const completedSteps = rec ? [...rec.completedSteps].sort((a, b) => a - b) : [];
       const isCompleted = rec?.isCompleted === true;
       const progressPercentage = this.calculateModuleProgressPct(
         mod as unknown as ITopicModuleDocument,
-        rec
+        rec,
+        completedUnitSet
       );
 
       return {
@@ -468,10 +494,8 @@ export class TopicsService {
             studyStatus,
           };
         }),
-        sequence: mod.sequence || [],
         prerequisites: mod.prerequisites || [],
         masteryCheckpoint: mod.masteryCheckpoint,
-        completedSteps,
         isCompleted,
         progressPercentage,
       };
@@ -479,7 +503,7 @@ export class TopicsService {
   }
 
   /**
-   * Toggles a learning sequence step or marks an entire topic module mastered/unmarked
+   * Marks an entire topic module mastered/unmarked
    */
   public static async updateModuleProgress(
     userId: string,
@@ -488,7 +512,6 @@ export class TopicsService {
   ): Promise<{
     moduleId: string;
     subjectCode: string;
-    completedSteps: number[];
     isCompleted: boolean;
     progressPercentage: number;
     subjectMasteryPercentage: number;
@@ -516,62 +539,31 @@ export class TopicsService {
         moduleId: cleanModuleId,
         subjectCode: mod.subjectCode,
         moduleNumber: mod.moduleNumber,
-        completedSteps: [],
         isCompleted: false,
       };
       progress.topicModules.push(entry);
       entry = progress.topicModules[progress.topicModules.length - 1];
     }
 
-    const allStepNumbers = (mod.sequence || []).map((s) => s.stepNumber);
-    const prevStepsCount = entry.completedSteps.length;
     const prevIsCompleted = entry.isCompleted;
-
     if (typeof payload.isCompleted === 'boolean') {
       entry.isCompleted = payload.isCompleted;
-      if (payload.isCompleted) {
-        entry.completedAt = new Date();
-        entry.completedSteps = allStepNumbers;
-      } else {
-        entry.completedAt = undefined;
-        entry.completedSteps = [];
-      }
+      entry.completedAt = payload.isCompleted ? new Date() : undefined;
       if (entry.isCompleted && !prevIsCompleted) {
         ProgressService.logDailyActivity(progress, { minutesDelta: 15 });
       } else if (!entry.isCompleted && prevIsCompleted) {
         ProgressService.logDailyActivity(progress, { minutesDelta: -15 });
       }
-    } else if (typeof payload.stepNumber === 'number') {
-      const stepNum = payload.stepNumber;
-      const stepSet = new Set(entry.completedSteps);
-      const shouldComplete =
-        typeof payload.stepCompleted === 'boolean'
-          ? payload.stepCompleted
-          : !stepSet.has(stepNum);
-
-      if (shouldComplete) {
-        stepSet.add(stepNum);
-      } else {
-        stepSet.delete(stepNum);
-      }
-
-      entry.completedSteps = Array.from(stepSet).sort((a, b) => a - b);
-      if (allStepNumbers.length > 0 && entry.completedSteps.length >= allStepNumbers.length) {
-        entry.isCompleted = true;
-        entry.completedAt = entry.completedAt || new Date();
-      } else if (!shouldComplete && entry.isCompleted) {
-        entry.isCompleted = false;
-        entry.completedAt = undefined;
-      }
-
-      const stepDiff = entry.completedSteps.length - prevStepsCount;
-      if (stepDiff !== 0) {
-        ProgressService.logDailyActivity(progress, { minutesDelta: stepDiff * 10 });
-      }
     }
 
     progress.markModified('topicModules');
     await progress.save();
+
+    const completedUnitSet = new Set(
+      (progress.units || [])
+        .filter((u) => u.isStudyCompleted)
+        .map((u) => u.unitCode.toUpperCase().trim())
+    );
 
     // Compute updated subject mastery percentage across all modules of this subject
     const subjectModules = await TopicModuleModel.find({ subjectCode: mod.subjectCode }).lean();
@@ -587,7 +579,8 @@ export class TopicsService {
         sum +
         this.calculateModuleProgressPct(
           m as unknown as ITopicModuleDocument,
-          progressByMod.get(m.moduleId)
+          progressByMod.get(m.moduleId),
+          completedUnitSet
         ),
       0
     );
@@ -611,11 +604,11 @@ export class TopicsService {
     return {
       moduleId: entry.moduleId,
       subjectCode: entry.subjectCode,
-      completedSteps: entry.completedSteps,
       isCompleted: entry.isCompleted,
       progressPercentage: this.calculateModuleProgressPct(
         mod as unknown as ITopicModuleDocument,
-        entry
+        entry,
+        completedUnitSet
       ),
       subjectMasteryPercentage,
       ...(coinsAwarded > 0 ? { coinsAwarded } : {}),
@@ -625,7 +618,7 @@ export class TopicsService {
 
   /**
    * Marks or unmarks a curriculum unit mastered from within AI Topic Modules,
-   * keeping Study Screen's `progress.units` and module sequence steps unified.
+   * keeping Study Screen's `progress.units` and module completion unified.
    */
   public static async setTopicUnitMastery(
     userId: string,
@@ -718,8 +711,7 @@ export class TopicsService {
       }
     }
 
-    // Sync any learning steps tagged with `unitCode` inside the active module
-    const syncedStepNumbers: number[] = [];
+    // Recompute parent module completion/progress from its textbook units
     let updatedModule: TopicUnitMasteryResponse['updatedModule'];
 
     if (payload.moduleId) {
@@ -729,74 +721,61 @@ export class TopicsService {
         const userObjectId = new Types.ObjectId(userId);
         const progress = await StudentProgressModel.findOne({ userId: userObjectId });
         if (progress) {
-          const matchingSteps = (mod.sequence || [])
-            .filter((s) => (s.unitCode || '').toUpperCase().trim() === cleanUnitCode)
-            .map((s) => s.stepNumber);
+          const completedUnitSet = new Set(
+            (progress.units || [])
+              .filter((u) => u.isStudyCompleted)
+              .map((u) => u.unitCode.toUpperCase().trim())
+          );
+          const refs = mod.references || [];
+          const allUnitsMastered =
+            refs.length > 0 &&
+            refs.every((r) => completedUnitSet.has(r.unitCode.toUpperCase().trim()));
 
-          if (matchingSteps.length > 0) {
-            let modEntry = progress.topicModules.find(
-              (tm) => tm.moduleId === cleanModuleId
-            );
-            if (!modEntry && payload.completed) {
-              progress.topicModules.push({
-                moduleId: cleanModuleId,
-                subjectCode: mod.subjectCode,
-                moduleNumber: mod.moduleNumber,
-                completedSteps: [],
-                isCompleted: false,
-              });
-              modEntry = progress.topicModules[progress.topicModules.length - 1];
+          let modEntry = progress.topicModules.find(
+            (tm) => tm.moduleId === cleanModuleId
+          );
+          if (!modEntry && (allUnitsMastered || payload.completed)) {
+            progress.topicModules.push({
+              moduleId: cleanModuleId,
+              subjectCode: mod.subjectCode,
+              moduleNumber: mod.moduleNumber,
+              isCompleted: false,
+            });
+            modEntry = progress.topicModules[progress.topicModules.length - 1];
+          }
+
+          if (modEntry) {
+            if (allUnitsMastered) {
+              modEntry.isCompleted = true;
+              modEntry.completedAt = modEntry.completedAt || new Date();
+            } else if (!payload.completed && modEntry.isCompleted) {
+              modEntry.isCompleted = false;
+              modEntry.completedAt = undefined;
             }
 
-            if (modEntry) {
-              const stepSet = new Set(modEntry.completedSteps);
-              for (const stepNum of matchingSteps) {
-                if (payload.completed) {
-                  stepSet.add(stepNum);
-                } else {
-                  stepSet.delete(stepNum);
-                }
-                syncedStepNumbers.push(stepNum);
-              }
+            progress.markModified('topicModules');
+            await progress.save();
 
-              modEntry.completedSteps = Array.from(stepSet).sort((a, b) => a - b);
-              const totalSteps = (mod.sequence || []).length;
-              if (
-                payload.completed &&
-                totalSteps > 0 &&
-                modEntry.completedSteps.length >= totalSteps
-              ) {
-                modEntry.isCompleted = true;
-                modEntry.completedAt = modEntry.completedAt || new Date();
-              } else if (!payload.completed && modEntry.isCompleted) {
-                modEntry.isCompleted = false;
-                modEntry.completedAt = undefined;
-              }
+            updatedModule = {
+              moduleId: modEntry.moduleId,
+              subjectCode: modEntry.subjectCode,
+              isCompleted: modEntry.isCompleted,
+              progressPercentage: this.calculateModuleProgressPct(
+                mod as unknown as ITopicModuleDocument,
+                modEntry,
+                completedUnitSet
+              ),
+            };
 
-              progress.markModified('topicModules');
-              await progress.save();
-
-              updatedModule = {
-                moduleId: modEntry.moduleId,
-                subjectCode: modEntry.subjectCode,
-                completedSteps: modEntry.completedSteps,
-                isCompleted: modEntry.isCompleted,
-                progressPercentage: this.calculateModuleProgressPct(
-                  mod as unknown as ITopicModuleDocument,
-                  modEntry
-                ),
-              };
-
-              if (modEntry.isCompleted) {
-                const modAward = await EconomyService.awardMilestone({
-                  userId: userObjectId,
-                  milestoneKey: `MODULE:${modEntry.moduleId}`,
-                  amount: ACE_COINS_CONFIG.MODULE_COMPLETE_REWARD,
-                  reason: `Mastered Topic Module (${modEntry.moduleId})`,
-                });
-                coinsAwarded += modAward.coinsAwarded;
-                if (modAward.awarded) newCoinBalance = modAward.newCoinBalance;
-              }
+            if (modEntry.isCompleted) {
+              const modAward = await EconomyService.awardMilestone({
+                userId: userObjectId,
+                milestoneKey: `MODULE:${modEntry.moduleId}`,
+                amount: ACE_COINS_CONFIG.MODULE_COMPLETE_REWARD,
+                reason: `Mastered Topic Module (${modEntry.moduleId})`,
+              });
+              coinsAwarded += modAward.coinsAwarded;
+              if (modAward.awarded) newCoinBalance = modAward.newCoinBalance;
             }
           }
         }
@@ -807,7 +786,6 @@ export class TopicsService {
       unitCode: cleanUnitCode,
       isStudyCompleted: payload.completed,
       studyStatus: status,
-      syncedStepNumbers,
       ...(coinsAwarded > 0 ? { coinsAwarded } : {}),
       ...(newCoinBalance !== undefined ? { newCoinBalance } : {}),
       ...(updatedModule ? { updatedModule } : {}),

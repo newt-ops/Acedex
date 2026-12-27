@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/ui/animations/bounceable.dart';
-import '../../../core/ui/inputs/acedex_theme_toggle.dart';
 
 class OnboardingHeader extends StatelessWidget {
   final int currentStep; // 0-indexed (0 to totalSteps - 1)
@@ -75,31 +74,19 @@ class OnboardingHeader extends StatelessWidget {
                   ],
                 ),
 
-              // Right: Sign In Link (if step 0) + Flexible 3-Mode Theme Toggle
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (currentStep == 0 && onSignInTap != null) ...[
-                    AcedexBounceable(
-                      onTap: onSignInTap,
-                      child: Text(
-                        'Sign In',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: accent,
-                        ),
-                      ),
+              // Right: Sign In Link (step 0 only — theme toggle removed)
+              if (currentStep == 0 && onSignInTap != null)
+                AcedexBounceable(
+                  onTap: onSignInTap,
+                  child: Text(
+                    'Sign In',
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                      color: accent,
                     ),
-                    const SizedBox(width: 12),
-                  ],
-                  // Flexible 3-Mode Theme Segmented Toggle
-                  const AcedexThemeToggle(
-                    style: AcedexThemeToggleStyle.capsule,
-                    compact: true,
                   ),
-                ],
-              ),
+                ),
             ],
           ),
 

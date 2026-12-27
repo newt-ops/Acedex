@@ -1,14 +1,11 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:hugeicons/hugeicons.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/ui/ui.dart';
 import '../models/ai_study_models.dart';
 
 part 'workspace/ai_workspace_cards.dart';
-
-enum _ProgramOverviewTab { subjects, timeline }
 
 /// Full-screen Subject Modules & Topics page pushed without the footer nav bar.
 /// Listens to [revisionListenable] so async loads and inline progress updates
@@ -22,11 +19,6 @@ class AiSubjectModulesScreen extends StatelessWidget {
   final String? Function() getModulesError;
   final VoidCallback onRetryLoadModules;
   final ValueChanged<TopicModuleItem> onOpenModule;
-  final Future<TopicModuleItem?> Function(
-    TopicModuleItem module,
-    int stepNumber,
-    bool completed,
-  )? onToggleTopicStep;
   final Future<TopicModuleItem?> Function(
     TopicModuleItem module,
     bool completed,
@@ -44,7 +36,6 @@ class AiSubjectModulesScreen extends StatelessWidget {
     required this.getModulesError,
     required this.onRetryLoadModules,
     required this.onOpenModule,
-    this.onToggleTopicStep,
     this.onToggleModuleMastered,
     this.onOpenQuickNotes,
   });
@@ -69,7 +60,6 @@ class AiSubjectModulesScreen extends StatelessWidget {
             onBackToProgram: () => Navigator.of(ctx).pop(),
             onRetryLoadModules: onRetryLoadModules,
             onOpenModule: onOpenModule,
-            onToggleTopicStep: onToggleTopicStep,
             onToggleModuleMastered: onToggleModuleMastered,
             onOpenQuickNotes: onOpenQuickNotes,
             onRecalibrate: () {},
@@ -100,11 +90,6 @@ class AiTopicWorkspaceView extends StatefulWidget {
   final ValueChanged<TopicModuleItem> onOpenModule;
   final Future<TopicModuleItem?> Function(
     TopicModuleItem module,
-    int stepNumber,
-    bool completed,
-  )? onToggleTopicStep;
-  final Future<TopicModuleItem?> Function(
-    TopicModuleItem module,
     bool completed,
   )? onToggleModuleMastered;
   final void Function(TopicModuleItem module, TopicReadingReference ref)?
@@ -125,7 +110,6 @@ class AiTopicWorkspaceView extends StatefulWidget {
     this.onRetryLoadModules,
     this.onOpenDailyTask,
     required this.onOpenModule,
-    this.onToggleTopicStep,
     this.onToggleModuleMastered,
     this.onOpenQuickNotes,
     required this.onRecalibrate,
@@ -136,29 +120,6 @@ class AiTopicWorkspaceView extends StatefulWidget {
 }
 
 class _AiTopicWorkspaceViewState extends State<AiTopicWorkspaceView> {
-  _ProgramOverviewTab _overviewTab = _ProgramOverviewTab.subjects;
-  final Set<String> _expandedModuleIds = {};
-  String? _selectedPhaseFilter;
-
-  @override
-  void didUpdateWidget(covariant AiTopicWorkspaceView oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.selectedSubjectCode != widget.selectedSubjectCode) {
-      _selectedPhaseFilter = null;
-      _expandedModuleIds.clear();
-    }
-  }
-
-  void _toggleModuleExpanded(String moduleId, bool currentlyExpanded) {
-    setState(() {
-      if (currentlyExpanded) {
-        _expandedModuleIds.remove(moduleId);
-      } else {
-        _expandedModuleIds.add(moduleId);
-      }
-    });
-  }
-
   AiSubjectAllocation? _allocationForSubject(
     AiStudyProgram? program,
     String subjectCode,
@@ -309,20 +270,15 @@ class _AiTopicWorkspaceViewState extends State<AiTopicWorkspaceView> {
 
           const SizedBox(height: 14),
 
-          // 2. Primary Focus Hero Card (Mastery + Countdown + Single Next Up Action)
+          // 2. Primary Focus Hero Card (Flat Surface + Flush 3.5px Bottom Bar + Up Next)
           if (program != null) ...[
             Container(
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: isDark
-                      ? AppColors.darkHeroGradient
-                      : AppColors.lightHeroGradient,
-                ),
+                color: surface,
                 borderRadius: BorderRadius.circular(22),
                 border: Border.all(color: line),
               ),
+              clipBehavior: Clip.antiAlias,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -397,19 +353,6 @@ class _AiTopicWorkspaceViewState extends State<AiTopicWorkspaceView> {
                             ),
                           ],
                         ),
-                        const SizedBox(height: 8),
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(999),
-                          child: Container(
-                            height: 6,
-                            color: raised,
-                            child: FractionallySizedBox(
-                              alignment: Alignment.centerLeft,
-                              widthFactor: (overallPct / 100).clamp(0.0, 1.0),
-                              child: Container(color: accent),
-                            ),
-                          ),
-                        ),
                         const SizedBox(height: 12),
                         IntrinsicHeight(
                           child: Row(
@@ -446,147 +389,123 @@ class _AiTopicWorkspaceViewState extends State<AiTopicWorkspaceView> {
                     ),
                   ),
 
-                  // Single integrated Up Next row instead of repeating cards
+                  // Integrated Up Next row with flush left emerald stripe
                   if (topFocusTask != null) ...[
                     Divider(height: 1, thickness: 1, color: line),
-                    InkWell(
+                    AcedexBounceable(
+                      scaleFactor: 0.985,
                       onTap: widget.onOpenDailyTask != null
                           ? () => widget.onOpenDailyTask!(topFocusTask)
-                          : () => widget.onSelectSubject(topFocusTask.subjectCode),
-                      borderRadius: const BorderRadius.vertical(
-                        bottom: Radius.circular(22),
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 12,
-                        ),
+                          : () =>
+                              widget.onSelectSubject(topFocusTask.subjectCode),
+                      child: IntrinsicHeight(
                         child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Container(
-                              width: 28,
-                              height: 28,
-                              decoration: BoxDecoration(
-                                color: accentSoft,
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              alignment: Alignment.center,
-                              child: HugeIcon(
-                                icon: AiStudyPresets.iconForSubjectCode(
-                                  topFocusTask.subjectCode,
-                                ),
-                                color: accentText,
-                                size: 15,
-                              ),
-                            ),
-                            const SizedBox(width: 10),
+                            Container(width: 3.5, color: accent),
                             Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'Up next · ${topFocusTask.durationMinutes}m',
-                                    style: TextStyle(
-                                      fontSize: 10.5,
-                                      fontWeight: FontWeight.w700,
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 12,
+                                ),
+                                child: Row(
+                                  children: [
+                                    Container(
+                                      width: 30,
+                                      height: 30,
+                                      decoration: BoxDecoration(
+                                        color: accentSoft,
+                                        borderRadius: BorderRadius.circular(9),
+                                      ),
+                                      alignment: Alignment.center,
+                                      child: HugeIcon(
+                                        icon: AiStudyPresets.iconForSubjectCode(
+                                          topFocusTask.subjectCode,
+                                        ),
+                                        color: accentText,
+                                        size: 15,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            'Up next · ${topFocusTask.durationMinutes}m',
+                                            style: TextStyle(
+                                              fontSize: 10.5,
+                                              fontWeight: FontWeight.w700,
+                                              color: accentText,
+                                            ),
+                                          ),
+                                          Text(
+                                            topFocusTask.title,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.w700,
+                                              color:
+                                                  theme.colorScheme.onSurface,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    HugeIcon(
+                                      icon: HugeIcons.strokeRoundedArrowRight01,
                                       color: accentText,
+                                      size: 16,
                                     ),
-                                  ),
-                                  Text(
-                                    topFocusTask.title,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w700,
-                                      color: theme.colorScheme.onSurface,
-                                    ),
-                                  ),
-                                ],
+                                  ],
+                                ),
                               ),
-                            ),
-                            const SizedBox(width: 8),
-                            HugeIcon(
-                              icon: HugeIcons.strokeRoundedArrowRight01,
-                              color: accentText,
-                              size: 16,
                             ),
                           ],
                         ),
                       ),
                     ),
                   ],
+
+                  // Flush 3.5px bottom mastery bar
+                  Container(
+                    height: 3.5,
+                    color: raised,
+                    alignment: Alignment.centerLeft,
+                    child: FractionallySizedBox(
+                      widthFactor: (overallPct / 100).clamp(0.0, 1.0),
+                      child: Container(color: accent),
+                    ),
+                  ),
                 ],
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 18),
           ],
 
-          // 3. View Switcher (Separates Subjects vs Timeline cleanly)
+          // 3. Unified Subjects 2-Column Grid (Zero tabs)
+          _buildSubjectsHierarchy(
+            context: context,
+            program: program,
+            prioritySubjects: prioritySubjects,
+            otherSubjects: otherSubjects,
+            allSubjects: summaries,
+            accent: accent,
+            accentText: accentText,
+            accentSoft: accentSoft,
+            surface: surface,
+            raised: raised,
+            line: line,
+            subtext: subtext,
+          ),
+
+          // 4. Roadmap & Daily Focus directly below (Zero tabs)
           if (hasTimelineContent) ...[
-            Container(
-              height: 38,
-              padding: const EdgeInsets.all(3),
-              decoration: BoxDecoration(
-                color: surface,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: line),
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: _OverviewTabButton(
-                      label: 'Subjects',
-                      selected: _overviewTab == _ProgramOverviewTab.subjects,
-                      raised: raised,
-                      line: line,
-                      subtext: subtext,
-                      onTap: () {
-                        HapticFeedback.selectionClick();
-                        setState(
-                          () => _overviewTab = _ProgramOverviewTab.subjects,
-                        );
-                      },
-                    ),
-                  ),
-                  Expanded(
-                    child: _OverviewTabButton(
-                      label: 'Timeline',
-                      selected: _overviewTab == _ProgramOverviewTab.timeline,
-                      raised: raised,
-                      line: line,
-                      subtext: subtext,
-                      onTap: () {
-                        HapticFeedback.selectionClick();
-                        setState(
-                          () => _overviewTab = _ProgramOverviewTab.timeline,
-                        );
-                      },
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-          ],
-
-          // 4. Scoped Body Content
-          if (_overviewTab == _ProgramOverviewTab.subjects || !hasTimelineContent)
-            _buildSubjectsHierarchy(
-              context: context,
-              program: program,
-              prioritySubjects: prioritySubjects,
-              otherSubjects: otherSubjects,
-              allSubjects: summaries,
-              accent: accent,
-              accentText: accentText,
-              accentSoft: accentSoft,
-              surface: surface,
-              raised: raised,
-              line: line,
-              subtext: subtext,
-            )
-          else
+            const SizedBox(height: 22),
             _buildTimelineHierarchy(
               context: context,
               phases: phases,
@@ -601,9 +520,81 @@ class _AiTopicWorkspaceViewState extends State<AiTopicWorkspaceView> {
               line: line,
               subtext: subtext,
             ),
+          ],
         ],
       ),
     );
+  }
+
+  Widget _buildSubjectGrid({
+    required AiStudyProgram? program,
+    required List<AiTopicSubjectSummary> items,
+    required bool isPrioritySection,
+    required Color accent,
+    required Color accentText,
+    required Color accentSoft,
+    required Color surface,
+    required Color raised,
+    required Color line,
+    required Color subtext,
+  }) {
+    final rows = <Widget>[];
+    for (var i = 0; i < items.length; i += 2) {
+      rows.add(
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: _SubjectGridCard(
+                  summary: items[i],
+                  allocation: _allocationForSubject(
+                    program,
+                    items[i].subjectCode,
+                  ),
+                  isPriority: isPrioritySection,
+                  accent: accent,
+                  accentText: accentText,
+                  accentSoft: accentSoft,
+                  surface: surface,
+                  raised: raised,
+                  line: line,
+                  subtext: subtext,
+                  onTap: () => widget.onSelectSubject(items[i].subjectCode),
+                ),
+              ),
+              const SizedBox(width: 10),
+              if (i + 1 < items.length)
+                Expanded(
+                  child: _SubjectGridCard(
+                    summary: items[i + 1],
+                    allocation: _allocationForSubject(
+                      program,
+                      items[i + 1].subjectCode,
+                    ),
+                    isPriority: isPrioritySection,
+                    accent: accent,
+                    accentText: accentText,
+                    accentSoft: accentSoft,
+                    surface: surface,
+                    raised: raised,
+                    line: line,
+                    subtext: subtext,
+                    onTap: () =>
+                        widget.onSelectSubject(items[i + 1].subjectCode),
+                  ),
+                )
+              else
+                const Expanded(child: SizedBox.shrink()),
+            ],
+          ),
+        ),
+      );
+      if (i + 2 < items.length) {
+        rows.add(const SizedBox(height: 10));
+      }
+    }
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: rows);
   }
 
   Widget _buildSubjectsHierarchy({
@@ -631,65 +622,25 @@ class _AiTopicWorkspaceViewState extends State<AiTopicWorkspaceView> {
           Text(
             'Priority',
             style: TextStyle(
-              fontSize: 13.5,
+              fontSize: 14,
               fontWeight: FontWeight.w800,
+              letterSpacing: -0.2,
               color: theme.colorScheme.onSurface,
             ),
           ),
           const SizedBox(height: 10),
-          // Pair priority subjects in a 2-column Bento grid so Tier 2 stands out
-          for (var i = 0; i < prioritySubjects.length; i += 2) ...[
-            IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(
-                    child: _PrioritySubjectTile(
-                      summary: prioritySubjects[i],
-                      allocation: _allocationForSubject(
-                        program,
-                        prioritySubjects[i].subjectCode,
-                      ),
-                      accent: accent,
-                      accentText: accentText,
-                      accentSoft: accentSoft,
-                      surface: surface,
-                      raised: raised,
-                      line: line,
-                      subtext: subtext,
-                      onTap: () => widget.onSelectSubject(
-                        prioritySubjects[i].subjectCode,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  if (i + 1 < prioritySubjects.length)
-                    Expanded(
-                      child: _PrioritySubjectTile(
-                        summary: prioritySubjects[i + 1],
-                        allocation: _allocationForSubject(
-                          program,
-                          prioritySubjects[i + 1].subjectCode,
-                        ),
-                        accent: accent,
-                        accentText: accentText,
-                        accentSoft: accentSoft,
-                        surface: surface,
-                        raised: raised,
-                        line: line,
-                        subtext: subtext,
-                        onTap: () => widget.onSelectSubject(
-                          prioritySubjects[i + 1].subjectCode,
-                        ),
-                      ),
-                    )
-                  else
-                    const Expanded(child: SizedBox.shrink()),
-                ],
-              ),
-            ),
-            if (i + 2 < prioritySubjects.length) const SizedBox(height: 10),
-          ],
+          _buildSubjectGrid(
+            program: program,
+            items: prioritySubjects,
+            isPrioritySection: true,
+            accent: accent,
+            accentText: accentText,
+            accentSoft: accentSoft,
+            surface: surface,
+            raised: raised,
+            line: line,
+            subtext: subtext,
+          ),
           if (groupedList.isNotEmpty) const SizedBox(height: 18),
         ],
 
@@ -697,47 +648,24 @@ class _AiTopicWorkspaceViewState extends State<AiTopicWorkspaceView> {
           Text(
             prioritySubjects.isNotEmpty ? 'Other Subjects' : 'Subjects',
             style: TextStyle(
-              fontSize: 13.5,
+              fontSize: 14,
               fontWeight: FontWeight.w800,
+              letterSpacing: -0.2,
               color: theme.colorScheme.onSurface,
             ),
           ),
           const SizedBox(height: 10),
-          // Grouped iOS-style list container (replaces 6 identical repeating cards)
-          Container(
-            decoration: BoxDecoration(
-              color: surface,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: line),
-            ),
-            child: Column(
-              children: List.generate(groupedList.length, (idx) {
-                final summary = groupedList[idx];
-                final alloc = _allocationForSubject(
-                  program,
-                  summary.subjectCode,
-                );
-                return Column(
-                  children: [
-                    _SubjectListRow(
-                      summary: summary,
-                      dailyMinutes: alloc?.dailyMinutes,
-                      accentText: accentText,
-                      accentSoft: accentSoft,
-                      subtext: subtext,
-                      onTap: () => widget.onSelectSubject(summary.subjectCode),
-                    ),
-                    if (idx < groupedList.length - 1)
-                      Divider(
-                        height: 1,
-                        thickness: 1,
-                        indent: 58,
-                        color: line,
-                      ),
-                  ],
-                );
-              }),
-            ),
+          _buildSubjectGrid(
+            program: program,
+            items: groupedList,
+            isPrioritySection: false,
+            accent: accent,
+            accentText: accentText,
+            accentSoft: accentSoft,
+            surface: surface,
+            raised: raised,
+            line: line,
+            subtext: subtext,
           ),
         ],
       ],
@@ -909,100 +837,122 @@ class _AiTopicWorkspaceViewState extends State<AiTopicWorkspaceView> {
             ],
           ),
           const SizedBox(height: 10),
-          Container(
-            decoration: BoxDecoration(
-              color: surface,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: line),
-            ),
-            child: Column(
-              children: List.generate(dailyTasks.length, (idx) {
-                final task = dailyTasks[idx];
-                return Column(
-                  children: [
-                    InkWell(
-                      onTap: widget.onOpenDailyTask != null
-                          ? () => widget.onOpenDailyTask!(task)
-                          : () => widget.onSelectSubject(task.subjectCode),
-                      borderRadius: BorderRadius.vertical(
-                        top: idx == 0 ? const Radius.circular(18) : Radius.zero,
-                        bottom: idx == dailyTasks.length - 1
-                            ? const Radius.circular(18)
-                            : Radius.zero,
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 12,
-                        ),
-                        child: Row(
-                          children: [
-                            Container(
-                              width: 34,
-                              height: 34,
-                              decoration: BoxDecoration(
-                                color: accentSoft,
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              alignment: Alignment.center,
-                              child: HugeIcon(
-                                icon: AiStudyPresets.iconForSubjectCode(
-                                  task.subjectCode,
+          ...List.generate(dailyTasks.length, (idx) {
+            final task = dailyTasks[idx];
+            final tint = _subjectTintColor(
+              task.subjectCode,
+              theme.brightness == Brightness.dark,
+            );
+            return Padding(
+              padding: EdgeInsets.only(
+                bottom: idx == dailyTasks.length - 1 ? 0 : 8,
+              ),
+              child: AcedexBounceable(
+                scaleFactor: 0.985,
+                onTap: widget.onOpenDailyTask != null
+                    ? () => widget.onOpenDailyTask!(task)
+                    : () => widget.onSelectSubject(task.subjectCode),
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: surface,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: line),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Container(width: 3.5, color: tint),
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 11,
+                            ),
+                            child: Row(
+                              children: [
+                                Container(
+                                  width: 34,
+                                  height: 34,
+                                  decoration: BoxDecoration(
+                                    color: tint.withValues(
+                                      alpha: theme.brightness == Brightness.dark
+                                          ? 0.18
+                                          : 0.11,
+                                    ),
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  alignment: Alignment.center,
+                                  child: HugeIcon(
+                                    icon: AiStudyPresets.iconForSubjectCode(
+                                      task.subjectCode,
+                                    ),
+                                    color: tint,
+                                    size: 16,
+                                  ),
                                 ),
-                                color: accentText,
-                                size: 17,
-                              ),
-                            ),
-                            const SizedBox(width: 11),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    task.title,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w700,
-                                      color: theme.colorScheme.onSurface,
-                                    ),
+                                const SizedBox(width: 11),
+                                Expanded(
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        task.title,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 13.5,
+                                          fontWeight: FontWeight.w700,
+                                          letterSpacing: -0.15,
+                                          color: theme.colorScheme.onSurface,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        task.subjectName,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 11.5,
+                                          fontWeight: FontWeight.w500,
+                                          color: subtext,
+                                        ),
+                                      ),
+                                    ],
                                   ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    '${task.subjectName} · ${task.durationMinutes}m',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 11.5,
-                                      fontWeight: FontWeight.w600,
-                                      color: subtext,
-                                    ),
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  '${task.durationMinutes}m',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                    color: subtext,
+                                    fontFeatures: const [
+                                      FontFeature.tabularFigures(),
+                                    ],
                                   ),
-                                ],
-                              ),
+                                ),
+                                const SizedBox(width: 6),
+                                HugeIcon(
+                                  icon: HugeIcons.strokeRoundedArrowRight01,
+                                  color: subtext,
+                                  size: 15,
+                                ),
+                              ],
                             ),
-                            HugeIcon(
-                              icon: HugeIcons.strokeRoundedArrowRight01,
-                              color: subtext,
-                              size: 16,
-                            ),
-                          ],
+                          ),
                         ),
-                      ),
+                      ],
                     ),
-                    if (idx < dailyTasks.length - 1)
-                      Divider(
-                        height: 1,
-                        thickness: 1,
-                        indent: 58,
-                        color: line,
-                      ),
-                  ],
-                );
-              }),
-            ),
-          ),
+                  ),
+                ),
+              ),
+            );
+          }),
         ],
       ],
     );
@@ -1016,7 +966,6 @@ class _AiTopicWorkspaceViewState extends State<AiTopicWorkspaceView> {
     final isDark = theme.brightness == Brightness.dark;
     final line = isDark ? AppColors.darkLine : AppColors.lightLine;
     final surface = isDark ? AppColors.darkSurface : AppColors.lightSurface;
-    final subtext = isDark ? AppColors.darkSubtext : AppColors.lightSubtext;
 
     final summaries = widget.overview.subjectSummaries;
     final selectedSummary = summaries.firstWhere(
@@ -1044,11 +993,8 @@ class _AiTopicWorkspaceViewState extends State<AiTopicWorkspaceView> {
       child: Column(
         children: [
           Container(
-            padding: const EdgeInsets.fromLTRB(12, 8, 16, 10),
-            decoration: BoxDecoration(
-              color: theme.scaffoldBackgroundColor,
-              border: Border(bottom: BorderSide(color: line)),
-            ),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
+            color: theme.scaffoldBackgroundColor,
             child: Row(
               children: [
                 Tooltip(
@@ -1063,7 +1009,7 @@ class _AiTopicWorkspaceViewState extends State<AiTopicWorkspaceView> {
                         height: 38,
                         decoration: BoxDecoration(
                           color: surface,
-                          borderRadius: BorderRadius.circular(12),
+                          shape: BoxShape.circle,
                           border: Border.all(color: line),
                         ),
                         child: Center(
@@ -1084,20 +1030,11 @@ class _AiTopicWorkspaceViewState extends State<AiTopicWorkspaceView> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 17,
+                      fontSize: 20,
                       fontWeight: FontWeight.w800,
-                      letterSpacing: -0.3,
+                      letterSpacing: -0.45,
                       color: theme.colorScheme.onSurface,
                     ),
-                  ),
-                ),
-                Text(
-                  '${selectedSummary.completedModules}/${selectedSummary.totalModules} modules · ${selectedSummary.masteryPercentage}%',
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w700,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                    color: subtext,
                   ),
                 ),
               ],
@@ -1118,7 +1055,6 @@ class _AiTopicWorkspaceViewState extends State<AiTopicWorkspaceView> {
     final accentText = isDark ? AppColors.darkAccentText : AppColors.lightPrimary;
     final accentSoft =
         isDark ? AppColors.accentSoftDark : AppColors.accentSoftLight;
-    final onAccent = isDark ? AppColors.onAccentDark : AppColors.onAccentLight;
     final surface = isDark ? AppColors.darkSurface : AppColors.lightSurface;
     final raised = isDark ? AppColors.darkRaised : AppColors.lightRaised;
     final line = isDark ? AppColors.darkLine : AppColors.lightLine;
@@ -1143,36 +1079,31 @@ class _AiTopicWorkspaceViewState extends State<AiTopicWorkspaceView> {
     final sortedModules = List<TopicModuleItem>.from(widget.modules)
       ..sort((a, b) => a.moduleNumber.compareTo(b.moduleNumber));
 
-    final allPhases = <String>[];
-    for (final mod in sortedModules) {
-      if (!allPhases.contains(mod.phase)) {
-        allPhases.add(mod.phase);
-      }
-    }
-
-    final activePhase = (_selectedPhaseFilter != null &&
-            allPhases.contains(_selectedPhaseFilter))
-        ? _selectedPhaseFilter
-        : null;
-
-    final filteredModules = activePhase == null
-        ? sortedModules
-        : sortedModules.where((m) => m.phase == activePhase).toList();
-
     final phasesOrder = <String>[];
     final groupedByPhase = <String, List<TopicModuleItem>>{};
-    for (final mod in filteredModules) {
+    for (final mod in sortedModules) {
       groupedByPhase.putIfAbsent(mod.phase, () {
         phasesOrder.add(mod.phase);
         return [];
       }).add(mod);
     }
 
+    final subjectTint =
+        _subjectTintColor(selectedSummary.subjectCode, isDark);
+    TopicModuleItem? nextModule;
+    for (final m in sortedModules) {
+      if (!m.isCompleted) {
+        nextModule = m;
+        break;
+      }
+    }
+    nextModule ??= sortedModules.isNotEmpty ? sortedModules.first : null;
+
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
       padding: EdgeInsets.only(
         top: widget.isFullScreenSubjectRoute
-            ? 12
+            ? 6
             : MediaQuery.paddingOf(context).top + 14,
         bottom: widget.isFullScreenSubjectRoute
             ? MediaQuery.paddingOf(context).bottom + 28
@@ -1185,7 +1116,6 @@ class _AiTopicWorkspaceViewState extends State<AiTopicWorkspaceView> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   AcedexBounceable(
                     onTap: widget.onBackToProgram,
@@ -1220,100 +1150,142 @@ class _AiTopicWorkspaceViewState extends State<AiTopicWorkspaceView> {
                       ),
                     ),
                   ),
-                  Text(
-                    '${selectedSummary.completedModules}/${selectedSummary.totalModules} modules · ${selectedSummary.masteryPercentage}%',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                      color: subtext,
-                    ),
-                  ),
                 ],
               ),
             ),
             const SizedBox(height: 12),
           ],
 
-          // Slim Subject Progress Bar (single clean mastery cue)
+          // Subject Summary Banner (zero-glow + flush 3.5px subject progress bar)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(999),
-              child: Container(
-                height: 4,
+            child: Container(
+              decoration: BoxDecoration(
                 color: surface,
-                child: FractionallySizedBox(
-                  alignment: Alignment.centerLeft,
-                  widthFactor:
-                      (selectedSummary.masteryPercentage / 100).clamp(0.0, 1.0),
-                  child: Container(
-                    color: selectedSummary.masteryPercentage >= 100
-                        ? (isDark ? AppColors.darkSuccess : AppColors.success)
-                        : accent,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: line),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 14, 12, 13),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 42,
+                          height: 42,
+                          decoration: BoxDecoration(
+                            color: subjectTint.withValues(
+                              alpha: isDark ? 0.18 : 0.12,
+                            ),
+                            borderRadius: BorderRadius.circular(13),
+                          ),
+                          alignment: Alignment.center,
+                          child: HugeIcon(
+                            icon: AiStudyPresets.iconForSubjectCode(
+                              selectedSummary.subjectCode,
+                            ),
+                            color: subjectTint,
+                            size: 20,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '${selectedSummary.masteryPercentage}%',
+                                style: TextStyle(
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: -0.5,
+                                  height: 1.05,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                  color: theme.colorScheme.onSurface,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                '${selectedSummary.completedModules}/${selectedSummary.totalModules} modules · ${selectedSummary.masteryPercentage}%',
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w600,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                  color: subtext,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (nextModule != null)
+                          AcedexBounceable(
+                            scaleFactor: 0.94,
+                            onTap: () => widget.onOpenModule(nextModule!),
+                            child: Container(
+                              height: 34,
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 13),
+                              decoration: BoxDecoration(
+                                color: accent,
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              alignment: Alignment.center,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    'M${nextModule.moduleNumber}',
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                      color: Colors.white,
+                                      fontFeatures: [
+                                        FontFeature.tabularFigures(),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  const Icon(
+                                    Icons.arrow_forward_rounded,
+                                    size: 14,
+                                    color: Colors.white,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
-                ),
+                  Container(
+                    height: 3.5,
+                    color: raised,
+                    alignment: Alignment.centerLeft,
+                    child: FractionallySizedBox(
+                      widthFactor: (selectedSummary.masteryPercentage / 100)
+                          .clamp(0.0, 1.0),
+                      child: Container(
+                        color: selectedSummary.masteryPercentage >= 100
+                            ? (isDark
+                                ? AppColors.darkSuccess
+                                : AppColors.success)
+                            : subjectTint,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
 
-          // Phase Filter Pills (full-bleed scroll + right-edge fade affordance)
-          if (allPhases.length > 1) ...[
-            const SizedBox(height: 12),
-            SizedBox(
-              height: 34,
-              child: ShaderMask(
-                shaderCallback: (bounds) => const LinearGradient(
-                  begin: Alignment.centerLeft,
-                  end: Alignment.centerRight,
-                  colors: [
-                    Colors.white,
-                    Colors.white,
-                    Colors.transparent,
-                  ],
-                  stops: [0.0, 0.88, 1.0],
-                ).createShader(bounds),
-                blendMode: BlendMode.dstIn,
-                child: ListView(
-                  scrollDirection: Axis.horizontal,
-                  physics: const BouncingScrollPhysics(),
-                  padding: const EdgeInsets.only(left: 16, right: 28),
-                  children: [
-                    _PhaseFilterChip(
-                      label: 'All',
-                      active: activePhase == null,
-                      accent: accent,
-                      onAccent: onAccent,
-                      surface: surface,
-                      line: line,
-                      onTap: () => setState(() => _selectedPhaseFilter = null),
-                    ),
-                    const SizedBox(width: 7),
-                    ...allPhases.map((phase) {
-                      final shortTitle = phase.contains(':')
-                          ? phase.split(':').last.trim()
-                          : phase;
-                      return Padding(
-                        padding: const EdgeInsets.only(right: 7),
-                        child: _PhaseFilterChip(
-                          label: shortTitle,
-                          active: activePhase == phase,
-                          accent: accent,
-                          onAccent: onAccent,
-                          surface: surface,
-                          line: line,
-                          onTap: () =>
-                              setState(() => _selectedPhaseFilter = phase),
-                        ),
-                      );
-                    }),
-                  ],
-                ),
-              ),
-            ),
-          ],
-
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
 
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -1402,39 +1374,46 @@ class _AiTopicWorkspaceViewState extends State<AiTopicWorkspaceView> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Padding(
-                    padding: const EdgeInsets.only(top: 6, bottom: 8),
+                    padding: const EdgeInsets.only(top: 6, bottom: 10),
                     child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
+                        Container(
+                          width: 7,
+                          height: 7,
+                          decoration: BoxDecoration(
+                            color: subjectTint,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             phase,
                             style: TextStyle(
-                              fontSize: 12.5,
+                              fontSize: 13,
                               fontWeight: FontWeight.w800,
-                              color: subtext,
+                              letterSpacing: -0.15,
+                              color: theme.colorScheme.onSurface,
                             ),
                           ),
                         ),
                         Text(
                           '${phaseModules.length}',
                           style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
                             fontFeatures: const [FontFeature.tabularFigures()],
-                            color: subtext.withValues(alpha: 0.72),
+                            color: subtext,
                           ),
                         ),
                       ],
                     ),
                   ),
                   ...phaseModules.map((mod) {
-                    final isExpanded = _expandedModuleIds.contains(mod.moduleId);
-
                     return _CategorizedModuleCard(
                       module: mod,
-                      isTopicsExpanded: isExpanded,
                       accent: accent,
+                      subjectTint: subjectTint,
                       accentText: accentText,
                       accentSoft: accentSoft,
                       surface: surface,
@@ -1442,15 +1421,6 @@ class _AiTopicWorkspaceViewState extends State<AiTopicWorkspaceView> {
                       line: line,
                       subtext: subtext,
                       onOpenDetail: () => widget.onOpenModule(mod),
-                      onToggleTopics: () =>
-                          _toggleModuleExpanded(mod.moduleId, isExpanded),
-                      onToggleTopicStep: widget.onToggleTopicStep != null
-                          ? (stepNum, done) =>
-                              widget.onToggleTopicStep!(mod, stepNum, done)
-                          : null,
-                      onOpenQuickNotes: widget.onOpenQuickNotes != null
-                          ? (ref) => widget.onOpenQuickNotes!(mod, ref)
-                          : null,
                     );
                   }),
                 ],

@@ -115,10 +115,10 @@ void main() {
       expect(find.text('+15m'), findsNothing);
       expect(find.text('Top 5%'), findsOneWidget);
 
-      // Section 3: Today's Study Plan (Empty by default)
+      // Section 3: Today's Study Plan (Empty by default, no '0 planned' / 'x of x done' badge)
       expect(find.byType(StudyPlanSection), findsOneWidget);
       expect(find.text("Today's Study Plan"), findsOneWidget);
-      expect(find.text('0 planned'), findsOneWidget);
+      expect(find.text('0 planned'), findsNothing);
       expect(find.text('No Tasks Planned Yet'), findsNothing);
       expect(find.text('No tasks yet'), findsOneWidget);
       expect(find.text('Add task'), findsOneWidget);
@@ -174,22 +174,22 @@ void main() {
       await tester.pump(const Duration(seconds: 4));
     });
 
-    testWidgets('Study plan: toggling tasks updates progress badge without congratulation banner',
+    testWidgets('Study plan: toggling tasks updates state without done-count badge or congratulation banner',
         (tester) async {
       configureViewport(tester);
       await tester.pumpWidget(createDashboardHarness(tasks: sampleTasks));
       await tester.pump();
 
-      expect(find.text('2 of 4 done'), findsOneWidget);
+      expect(find.text('2 of 4 done'), findsNothing);
 
       await tester.tap(find.text('Chemistry: Galvanic Cells & Electrochemistry'));
       await tester.pumpAndSettle();
-      expect(find.text('3 of 4 done'), findsOneWidget);
+      expect(find.text('3 of 4 done'), findsNothing);
 
       await tester.tap(find.text('Biology: Molecular Genetics Enzymes Check'));
       await tester.pumpAndSettle();
 
-      expect(find.text('4 of 4 done'), findsOneWidget);
+      expect(find.text('4 of 4 done'), findsNothing);
       expect(find.text('All daily goals complete! +50 XP'), findsNothing);
       expect(
         find.descendant(
@@ -206,7 +206,7 @@ void main() {
       await tester.pumpWidget(createDashboardHarness());
       await tester.pump();
 
-      expect(find.text('0 planned'), findsOneWidget);
+      expect(find.text('0 planned'), findsNothing);
 
       await tester.tap(find.text('Add'));
       await tester.pumpAndSettle();
@@ -253,7 +253,7 @@ void main() {
 
       expect(find.byType(AddStudyPlanSheet), findsNothing);
       expect(find.text('Physics: Wave Optics Review'), findsOneWidget);
-      expect(find.text('0 of 1 done'), findsOneWidget);
+      expect(find.text('0 of 1 done'), findsNothing);
       await tester.pump(const Duration(seconds: 4));
     });
 
@@ -304,7 +304,7 @@ void main() {
       await tester.pumpWidget(createDashboardHarness(tasks: sampleTasks));
       await tester.pump();
 
-      expect(find.text('2 of 4 done'), findsOneWidget);
+      expect(find.text('2 of 4 done'), findsNothing);
       final deleteIconFinder = find.byWidgetPredicate(
         (widget) => widget is HugeIcon && widget.icon == HugeIcons.strokeRoundedDelete02,
       );
@@ -318,7 +318,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Physics: Electromagnetism Formula Review'), findsNothing);
-      expect(find.text('1 of 3 done'), findsOneWidget);
+      expect(find.text('1 of 3 done'), findsNothing);
       await tester.pump(const Duration(seconds: 4));
     });
 

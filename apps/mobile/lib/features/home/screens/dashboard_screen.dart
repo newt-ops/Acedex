@@ -12,8 +12,6 @@ import '../../progress/models/progress_models.dart';
 import '../../challenges/models/challenge_models.dart';
 import '../../challenges/screens/challenge_calendar_screen.dart';
 import '../../challenges/services/challenge_service.dart';
-import '../../challenges/widgets/active_challenge_card.dart';
-import '../../challenges/widgets/create_challenge_sheet.dart';
 import '../models/dashboard_data.dart';
 import '../widgets/curriculum_bento_grid.dart';
 import '../widgets/formula_flashcards_carousel.dart';
@@ -448,64 +446,27 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 valueListenable: ChallengeService.instance.challengesNotifier,
                 builder: (context, _, _) {
                   final active = ChallengeService.instance.activeChallenge;
-                  return ActiveChallengeCard(
-                    challenge: active,
-                    onOpen: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) =>
-                              ChallengeCalendarScreen(user: widget.user),
-                        ),
-                      );
-                    },
-                    onCreate: () {
-                      CreateChallengeSheet.show(
-                        context,
-                        onSave: ({
-                          required title,
-                          required totalDays,
-                          required reminderEnabled,
-                          required reminderHour,
-                          required reminderMinute,
-                          required silentBypassEnabled,
-                          required dailyTasks,
-                        }) async {
-                          await ChallengeService.instance.createChallenge(
-                            title: title,
-                            totalDays: totalDays,
-                            startDateKey: StudyChallenge.todayKey(),
-                            reminderEnabled: reminderEnabled,
-                            reminderHour: reminderHour,
-                            reminderMinute: reminderMinute,
-                            silentBypassEnabled: silentBypassEnabled,
-                            dailyTasks: dailyTasks,
-                            userKey: _taskStorageKey,
-                          );
-                          if (!context.mounted) return;
-                          AcedexToast.show(
-                            context,
-                            message: 'Challenge started',
-                            type: AcedexToastType.success,
-                          );
-                          Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) =>
-                                  ChallengeCalendarScreen(user: widget.user),
-                            ),
-                          );
-                        },
-                      );
-                    },
+                  return StudyPlanSection(
+                    tasks: _tasks,
+                    onToggleTask: _onToggleTask,
+                    onAddTask: _onAddTask,
+                    onAddStudyPlan: _onAddStudyPlan,
+                    onDeleteTask: _onDeleteTask,
+                    activeChallengeLabel: active != null
+                        ? '${active.currentDayNumber()}/${active.totalDays}'
+                        : null,
+                    onOpenChallenge: active != null
+                        ? () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) =>
+                                    ChallengeCalendarScreen(user: widget.user),
+                              ),
+                            );
+                          }
+                        : null,
                   );
                 },
-              ),
-              const SizedBox(height: 16),
-              StudyPlanSection(
-                tasks: _tasks,
-                onToggleTask: _onToggleTask,
-                onAddTask: _onAddTask,
-                onAddStudyPlan: _onAddStudyPlan,
-                onDeleteTask: _onDeleteTask,
               ),
               if (FeatureFlags.enableFlashcards) ...[
                 const SizedBox(height: 20),

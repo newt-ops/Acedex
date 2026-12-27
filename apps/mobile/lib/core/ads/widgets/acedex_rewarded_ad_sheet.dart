@@ -87,6 +87,8 @@ class _AcedexRewardedAdSheetState extends State<AcedexRewardedAdSheet> {
     });
 
     try {
+      // Warm Unity Ads from cache in parallel with creating the backend session
+      unawaited(AcedexAdsService.instance.ensureReadyFromCache());
       final session = await widget.adsRepository.startRewardedSession(
         rewardType: widget.rewardType,
         targetUnitId: widget.targetUnitId,

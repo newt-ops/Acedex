@@ -7,6 +7,7 @@ import '../../../core/network/api_exception.dart';
 import '../../../core/storage/auth_storage.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/ui/animations/bounceable.dart';
+import '../../../core/ui/layout/acedex_app_background.dart';
 import '../../../core/ui/progress/acedex_dots_loader.dart';
 import '../../onboarding/widgets/numeric_keypad.dart';
 import '../services/auth_service.dart';
@@ -539,16 +540,24 @@ class _LoginPinScreenState extends State<LoginPinScreen>
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
         backgroundColor: headerGradient.last,
-        body: Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: headerGradient,
+        body: Stack(
+          fit: StackFit.expand,
+          children: [
+            DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: headerGradient,
+                ),
+              ),
             ),
-          ),
-          child: Column(
-            children: [
+            // Woven diamond dot-matrix texture behind the hero header
+            const Positioned.fill(
+              child: AcedexDotPatternLayer(forceLightDots: true),
+            ),
+            Column(
+              children: [
               // 1. Forest Emerald Top Header Zone (Single continuous gradient, no seam)
               SafeArea(
                 bottom: false,
@@ -721,8 +730,9 @@ class _LoginPinScreenState extends State<LoginPinScreen>
                   ),
                 ),
               ),
-            ],
-          ),
+              ],
+            ),
+          ],
         ),
       ),
     );

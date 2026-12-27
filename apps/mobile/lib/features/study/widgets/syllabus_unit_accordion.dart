@@ -8,9 +8,11 @@ import '../../../core/ui/badges/acedex_code_badge.dart';
 import '../../../core/ui/feedback/acedex_skeleton.dart';
 import '../../../core/ui/progress/acedex_dots_loader.dart';
 import '../models/study_models.dart';
+import 'unit_action_sheet.dart';
 import 'unit_quick_notes_sheet.dart';
 
-/// Single-surface grouped Syllabus Unit rows with clean expand-in-place assessment & notes.
+/// Syllabus Units displayed as an attractive 2-column bounceable card grid
+/// by default, with a compact icon toggle to switch to expandable list rows.
 class SyllabusUnitAccordion extends StatefulWidget {
   final SubjectCurriculum subject;
   final String searchQuery;
@@ -25,6 +27,8 @@ class SyllabusUnitAccordion extends StatefulWidget {
   final VoidCallback onResetFilters;
   final bool showNotesButton;
   final bool isLoading;
+  final bool isGridMode;
+  final ValueChanged<bool>? onToggleViewMode;
 
   const SyllabusUnitAccordion({
     super.key,
@@ -41,6 +45,8 @@ class SyllabusUnitAccordion extends StatefulWidget {
     required this.onResetFilters,
     this.showNotesButton = true,
     this.isLoading = false,
+    this.isGridMode = true,
+    this.onToggleViewMode,
   });
 
   @override
@@ -207,11 +213,8 @@ class _SyllabusUnitAccordionState extends State<SyllabusUnitAccordion> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Section Header: Title + subtle muted count
+        // Section Header: Title + subtle muted count + icon-only Grid/List toggle
         Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          crossAxisAlignment: CrossAxisAlignment.baseline,
-          textBaseline: TextBaseline.alphabetic,
           children: [
             Text(
               'Syllabus Units',
@@ -232,23 +235,87 @@ class _SyllabusUnitAccordionState extends State<SyllabusUnitAccordion> {
                 color: subtextColor,
               ),
             ),
+            const Spacer(),
+            if (widget.onToggleViewMode != null)
+              Container(
+                height: 30,
+                padding: const EdgeInsets.all(2.5),
+                decoration: BoxDecoration(
+                  color: surfaceColor,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: lineBorder),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _buildViewModeButton(
+                      key: const Key('study_view_grid_button'),
+                      tooltip: 'Grid view',
+                      icon: HugeIcons.strokeRoundedGridView,
+                      selected: widget.isGridMode,
+                      onTap: () => widget.onToggleViewMode!(true),
+                      activeColor: primaryColor,
+                      inactiveColor: subtextColor,
+                    ),
+                    _buildViewModeButton(
+                      key: const Key('study_view_list_button'),
+                      tooltip: 'List view',
+                      icon: HugeIcons.strokeRoundedLeftToRightListBullet,
+                      selected: !widget.isGridMode,
+                      onTap: () => widget.onToggleViewMode!(false),
+                      activeColor: primaryColor,
+                      inactiveColor: subtextColor,
+                    ),
+                  ],
+                ),
+              ),
           ],
         ),
 
         const SizedBox(height: 10),
 
         if (widget.isLoading)
-          Column(
-            children: List.generate(
-              3,
-              (_) => const Padding(
-                padding: EdgeInsets.only(bottom: 10),
-                child: AcedexSkeleton(
-                  child: AcedexSkeletonBox(height: 58, borderRadius: 16),
-                ),
-              ),
-            ),
-          )
+          widget.isGridMode
+              ? Column(
+                  children: List.generate(
+                    2,
+                    (_) => const Padding(
+                      padding: EdgeInsets.only(bottom: 10),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: AcedexSkeleton(
+                              child: AcedexSkeletonBox(
+                                height: 126,
+                                borderRadius: 18,
+                              ),
+                            ),
+                          ),
+                          SizedBox(width: 10),
+                          Expanded(
+                            child: AcedexSkeleton(
+                              child: AcedexSkeletonBox(
+                                height: 126,
+                                borderRadius: 18,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                )
+              : Column(
+                  children: List.generate(
+                    3,
+                    (_) => const Padding(
+                      padding: EdgeInsets.only(bottom: 10),
+                      child: AcedexSkeleton(
+                        child: AcedexSkeletonBox(height: 58, borderRadius: 16),
+                      ),
+                    ),
+                  ),
+                )
         else if (visibleUnits.isEmpty)
           Container(
             padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 20),
@@ -297,6 +364,17 @@ class _SyllabusUnitAccordionState extends State<SyllabusUnitAccordion> {
                 ),
               ],
             ),
+          )
+        else if (widget.isGridMode)
+          _buildUnitsGrid(
+            context: context,
+            visibleUnits: visibleUnits,
+            isDark: isDark,
+            primaryColor: primaryColor,
+            successColor: successColor,
+            surfaceColor: surfaceColor,
+            lineBorder: lineBorder,
+            subtextColor: subtextColor,
           )
         else
           // Clean single-surface grouped list separated by thin dividers (no box soup)
@@ -634,6 +712,290 @@ class _SyllabusUnitAccordionState extends State<SyllabusUnitAccordion> {
             ),
           ),
       ],
+    );
+  }
+
+  Widget _buildViewModeButton({
+    required Key key,
+    required String tooltip,
+    required List<List<dynamic>> icon,
+    required bool selected,
+    required VoidCallback onTap,
+    required Color activeColor,
+    required Color inactiveColor,
+  }) {
+    return Tooltip(
+      message: tooltip,
+      child: Semantics(
+        button: true,
+        selected: selected,
+        label: tooltip,
+        child: GestureDetector(
+          key: key,
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            width: 28,
+            height: 23,
+            decoration: BoxDecoration(
+              color: selected
+                  ? activeColor.withValues(alpha: 0.14)
+                  : Colors.transparent,
+              borderRadius: BorderRadius.circular(7),
+            ),
+            alignment: Alignment.center,
+            child: HugeIcon(
+              icon: icon,
+              size: 13.5,
+              color: selected ? activeColor : inactiveColor,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildUnitsGrid({
+    required BuildContext context,
+    required List<Map<String, dynamic>> visibleUnits,
+    required bool isDark,
+    required Color primaryColor,
+    required Color successColor,
+    required Color surfaceColor,
+    required Color lineBorder,
+    required Color subtextColor,
+  }) {
+    final firstIncompleteIdx = visibleUnits.indexWhere(
+      (entry) => !(entry['isUnitComplete'] as bool),
+    );
+    final rows = <Widget>[];
+
+    for (var i = 0; i < visibleUnits.length; i += 2) {
+      final left = visibleUnits[i];
+      final hasRight = i + 1 < visibleUnits.length;
+      final right = hasRight ? visibleUnits[i + 1] : null;
+
+      rows.add(
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: _buildGridUnitCard(
+                  context: context,
+                  item: left,
+                  isUpNext: i == firstIncompleteIdx,
+                  isDark: isDark,
+                  primaryColor: primaryColor,
+                  successColor: successColor,
+                  surfaceColor: surfaceColor,
+                  lineBorder: lineBorder,
+                  subtextColor: subtextColor,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: hasRight
+                    ? _buildGridUnitCard(
+                        context: context,
+                        item: right!,
+                        isUpNext: (i + 1) == firstIncompleteIdx,
+                        isDark: isDark,
+                        primaryColor: primaryColor,
+                        successColor: successColor,
+                        surfaceColor: surfaceColor,
+                        lineBorder: lineBorder,
+                        subtextColor: subtextColor,
+                      )
+                    : const SizedBox.shrink(),
+              ),
+            ],
+          ),
+        ),
+      );
+      if (i + 2 < visibleUnits.length) {
+        rows.add(const SizedBox(height: 10));
+      }
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: rows,
+    );
+  }
+
+  Widget _buildGridUnitCard({
+    required BuildContext context,
+    required Map<String, dynamic> item,
+    required bool isUpNext,
+    required bool isDark,
+    required Color primaryColor,
+    required Color successColor,
+    required Color surfaceColor,
+    required Color lineBorder,
+    required Color subtextColor,
+  }) {
+    final theme = Theme.of(context);
+    final unit = item['unit'] as StudyUnit;
+    final matchingTopics = item['matchingTopics'] as List<StudyTopic>;
+    final isUnitComplete = item['isUnitComplete'] as bool;
+    final unitDoneCount = item['unitDoneCount'] as int;
+    final unitTotalCount = item['unitTotalCount'] as int;
+
+    final subjectAccent = widget.subject.color;
+    final barColor = isUnitComplete
+        ? primaryColor
+        : (isUpNext ? subjectAccent : subjectAccent.withValues(alpha: 0.72));
+    final progressFactor = isUnitComplete
+        ? 1.0
+        : (unit.topics.isNotEmpty && unitTotalCount > 0
+            ? (unitDoneCount / unitTotalCount).clamp(0.0, 1.0)
+            : (isUpNext ? 0.16 : 0.0));
+    final cardBorder = isUpNext
+        ? primaryColor.withValues(alpha: isDark ? 0.50 : 0.38)
+        : lineBorder;
+    final trackColor = isDark
+        ? AppColors.darkMutedSurface
+        : AppColors.lightMutedSurface;
+
+    return AcedexBounceable(
+      scaleFactor: 0.96,
+      onTap: () {
+        UnitActionSheet.show(
+          context,
+          unit: unit,
+          subject: widget.subject,
+          matchingTopics: matchingTopics,
+          initialCompleted: isUnitComplete,
+          showNotesButton: widget.showNotesButton,
+          onToggleUnitComplete: widget.onToggleUnitComplete,
+          onToggleTopicComplete: widget.onToggleTopicComplete,
+          onOpenNotes: widget.onOpenNotes,
+          onOpenQuickNotes: () => _openQuickNotesForUnit(unit),
+          onUnlockUnitAssessment: widget.onUnlockUnitAssessment,
+          onTakeUnitAssessment: widget.onTakeUnitAssessment,
+        );
+      },
+      child: Container(
+        decoration: BoxDecoration(
+          color: surfaceColor,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: cardBorder, width: 1),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 12, 12, 11),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      AcedexCodeBadge(
+                        code: unit.code,
+                        isCompleted: isUnitComplete,
+                      ),
+                      Tooltip(
+                        message:
+                            isUnitComplete ? 'Completed' : 'Mark unit complete',
+                        child: Semantics(
+                          button: true,
+                          label: isUnitComplete
+                              ? '${unit.code} completed'
+                              : 'Mark ${unit.code} complete',
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () =>
+                                widget.onToggleUnitComplete?.call(unit.id),
+                            child: Padding(
+                              padding: const EdgeInsets.all(2),
+                              child: Container(
+                                width: 22,
+                                height: 22,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: isUnitComplete
+                                      ? primaryColor
+                                      : Colors.transparent,
+                                  border: Border.all(
+                                    color: isUnitComplete
+                                        ? primaryColor
+                                        : subtextColor.withValues(alpha: 0.65),
+                                    width: 1.5,
+                                  ),
+                                ),
+                                alignment: Alignment.center,
+                                child: isUnitComplete
+                                    ? const Icon(
+                                        Icons.check_rounded,
+                                        size: 13,
+                                        color: Colors.white,
+                                      )
+                                    : null,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    unit.title,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.2,
+                      height: 1.24,
+                      color: theme.colorScheme.onSurface,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    unit.assessmentScore != null
+                        ? '${_formatUnitMeta(unit, unitDoneCount, unitTotalCount)} · ${unit.assessmentScore}/15'
+                        : _formatUnitMeta(unit, unitDoneCount, unitTotalCount),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                      color: unit.assessmentScore != null
+                          ? successColor
+                          : subtextColor,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Container(
+              height: 3.5,
+              color: trackColor,
+              alignment: Alignment.centerLeft,
+              child: TweenAnimationBuilder<double>(
+                duration: const Duration(milliseconds: 480),
+                curve: Curves.easeOutCubic,
+                tween: Tween<double>(begin: 0.0, end: progressFactor),
+                builder: (context, factor, _) {
+                  return FractionallySizedBox(
+                    widthFactor: factor,
+                    child: Container(color: barColor),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 

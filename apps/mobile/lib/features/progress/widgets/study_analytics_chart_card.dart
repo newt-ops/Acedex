@@ -1,9 +1,14 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/ui/ui.dart';
 import '../models/progress_models.dart';
 
-/// Card 2: Interactive Study & Accuracy Analytics Chart (Tap & Scrub)
+/// Card 4: Interactive Study & Accuracy Analytics Chart (Tap & Scrub)
+///
+/// - Hours mode: tall rounded column bars with muted track rails & highlighted active bar
+/// - Accuracy mode: smooth cubic-bezier area curve with gradient fill & vertical scrub line
+/// - Strictly zero-glow: crisp solid floating callout pill tooltip & no translucent dot halos
 class StudyAnalyticsChartCard extends StatefulWidget {
   final TimeframeData data;
 
@@ -21,21 +26,23 @@ class _StudyAnalyticsChartCardState extends State<StudyAnalyticsChartCard> {
   @override
   void initState() {
     super.initState();
-    _activeIdx = (widget.data.points.length - 1).clamp(0, 6);
+    _activeIdx = widget.data.points.isEmpty ? 0 : widget.data.points.length - 1;
   }
 
   @override
   void didUpdateWidget(covariant StudyAnalyticsChartCard oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.data != widget.data) {
-      _activeIdx = (widget.data.points.length - 1).clamp(0, 6);
+      _activeIdx =
+          widget.data.points.isEmpty ? 0 : widget.data.points.length - 1;
     }
   }
 
   void _selectColumnFromDx(double dx, double width) {
-    if (width <= 0) return;
-    final slotW = width / widget.data.points.length;
-    final idx = (dx / slotW).floor().clamp(0, widget.data.points.length - 1);
+    final count = widget.data.points.length;
+    if (width <= 0 || count == 0) return;
+    final slotW = width / count;
+    final idx = (dx / slotW).floor().clamp(0, count - 1);
     if (idx != _activeIdx) {
       setState(() => _activeIdx = idx);
     }
@@ -46,23 +53,31 @@ class _StudyAnalyticsChartCardState extends State<StudyAnalyticsChartCard> {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final accentColor = isDark ? AppColors.accentDark : AppColors.accentLight;
-    final accentSoftColor = isDark
-        ? AppColors.accentSoftDark
-        : AppColors.accentSoftLight;
+    final inactiveBarColor =
+        isDark ? const Color(0xFF164A30) : const Color(0xFFB7E0C7);
+    final trackColor =
+        isDark ? AppColors.darkRaised : AppColors.lightMutedSurface;
     final subtextColor = isDark
         ? AppColors.darkSubtext
         : AppColors.lightSubtext;
     final lineColor = isDark ? AppColors.darkLine : AppColors.lightLine;
-    final surfaceColor = isDark
-        ? AppColors.darkSurface
-        : AppColors.lightSurface;
+    final surfaceColor = AppColors.cardBackground(context);
     final cardBg = isDark ? AppColors.darkRaised : AppColors.lightRaised;
 
     final points = widget.data.points;
+    final activeIdx =
+        points.isEmpty ? 0 : _activeIdx.clamp(0, points.length - 1);
     final activePt = points.isEmpty
-        ? const TimeframePoint(short: '-', label: 'No Activity', hours: 0, qs: 0, acc: 0)
-        : points[_activeIdx.clamp(0, points.length - 1)];
-    final dailyTargetHours = (widget.data.dailyGoalMinutes / 60).clamp(0.5, 8.0);
+        ? const TimeframePoint(
+            short: '-',
+            label: 'No Activity',
+            hours: 0,
+            qs: 0,
+            acc: 0,
+          )
+        : points[activeIdx];
+    final dailyTargetHours =
+        (widget.data.dailyGoalMinutes / 60).clamp(0.5, 8.0);
     final goalLabel = dailyTargetHours == dailyTargetHours.roundToDouble()
         ? '${dailyTargetHours.toInt()}h'
         : '${dailyTargetHours.toStringAsFixed(1)}h';
@@ -70,14 +85,14 @@ class _StudyAnalyticsChartCardState extends State<StudyAnalyticsChartCard> {
     return Container(
       decoration: BoxDecoration(
         color: surfaceColor,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: lineColor),
       ),
       padding: const EdgeInsets.all(15),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Header: Title + Gliding Segmented Control
+          // Header: Title + Compact 2-Tab Segmented Control
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -108,14 +123,12 @@ class _StudyAnalyticsChartCardState extends State<StudyAnalyticsChartCard> {
                   ],
                 ),
               ),
-
-              // Compact 2-Tab Segmented Control
               Container(
-                height: 32,
+                height: 30,
                 padding: const EdgeInsets.all(2.5),
                 decoration: BoxDecoration(
-                  color: cardBg,
-                  borderRadius: BorderRadius.circular(10),
+                  color: trackColor,
+                  borderRadius: BorderRadius.circular(9),
                   border: Border.all(color: lineColor),
                 ),
                 child: Row(
@@ -147,7 +160,7 @@ class _StudyAnalyticsChartCardState extends State<StudyAnalyticsChartCard> {
 
           const SizedBox(height: 12),
 
-          // Open Inline Readout Strip (Zero extra nested box or dot)
+          // Open Inline Readout Strip
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 2),
             child: Row(
@@ -174,7 +187,7 @@ class _StudyAnalyticsChartCardState extends State<StudyAnalyticsChartCard> {
             ),
           ),
 
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
 
           // Interactive Scrubbable Chart Area
           LayoutBuilder(
@@ -187,19 +200,20 @@ class _StudyAnalyticsChartCardState extends State<StudyAnalyticsChartCard> {
                 onHorizontalDragUpdate: (details) =>
                     _selectColumnFromDx(details.localPosition.dx, chartW),
                 child: SizedBox(
-                  height: 154,
+                  height: 168,
                   width: chartW,
                   child: CustomPaint(
-                    size: Size(chartW, 154),
+                    size: Size(chartW, 168),
                     painter: _StudyAnalyticsChartPainter(
                       points: points,
-                      activeIdx: _activeIdx,
+                      activeIdx: activeIdx,
                       metric: _metric,
+                      isDark: isDark,
                       dailyTargetHours: dailyTargetHours,
                       accentColor: accentColor,
-                      accentSoftColor: accentSoftColor,
+                      inactiveBarColor: inactiveBarColor,
+                      trackColor: trackColor,
                       lineColor: lineColor,
-                      textColor: theme.colorScheme.onSurface,
                       subtextColor: subtextColor,
                       cardBg: cardBg,
                     ),
@@ -211,7 +225,7 @@ class _StudyAnalyticsChartCardState extends State<StudyAnalyticsChartCard> {
 
           const SizedBox(height: 10),
 
-          // Footer Totals Strip
+          // Open 3-Column Footer Totals Strip
           Container(
             padding: const EdgeInsets.only(top: 10),
             decoration: BoxDecoration(
@@ -219,81 +233,66 @@ class _StudyAnalyticsChartCardState extends State<StudyAnalyticsChartCard> {
             ),
             child: Row(
               children: [
-                Expanded(
-                  child: Column(
-                    children: [
-                      Text(
-                        'Total',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: subtextColor,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        widget.data.footerHours,
-                        style: TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w800,
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                          color: theme.colorScheme.onSurface,
-                        ),
-                      ),
-                    ],
-                  ),
+                _FooterStat(
+                  label: 'Total',
+                  value: widget.data.footerHours,
+                  subtextColor: subtextColor,
                 ),
-                Container(width: 1, height: 26, color: lineColor),
-                Expanded(
-                  child: Column(
-                    children: [
-                      Text(
-                        'Accuracy',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: subtextColor,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        widget.data.footerAcc,
-                        style: TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w800,
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                          color: theme.colorScheme.onSurface,
-                        ),
-                      ),
-                    ],
-                  ),
+                Container(width: 1, height: 28, color: lineColor),
+                _FooterStat(
+                  label: 'Accuracy',
+                  value: widget.data.footerAcc,
+                  subtextColor: subtextColor,
                 ),
-                Container(width: 1, height: 26, color: lineColor),
-                Expanded(
-                  child: Column(
-                    children: [
-                      Text(
-                        'Questions',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: subtextColor,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        widget.data.footerQs,
-                        style: TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w800,
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                          color: theme.colorScheme.onSurface,
-                        ),
-                      ),
-                    ],
-                  ),
+                Container(width: 1, height: 28, color: lineColor),
+                _FooterStat(
+                  label: 'Questions',
+                  value: widget.data.footerQs,
+                  subtextColor: subtextColor,
                 ),
               ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FooterStat extends StatelessWidget {
+  final String label;
+  final String value;
+  final Color subtextColor;
+
+  const _FooterStat({
+    required this.label,
+    required this.value,
+    required this.subtextColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Expanded(
+      child: Column(
+        children: [
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: subtextColor,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.2,
+              fontFeatures: const [FontFeature.tabularFigures()],
+              color: theme.colorScheme.onSurface,
             ),
           ),
         ],
@@ -326,10 +325,10 @@ class _ChartMetricTab extends StatelessWidget {
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
         decoration: BoxDecoration(
           color: isSelected ? activeBg : Colors.transparent,
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(7),
           border: isSelected ? Border.all(color: lineColor, width: 1) : null,
         ),
         alignment: Alignment.center,
@@ -350,11 +349,12 @@ class _StudyAnalyticsChartPainter extends CustomPainter {
   final List<TimeframePoint> points;
   final int activeIdx;
   final ChartMetricType metric;
+  final bool isDark;
   final double dailyTargetHours;
   final Color accentColor;
-  final Color accentSoftColor;
+  final Color inactiveBarColor;
+  final Color trackColor;
   final Color lineColor;
-  final Color textColor;
   final Color subtextColor;
   final Color cardBg;
 
@@ -362,11 +362,12 @@ class _StudyAnalyticsChartPainter extends CustomPainter {
     required this.points,
     required this.activeIdx,
     required this.metric,
+    required this.isDark,
     required this.dailyTargetHours,
     required this.accentColor,
-    required this.accentSoftColor,
+    required this.inactiveBarColor,
+    required this.trackColor,
     required this.lineColor,
-    required this.textColor,
     required this.subtextColor,
     required this.cardBg,
   });
@@ -375,14 +376,14 @@ class _StudyAnalyticsChartPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     if (points.isEmpty) return;
 
-    final chartBottom = size.height - 28;
-    const chartTop = 16.0;
+    final chartBottom = size.height - 26;
+    const chartTop = 32.0; // Headroom for floating callout pill tooltip
     final chartH = chartBottom - chartTop;
     final count = points.length;
     final colSlotW = size.width / count;
-    const barW = 20.0;
-
+    final barW = math.min(22.0, colSlotW * 0.48).clamp(8.0, 22.0);
     final isHours = metric == ChartMetricType.hours;
+
     double highestHour = dailyTargetHours;
     if (isHours) {
       for (final p in points) {
@@ -390,136 +391,286 @@ class _StudyAnalyticsChartPainter extends CustomPainter {
       }
     }
     final maxVal = isHours ? (highestHour * 1.25).clamp(2.0, 12.0) : 100.0;
-    final minVal = 0.0;
     final targetVal = isHours ? dailyTargetHours : 80.0;
 
     double getY(double val) {
-      final norm = ((val - minVal) / (maxVal - minVal)).clamp(0.0, 1.0);
+      final norm = (val / maxVal).clamp(0.0, 1.0);
       return chartBottom - norm * chartH;
     }
 
-    // 1. Draw Baseline
-    final basePaint = Paint()
-      ..color = lineColor
-      ..strokeWidth = 1;
+    final coords = <Offset>[
+      for (int i = 0; i < count; i++)
+        Offset(
+          i * colSlotW + colSlotW / 2,
+          getY(isHours ? points[i].hours : points[i].acc.toDouble()),
+        ),
+    ];
+
+    // 1. Subtle baseline
     canvas.drawLine(
       Offset(4, chartBottom),
       Offset(size.width - 4, chartBottom),
-      basePaint,
+      Paint()
+        ..color = lineColor
+        ..strokeWidth = 1.0,
     );
 
-    // 2. Draw Dashed Daily Goal Line
-    final targetY = getY(targetVal);
-    final dashPaint = Paint()
-      ..color = accentColor.withValues(alpha: 0.6)
-      ..strokeWidth = 1.2;
+    if (isHours) {
+      // 2a. Full-height muted track rails behind every column
+      final trackPaint = Paint()..color = trackColor;
+      for (int i = 0; i < count; i++) {
+        final c = coords[i];
+        final trackRect = Rect.fromLTWH(
+          c.dx - barW / 2,
+          chartTop,
+          barW,
+          chartH,
+        );
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(trackRect, const Radius.circular(7)),
+          trackPaint,
+        );
+      }
 
-    const dashWidth = 4.0;
-    const dashSpace = 3.0;
-    double startX = 4;
-    while (startX < size.width - 4) {
-      canvas.drawLine(
-        Offset(startX, targetY),
-        Offset((startX + dashWidth).clamp(4, size.width - 4), targetY),
-        dashPaint,
+      // 2b. Horizontal dashed daily target line
+      _drawDashedLine(
+        canvas,
+        Offset(4, getY(targetVal)),
+        Offset(size.width - 4, getY(targetVal)),
+        Paint()
+          ..color = accentColor.withValues(alpha: 0.45)
+          ..strokeWidth = 1.1,
       );
-      startX += dashWidth + dashSpace;
+
+      // 2c. Value bars (clean two-tone emerald)
+      for (int i = 0; i < count; i++) {
+        final c = coords[i];
+        final val = points[i].hours;
+        if (val <= 0) continue;
+        final isSelected = i == activeIdx;
+        final barH = (chartBottom - c.dy).clamp(5.0, chartH);
+        final barRect = Rect.fromLTWH(
+          c.dx - barW / 2,
+          chartBottom - barH,
+          barW,
+          barH,
+        );
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(barRect, const Radius.circular(7)),
+          Paint()..color = isSelected ? accentColor : inactiveBarColor,
+        );
+      }
+    } else {
+      // 2d. Horizontal dashed 80% accuracy target line
+      _drawDashedLine(
+        canvas,
+        Offset(4, getY(targetVal)),
+        Offset(size.width - 4, getY(targetVal)),
+        Paint()
+          ..color = accentColor.withValues(alpha: 0.42)
+          ..strokeWidth = 1.1,
+      );
+
+      // 2e. Smooth cubic-bezier curve & soft vertical gradient area fill
+      if (coords.length > 1) {
+        final curvePath = Path()..moveTo(coords[0].dx, coords[0].dy);
+        for (int i = 0; i < coords.length - 1; i++) {
+          final p0 = coords[i];
+          final p1 = coords[i + 1];
+          final midX = (p0.dx + p1.dx) / 2;
+          curvePath.cubicTo(midX, p0.dy, midX, p1.dy, p1.dx, p1.dy);
+        }
+
+        final areaPath = Path.from(curvePath)
+          ..lineTo(coords.last.dx, chartBottom)
+          ..lineTo(coords.first.dx, chartBottom)
+          ..close();
+
+        final areaPaint = Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              accentColor.withValues(alpha: isDark ? 0.28 : 0.22),
+              accentColor.withValues(alpha: 0.0),
+            ],
+          ).createShader(Rect.fromLTWH(0, chartTop, size.width, chartH));
+        canvas.drawPath(areaPath, areaPaint);
+
+        // 2f. Vertical dashed scrub cursor line at active point
+        final activeC = coords[activeIdx.clamp(0, coords.length - 1)];
+        _drawDashedLine(
+          canvas,
+          Offset(activeC.dx, chartTop + 2),
+          Offset(activeC.dx, chartBottom),
+          Paint()
+            ..color = accentColor.withValues(alpha: 0.5)
+            ..strokeWidth = 1.1,
+          dashWidth: 3.5,
+          dashSpace: 3.5,
+        );
+
+        canvas.drawPath(
+          curvePath,
+          Paint()
+            ..color = accentColor
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2.2
+            ..strokeCap = StrokeCap.round
+            ..strokeJoin = StrokeJoin.round,
+        );
+      }
+
+      // 2g. Crisp dot markers (strictly zero translucent halo / glow)
+      for (int i = 0; i < count; i++) {
+        final c = coords[i];
+        final isSelected = i == activeIdx;
+        if (isSelected) {
+          canvas.drawCircle(c, 4.6, Paint()..color = cardBg);
+          canvas.drawCircle(
+            c,
+            4.6,
+            Paint()
+              ..color = accentColor
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 2.5,
+          );
+        } else {
+          canvas.drawCircle(c, 2.5, Paint()..color = cardBg);
+          canvas.drawCircle(
+            c,
+            2.5,
+            Paint()
+              ..color = accentColor.withValues(alpha: 0.78)
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 1.6,
+          );
+        }
+      }
     }
 
-    // 3. Collect coordinates
-    final coords = <Offset>[];
+    // 3. Floating Callout Pill Tooltip above active bar/point (zero glow)
+    final safeIdx = activeIdx.clamp(0, count - 1);
+    final activePoint = points[safeIdx];
+    final activeCoord = coords[safeIdx];
+    final tooltipText = isHours
+        ? (activePoint.hours == 0
+            ? '0h'
+            : '${activePoint.hours.toStringAsFixed(1)}h')
+        : '${activePoint.acc}%';
+    final anchorY = isHours
+        ? (activePoint.hours <= 0
+            ? chartBottom - 6
+            : activeCoord.dy.clamp(chartTop, chartBottom))
+        : activeCoord.dy.clamp(chartTop, chartBottom);
+    _drawCalloutPill(
+      canvas,
+      size,
+      anchor: Offset(activeCoord.dx, anchorY),
+      text: tooltipText,
+      bgColor: accentColor,
+    );
+
+    // 4. X-axis labels (thin out automatically if > 10 points)
+    final labelStep = count <= 10 ? 1 : (count / 6).ceil();
     for (int i = 0; i < count; i++) {
-      final val = isHours ? points[i].hours : points[i].acc.toDouble();
-      final cx = i * colSlotW + colSlotW / 2;
-      final cy = getY(val);
-      coords.add(Offset(cx, cy));
-    }
+      final isSelected = i == safeIdx;
+      final showLabel = isSelected ||
+          i == 0 ||
+          i == count - 1 ||
+          (i % labelStep == 0 && (i - safeIdx).abs() >= 1);
+      if (!showLabel) continue;
 
-    // 4. Draw Bars & Labels
-    for (int i = 0; i < count; i++) {
-      final c = coords[i];
-      final val = isHours ? points[i].hours : points[i].acc.toDouble();
-      final isSelected = i == activeIdx;
-      final barH = val <= 0 ? 3.0 : (chartBottom - c.dy).clamp(6.0, chartH);
-
-      final barRect = Rect.fromCenter(
-        center: Offset(c.dx, chartBottom - barH / 2),
-        width: barW,
-        height: barH,
-      );
-
-      final barPaint = Paint()
-        ..color = isSelected ? accentColor : accentSoftColor;
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(barRect, const Radius.circular(6)),
-        barPaint,
-      );
-
-      // Label below bar
-      final textSpan = TextSpan(
-        text: points[i].short,
-        style: TextStyle(
-          fontSize: 10.5,
-          fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-          color: isSelected ? accentColor : subtextColor,
-        ),
-      );
       final textPainter = TextPainter(
-        text: textSpan,
+        text: TextSpan(
+          text: points[i].short,
+          style: TextStyle(
+            fontSize: 10.5,
+            fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+            color: isSelected ? accentColor : subtextColor,
+          ),
+        ),
         textDirection: TextDirection.ltr,
       )..layout();
-      textPainter.paint(
-        canvas,
-        Offset(c.dx - textPainter.width / 2, chartBottom + 8),
+      final x = (coords[i].dx - textPainter.width / 2)
+          .clamp(0.0, size.width - textPainter.width);
+      textPainter.paint(canvas, Offset(x, chartBottom + 8));
+    }
+  }
+
+  void _drawDashedLine(
+    Canvas canvas,
+    Offset start,
+    Offset end,
+    Paint paint, {
+    double dashWidth = 4.0,
+    double dashSpace = 4.0,
+  }) {
+    final dx = end.dx - start.dx;
+    final dy = end.dy - start.dy;
+    final distance = math.sqrt(dx * dx + dy * dy);
+    if (distance <= 0) return;
+    final ux = dx / distance;
+    final uy = dy / distance;
+    double traveled = 0;
+    while (traveled < distance) {
+      final segEnd = math.min(traveled + dashWidth, distance);
+      canvas.drawLine(
+        Offset(start.dx + ux * traveled, start.dy + uy * traveled),
+        Offset(start.dx + ux * segEnd, start.dy + uy * segEnd),
+        paint,
       );
+      traveled += dashWidth + dashSpace;
     }
+  }
 
-    // 5. Draw Smooth Trend Curve (Cubic Bezier)
-    if (coords.length > 1) {
-      final path = Path()..moveTo(coords[0].dx, coords[0].dy);
-      for (int i = 0; i < coords.length - 1; i++) {
-        final p0 = coords[i];
-        final p1 = coords[i + 1];
-        final midX = (p0.dx + p1.dx) / 2;
-        path.cubicTo(midX, p0.dy, midX, p1.dy, p1.dx, p1.dy);
-      }
+  void _drawCalloutPill(
+    Canvas canvas,
+    Size size, {
+    required Offset anchor,
+    required String text,
+    required Color bgColor,
+  }) {
+    final tp = TextPainter(
+      text: TextSpan(
+        text: text,
+        style: const TextStyle(
+          fontSize: 10.5,
+          fontWeight: FontWeight.w800,
+          color: Colors.white,
+          fontFeatures: [FontFeature.tabularFigures()],
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
 
-      final curvePaint = Paint()
-        ..color = accentColor
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2
-        ..strokeCap = StrokeCap.round;
-      canvas.drawPath(path, curvePaint);
-    }
+    final pillW = tp.width + 14;
+    const pillH = 20.0;
+    const pointerH = 4.0;
+    const gap = 6.0;
 
-    // 6. Draw Trend Nodes
-    for (int i = 0; i < count; i++) {
-      final c = coords[i];
-      final isSelected = i == activeIdx;
+    final left = (anchor.dx - pillW / 2).clamp(2.0, size.width - pillW - 2.0);
+    final top = (anchor.dy - gap - pointerH - pillH).clamp(0.0, size.height);
+    final rect = Rect.fromLTWH(left, top, pillW, pillH);
 
-      if (isSelected) {
-        // Outer halo
-        final haloPaint = Paint()..color = accentColor.withValues(alpha: 0.26);
-        canvas.drawCircle(c, 7, haloPaint);
+    final pillPaint = Paint()..color = bgColor;
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(rect, const Radius.circular(999)),
+      pillPaint,
+    );
 
-        // Core dot with stroke
-        final dotBg = Paint()..color = cardBg;
-        canvas.drawCircle(c, 4, dotBg);
-        final dotStroke = Paint()
-          ..color = accentColor
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2.2;
-        canvas.drawCircle(c, 4, dotStroke);
-      } else {
-        final dotBg = Paint()..color = cardBg;
-        canvas.drawCircle(c, 2.5, dotBg);
-        final dotStroke = Paint()
-          ..color = accentColor
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.6;
-        canvas.drawCircle(c, 2.5, dotStroke);
-      }
-    }
+    final px = anchor.dx.clamp(left + 7, left + pillW - 7);
+    final pointer = Path()
+      ..moveTo(px - 3.5, top + pillH - 0.5)
+      ..lineTo(px + 3.5, top + pillH - 0.5)
+      ..lineTo(px, top + pillH + pointerH)
+      ..close();
+    canvas.drawPath(pointer, pillPaint);
+
+    tp.paint(
+      canvas,
+      Offset(left + (pillW - tp.width) / 2, top + (pillH - tp.height) / 2),
+    );
   }
 
   @override
@@ -527,8 +678,11 @@ class _StudyAnalyticsChartPainter extends CustomPainter {
     return oldDelegate.points != points ||
         oldDelegate.activeIdx != activeIdx ||
         oldDelegate.metric != metric ||
+        oldDelegate.isDark != isDark ||
         oldDelegate.dailyTargetHours != dailyTargetHours ||
         oldDelegate.accentColor != accentColor ||
+        oldDelegate.inactiveBarColor != inactiveBarColor ||
+        oldDelegate.trackColor != trackColor ||
         oldDelegate.lineColor != lineColor;
   }
 }

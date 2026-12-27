@@ -23,6 +23,9 @@ import { IStoreApp, StoreAppModel } from './models/store-app.model';
 import { IStoreRelease, StoreReleaseModel } from './models/store-release.model';
 import { IStoreReview, StoreReviewModel } from './models/store-review.model';
 import { DownloadSource, StoreDownloadEventModel } from './models/store-download-event.model';
+import { R2StorageService } from './services/r2-storage.service';
+
+export const MAX_RETAINED_RELEASES_PER_APP = 5;
 
 export function formatBytesCompact(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
@@ -170,6 +173,79 @@ export class StoreService {
     });
   }
 
+  private static async deleteReleaseArtifactsFromR2(artifacts: StoreArtifact[] = []): Promise<string[]> {
+    if (!R2StorageService.isConfigured()) return [];
+    const deletedKeys: string[] = [];
+    for (const art of artifacts) {
+      if (art.storageProvider === 'r2' && art.objectKey) {
+        try {
+          const ok = await R2StorageService.deleteObject(art.objectKey);
+          if (ok) deletedKeys.push(art.objectKey);
+        } catch (err) {
+          console.warn(`[StoreService] Failed to delete R2 object ${art.objectKey}:`, err);
+        }
+      }
+    }
+    return deletedKeys;
+  }
+
+  /**
+   * Keeps only the latest [keepCount] releases per app (across all channels:
+   * production, beta, alpha), deleting older APK binaries from Cloudflare R2
+   * and removing their release records from MongoDB to minimize storage usage.
+   */
+  public static async pruneOldReleases(
+    appId: Types.ObjectId | string,
+    keepCount = MAX_RETAINED_RELEASES_PER_APP,
+    adminUserId?: string
+  ): Promise<{ prunedCount: number; deletedObjectKeys: string[] }> {
+    const safeKeep = Math.max(1, keepCount);
+    const app = await StoreAppModel.findById(appId);
+    if (!app) return { prunedCount: 0, deletedObjectKeys: [] };
+
+    const allReleases = await StoreReleaseModel.find({ appId: app._id }).sort({
+      versionCode: -1,
+      createdAt: -1,
+    });
+
+    if (allReleases.length <= safeKeep) {
+      return { prunedCount: 0, deletedObjectKeys: [] };
+    }
+
+    const latestIdStr = app.latestReleaseId ? app.latestReleaseId.toString() : null;
+    const toPrune = allReleases
+      .slice(safeKeep)
+      .filter((rel) => rel._id.toString() !== latestIdStr);
+
+    const deletedObjectKeys: string[] = [];
+    let prunedCount = 0;
+
+    for (const rel of toPrune) {
+      const removedKeys = await this.deleteReleaseArtifactsFromR2(rel.artifacts || []);
+      deletedObjectKeys.push(...removedKeys);
+      await StoreReleaseModel.deleteOne({ _id: rel._id });
+      prunedCount += 1;
+
+      if (adminUserId) {
+        await AuditService.record({
+          userId: adminUserId,
+          action: 'STORE_RELEASE_PRUNED',
+          resource: 'store_releases',
+          resourceId: rel._id.toString(),
+          details: {
+            appSlug: app.slug,
+            versionName: rel.versionName,
+            versionCode: rel.versionCode,
+            channel: rel.channel,
+            deletedObjectKeys: removedKeys,
+          },
+        });
+      }
+    }
+
+    return { prunedCount, deletedObjectKeys };
+  }
+
   private static async recomputeRatings(appId: Types.ObjectId | string): Promise<void> {
     const objectId = typeof appId === 'string' ? new Types.ObjectId(appId) : appId;
     const rows = await StoreReviewModel.aggregate<{ _id: number; count: number }>([
@@ -249,7 +325,7 @@ export class StoreService {
       status: 'published',
     })
       .sort({ versionCode: -1 })
-      .limit(20);
+      .limit(MAX_RETAINED_RELEASES_PER_APP);
 
     const latest = releases[0] || null;
     return {
@@ -561,6 +637,10 @@ export class StoreService {
 
   public static async deleteApp(idOrSlug: string, adminUserId: string): Promise<void> {
     const app = await this.findAppByIdOrSlug(idOrSlug);
+    const appReleases = await StoreReleaseModel.find({ appId: app._id });
+    for (const rel of appReleases) {
+      await this.deleteReleaseArtifactsFromR2(rel.artifacts || []);
+    }
     await Promise.all([
       StoreReleaseModel.deleteMany({ appId: app._id }),
       StoreReviewModel.deleteMany({ appId: app._id }),
@@ -638,6 +718,9 @@ export class StoreService {
     }
     await release.save();
     await this.syncLatestRelease(app._id);
+    if (release.status === 'published') {
+      await this.pruneOldReleases(app._id, MAX_RETAINED_RELEASES_PER_APP, adminUserId);
+    }
 
     await AuditService.record({
       userId: adminUserId,
@@ -668,6 +751,7 @@ export class StoreService {
     release.publishedAt = release.publishedAt || new Date();
     await release.save();
     await this.syncLatestRelease(app._id);
+    await this.pruneOldReleases(app._id, MAX_RETAINED_RELEASES_PER_APP, adminUserId);
 
     await AuditService.record({
       userId: adminUserId,
@@ -716,6 +800,7 @@ export class StoreService {
     if (!release) {
       throw new NotFoundError('Release not found');
     }
+    await this.deleteReleaseArtifactsFromR2(release.artifacts || []);
     await this.syncLatestRelease(app._id);
 
     await AuditService.record({

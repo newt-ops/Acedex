@@ -2,13 +2,15 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/ui/animations/bounceable.dart';
+import '../../../core/ui/display/flip_clock_tile.dart';
 
-/// EUEE 2026 Remaining Study Time Countdown Hero Card (Section 1)
+/// EUEE Remaining Study Time Flip Clock Countdown Card
 ///
-/// Features:
-/// - Top Row: "STUDY TIME REMAINING" status header with pulsing indicator dot
-/// - Middle Row: Live ticking Days / Hours / Mins readout
-/// - Bottom Row: Full-width linear progress meter
+/// Zero-glow split-flap design:
+/// - Header: subtle live pulse dot + "STUDY TIME REMAINING" + EUEE target label
+/// - Body: 3 mechanical 3D split-flap tiles (Days / Hours / Mins)
+/// - Footer: honest readiness meter + formatted exam date
 class HeroCountdownCard extends StatefulWidget {
   final int readinessScore;
   final DateTime? targetDate;
@@ -24,11 +26,25 @@ class HeroCountdownCard extends StatefulWidget {
 }
 
 class _HeroCountdownCardState extends State<HeroCountdownCard> {
-  // Study deadline: June 8, 2026 EUEE Examination
-  late int _countdownMinutes;
+  static const List<String> _months = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
+
+  late DateTime _effectiveTarget;
+  late Duration _remaining;
   bool _pulseOn = true;
-  Timer? _pulseTimer;
-  Timer? _minuteTimer;
+  Timer? _tickTimer;
 
   void _recomputeCountdown() {
     DateTime target = widget.targetDate ?? DateTime(2026, 6, 8, 9, 0);
@@ -36,26 +52,25 @@ class _HeroCountdownCardState extends State<HeroCountdownCard> {
     if (target.isBefore(now)) {
       target = DateTime(now.year + 1, 6, 8, 9, 0);
     }
+    _effectiveTarget = target;
     final diff = target.difference(now);
-    _countdownMinutes = diff.isNegative ? 0 : diff.inMinutes;
+    _remaining = diff.isNegative ? Duration.zero : diff;
+  }
+
+  String _formatTargetDate(DateTime date) {
+    return '${_months[date.month - 1]} ${date.day}, ${date.year}';
   }
 
   @override
   void initState() {
     super.initState();
     _recomputeCountdown();
-    _pulseTimer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted) {
-        setState(() => _pulseOn = !_pulseOn);
-      }
-    });
-
-    _minuteTimer = Timer.periodic(const Duration(minutes: 1), (_) {
-      if (mounted) {
-        setState(() {
-          _recomputeCountdown();
-        });
-      }
+    _tickTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted) return;
+      setState(() {
+        _pulseOn = !_pulseOn;
+        _recomputeCountdown();
+      });
     });
   }
 
@@ -63,69 +78,72 @@ class _HeroCountdownCardState extends State<HeroCountdownCard> {
   void didUpdateWidget(HeroCountdownCard oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.targetDate != widget.targetDate) {
-      setState(() {
-        _recomputeCountdown();
-      });
+      setState(_recomputeCountdown);
     }
   }
 
   @override
   void dispose() {
-    _pulseTimer?.cancel();
-    _minuteTimer?.cancel();
+    _tickTimer?.cancel();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-
-    final primaryColor = theme.colorScheme.primary;
+    final isDark = AppColors.isDark(context);
+    final primaryColor =
+        isDark ? AppColors.accentDark : AppColors.accentLight;
     final surfaceColor = AppColors.cardBackground(context);
     final mutedBg = AppColors.mutedSurface(context);
     final lineBorder = AppColors.border(context);
+    final textColor = AppColors.primaryText(context);
     final subtextColor = AppColors.secondaryText(context);
 
-    final days = _countdownMinutes ~/ (24 * 60);
-    final hours = (_countdownMinutes % (24 * 60)) ~/ 60;
-    final mins = _countdownMinutes % 60;
+    final totalSeconds = _remaining.inSeconds;
+    final days = totalSeconds ~/ 86400;
+    final hours = (totalSeconds % 86400) ~/ 3600;
+    final mins = (totalSeconds % 3600) ~/ 60;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: surfaceColor,
-        borderRadius: BorderRadius.circular(26),
-        border: Border.all(color: lineBorder),
-      ),
-      padding: const EdgeInsets.all(16),
+    final progress = (widget.readinessScore / 100).clamp(0.0, 1.0);
+
+    return AcedexBounceable(
+      scaleFactor: 0.978,
+      onTap: () {},
+      child: Container(
+        decoration: BoxDecoration(
+          color: surfaceColor,
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: lineBorder, width: 1),
+        ),
+        padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // ===================================================================
-          // TOP ROW: Study Time Remaining Label
-          // ===================================================================
+          // Top row: live status indicator + title + EUEE target
           Row(
             children: [
               AnimatedOpacity(
-                duration: const Duration(milliseconds: 300),
-                opacity: _pulseOn ? 1.0 : 0.35,
+                duration: const Duration(milliseconds: 320),
+                opacity: _pulseOn ? 1.0 : 0.3,
                 child: Container(
-                  width: 7,
-                  height: 7,
+                  width: 6.5,
+                  height: 6.5,
                   decoration: BoxDecoration(
                     color: primaryColor,
                     shape: BoxShape.circle,
                   ),
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 7),
               Expanded(
                 child: Text(
                   'STUDY TIME REMAINING',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 10.5,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 0.7,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.65,
                     color: subtextColor,
                   ),
                 ),
@@ -148,7 +166,7 @@ class _HeroCountdownCardState extends State<HeroCountdownCard> {
                         style: TextStyle(
                           fontSize: 10.5,
                           fontWeight: FontWeight.w700,
-                          letterSpacing: 0.4,
+                          letterSpacing: 0.45,
                           color: subtextColor,
                         ),
                       ),
@@ -159,32 +177,45 @@ class _HeroCountdownCardState extends State<HeroCountdownCard> {
             ],
           ),
 
-          const SizedBox(height: 14),
+          const SizedBox(height: 13),
 
-          // ===================================================================
-          // MIDDLE VIEW: Live Remaining Study Time Countdown
-          // ===================================================================
-          _buildCountdownView(
-            days: days,
-            hours: hours,
-            mins: mins,
-            raisedBg: mutedBg,
-            lineBorder: lineBorder,
-            subtextColor: subtextColor,
-            primaryColor: primaryColor,
+          // Middle row: 3-unit solid emerald split-flap clock
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: _buildFlipUnit(
+                  value: days.toString().padLeft(2, '0'),
+                  label: 'DAYS',
+                  subtextColor: subtextColor,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _buildFlipUnit(
+                  value: hours.toString().padLeft(2, '0'),
+                  label: 'HOURS',
+                  subtextColor: subtextColor,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _buildFlipUnit(
+                  value: mins.toString().padLeft(2, '0'),
+                  label: 'MINS',
+                  subtextColor: subtextColor,
+                ),
+              ),
+            ],
           ),
 
           const SizedBox(height: 14),
 
-          // ===================================================================
-          // BOTTOM ROW: Full-Width Linear Progress Bar
-          // ===================================================================
+          // Bottom row: honest readiness bar + exam target date
           Container(
-            padding: const EdgeInsets.only(top: 12),
+            padding: const EdgeInsets.only(top: 11),
             decoration: BoxDecoration(
-              border: Border(
-                top: BorderSide(color: lineBorder),
-              ),
+              border: Border(top: BorderSide(color: lineBorder, width: 1)),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -198,15 +229,18 @@ class _HeroCountdownCardState extends State<HeroCountdownCard> {
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
                         letterSpacing: -0.2,
-                        color: theme.colorScheme.onSurface,
+                        color: textColor,
+                        fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
                     Text(
-                      '+4.2% this week',
+                      _formatTargetDate(_effectiveTarget),
                       style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w800,
-                        color: isDark ? AppColors.darkSuccess : AppColors.success,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: -0.1,
+                        color: subtextColor,
+                        fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
                   ],
@@ -215,18 +249,25 @@ class _HeroCountdownCardState extends State<HeroCountdownCard> {
                 ClipRRect(
                   borderRadius: BorderRadius.circular(999),
                   child: Container(
-                    height: 7,
+                    height: 6,
                     color: mutedBg,
                     child: Align(
                       alignment: Alignment.centerLeft,
-                      child: FractionallySizedBox(
-                        widthFactor: (widget.readinessScore / 100).clamp(0.0, 1.0),
-                        child: Container(
-                          decoration: BoxDecoration(
-                            color: primaryColor,
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                        ),
+                      child: TweenAnimationBuilder<double>(
+                        duration: const Duration(milliseconds: 520),
+                        curve: Curves.easeOutCubic,
+                        tween: Tween<double>(begin: 0.0, end: progress),
+                        builder: (context, animatedWidth, _) {
+                          return FractionallySizedBox(
+                            widthFactor: animatedWidth,
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: primaryColor,
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                            ),
+                          );
+                        },
                       ),
                     ),
                   ),
@@ -236,117 +277,35 @@ class _HeroCountdownCardState extends State<HeroCountdownCard> {
           ),
         ],
       ),
+      ),
     );
   }
 
-  Widget _buildCountdownView({
-    required int days,
-    required int hours,
-    required int mins,
-    required Color raisedBg,
-    required Color lineBorder,
+  Widget _buildFlipUnit({
+    required String value,
+    required String label,
     required Color subtextColor,
-    required Color primaryColor,
   }) {
-    return Row(
+    return Column(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        Expanded(
-          child: _buildCountdownTile(
-            value: '$days',
-            unit: 'Days',
-            raisedBg: raisedBg,
-            lineBorder: lineBorder,
-            subtextColor: subtextColor,
-          ),
+        FlipClockTile(
+          value: value,
+          height: 72,
+          fontSize: 42,
         ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: _buildCountdownTile(
-            value: hours.toString().padLeft(2, '0'),
-            unit: 'Hours',
-            raisedBg: raisedBg,
-            lineBorder: lineBorder,
-            subtextColor: subtextColor,
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: _buildCountdownTile(
-            value: mins.toString().padLeft(2, '0'),
-            unit: 'Mins',
-            raisedBg: raisedBg,
-            lineBorder: lineBorder,
-            subtextColor: subtextColor,
-            pulseColor: primaryColor,
+        const SizedBox(height: 7),
+        Text(
+          label,
+          maxLines: 1,
+          style: TextStyle(
+            fontSize: 9.5,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 0.7,
+            color: subtextColor,
           ),
         ),
       ],
-    );
-  }
-
-  Widget _buildCountdownTile({
-    required String value,
-    required String unit,
-    required Color raisedBg,
-    required Color lineBorder,
-    required Color subtextColor,
-    Color? pulseColor,
-  }) {
-    final theme = Theme.of(context);
-
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 6),
-      decoration: BoxDecoration(
-        color: raisedBg,
-        borderRadius: BorderRadius.circular(15),
-        border: Border.all(color: lineBorder),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Text(
-                value,
-                style: TextStyle(
-                  fontSize: 21,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.5,
-                  color: theme.colorScheme.onSurface,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
-              ),
-              if (pulseColor != null) ...[
-                const SizedBox(width: 3),
-                AnimatedOpacity(
-                  duration: const Duration(milliseconds: 300),
-                  opacity: _pulseOn ? 1.0 : 0.2,
-                  child: Container(
-                    width: 5,
-                    height: 5,
-                    decoration: BoxDecoration(
-                      color: pulseColor,
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                ),
-              ],
-            ],
-          ),
-          const SizedBox(height: 2),
-          Text(
-            unit.toUpperCase(),
-            style: TextStyle(
-              fontSize: 9.5,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.6,
-              color: subtextColor,
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

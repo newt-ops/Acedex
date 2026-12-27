@@ -5,6 +5,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:acedex/core/models/student_avatar.dart';
 import 'package:acedex/core/models/user_profile.dart';
 import 'package:acedex/core/storage/auth_storage.dart';
+import 'package:acedex/core/theme/app_colors.dart';
+import 'package:acedex/core/theme/app_theme.dart';
+import 'package:acedex/core/ui/navigation/acedex_header_actions.dart';
 import 'package:acedex/core/ui/navigation/acedex_header_bar.dart';
 import 'package:acedex/core/ui/feedback/profile_photo_modal.dart';
 import 'package:acedex/core/ui/avatars/student_avatar_widget.dart';
@@ -28,8 +31,9 @@ void main() {
     status: 'active',
   );
 
-  Widget buildTestableWidget(Widget child) {
+  Widget buildTestableWidget(Widget child, {ThemeData? theme}) {
     return MaterialApp(
+      theme: theme ?? AppTheme.lightTheme,
       home: Scaffold(
         appBar: child is PreferredSizeWidget ? child : null,
         body: child is! PreferredSizeWidget ? child : const SizedBox.shrink(),
@@ -44,7 +48,7 @@ void main() {
   }
 
   group('AcedexHeaderBar Widget Tests', () {
-    testWidgets('renders Apple iOS 68px header bar with avatar, greeting stack, and theme toggle without notification bell', (tester) async {
+    testWidgets('renders 64px flat header with avatar medallion, camera badge, greeting stack, coin pill, and theme toggle without notification bell', (tester) async {
       await tester.pumpWidget(
         buildTestableWidget(
           const AcedexHeaderBar(user: testUser),
@@ -52,11 +56,11 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Verify Header PreferredSize is 68px
+      // Verify Header PreferredSize is 64px
       final headerFinder = find.byType(AcedexHeaderBar);
       expect(headerFinder, findsOneWidget);
       final AcedexHeaderBar headerWidget = tester.widget(headerFinder);
-      expect(headerWidget.preferredSize.height, 68.0);
+      expect(headerWidget.preferredSize.height, 64.0);
 
       // Verify Greeting Stack
       expect(find.text('Hi, Aymen'), findsOneWidget);
@@ -65,12 +69,40 @@ void main() {
         findsOneWidget,
       );
 
-      // Verify Theme Toggle Button is rendered and Notification Bell is absent
-      expect(find.byKey(const Key('header_theme_toggle_button')), findsOneWidget);
-      expect(findHugeIcon(HugeIcons.strokeRoundedNotification01), findsNothing);
-
-      // Verify Avatar Camera Badge
+      // Verify single-initial fallback and camera edit badge in medallion
+      expect(find.byType(AcedexAvatarMedallion), findsOneWidget);
+      expect(find.text('A'), findsOneWidget);
       expect(findHugeIcon(HugeIcons.strokeRoundedCamera01), findsOneWidget);
+
+      // Verify Coin Pill and Theme Toggle Button are rendered cleanly
+      expect(find.byType(AcedexCoinPill), findsOneWidget);
+      expect(find.byKey(const Key('header_coin_wallet_button')), findsOneWidget);
+      expect(find.byType(AcedexThemeCircleButton), findsOneWidget);
+      expect(find.byKey(const Key('header_theme_toggle_button')), findsOneWidget);
+
+      // Verify Notification Bell stays absent
+      expect(findHugeIcon(HugeIcons.strokeRoundedNotification01), findsNothing);
+    });
+
+    testWidgets('renders dark mode palette cleanly on header actions', (tester) async {
+      AcedexApp.themeModeNotifier.value = ThemeMode.dark;
+      await tester.pumpWidget(
+        buildTestableWidget(
+          const AcedexHeaderBar(user: testUser),
+          theme: AppTheme.darkTheme,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final coinIcon = tester.widget<HugeIcon>(
+        findHugeIcon(HugeIcons.strokeRoundedCoins01),
+      );
+      expect(coinIcon.color, AppColors.accentTextDark);
+
+      final themeIcon = tester.widget<HugeIcon>(
+        findHugeIcon(HugeIcons.strokeRoundedMoon02),
+      );
+      expect(themeIcon.color, AppColors.accentTextDark);
     });
 
     testWidgets('tapping theme toggle button reveals 3-mode appearance popover (System, Light, Dark)', (tester) async {
@@ -116,7 +148,7 @@ void main() {
       expect(AcedexApp.themeModeNotifier.value, ThemeMode.dark);
     });
 
-    testWidgets('tapping avatar button triggers profile photo callback or modal', (tester) async {
+    testWidgets('tapping avatar medallion triggers profile photo callback', (tester) async {
       bool tapped = false;
       await tester.pumpWidget(
         buildTestableWidget(
@@ -130,11 +162,31 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Tap avatar camera micro-badge
-      await tester.tap(findHugeIcon(HugeIcons.strokeRoundedCamera01));
+      await tester.tap(find.byKey(const Key('header_avatar_button')));
       await tester.pumpAndSettle();
 
       expect(tapped, isTrue);
+    });
+
+    testWidgets('supports custom greeting, title, and trailing widgets for reuse', (tester) async {
+      await tester.pumpWidget(
+        buildTestableWidget(
+          const AcedexHeaderBar(
+            user: testUser,
+            greeting: 'Study Track',
+            title: 'Physics',
+            trailing: [Text('CustomAction')],
+            showBottomBorder: true,
+            height: 72,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Study Track'), findsOneWidget);
+      expect(find.text('Physics'), findsOneWidget);
+      expect(find.text('CustomAction'), findsOneWidget);
+      expect(find.byType(AcedexCoinPill), findsNothing);
     });
   });
 

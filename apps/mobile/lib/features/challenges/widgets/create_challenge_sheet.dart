@@ -314,7 +314,6 @@ class _CreateChallengeSheetState extends State<CreateChallengeSheet>
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final bgColor = AppColors.appBackground(context);
     final cardBg = AppColors.cardBackground(context);
     final mutedBg = AppColors.mutedSurface(context);
     final lineColor = AppColors.border(context);
@@ -330,9 +329,10 @@ class _CreateChallengeSheetState extends State<CreateChallengeSheet>
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop && _step > 0) _goBack();
       },
-      child: Scaffold(
-        backgroundColor: bgColor,
-        body: SafeArea(
+      child: AcedexAppBackground(
+        child: Scaffold(
+          backgroundColor: Colors.transparent,
+          body: SafeArea(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -459,6 +459,7 @@ class _CreateChallengeSheetState extends State<CreateChallengeSheet>
               ),
             ],
           ),
+        ),
         ),
       ),
     );

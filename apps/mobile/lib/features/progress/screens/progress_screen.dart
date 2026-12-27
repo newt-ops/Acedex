@@ -6,6 +6,12 @@ import '../../../core/models/user_profile.dart';
 import '../../../core/storage/auth_storage.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/ui/ui.dart';
+import '../../challenges/models/challenge_models.dart';
+import '../../challenges/screens/challenge_calendar_screen.dart';
+import '../../challenges/services/challenge_service.dart';
+import '../../challenges/widgets/active_challenge_card.dart';
+import '../../challenges/widgets/challenge_started_modal.dart';
+import '../../challenges/widgets/create_challenge_sheet.dart';
 import '../models/progress_models.dart';
 import '../services/progress_analytics_service.dart';
 import '../widgets/consistency_heatmap_card.dart';
@@ -51,6 +57,14 @@ class _ProgressScreenState extends State<ProgressScreen> {
   String get _aimStorageKey =>
       'acedex_euee_aimed_scores_${widget.user?.id ?? 'guest'}';
 
+  String get _userKey {
+    final id = widget.user?.id.trim() ?? '';
+    if (id.isNotEmpty) return id;
+    final acx = widget.user?.acedexId.trim() ?? '';
+    if (acx.isNotEmpty) return acx;
+    return 'guest';
+  }
+
   @override
   void initState() {
     super.initState();
@@ -60,6 +74,8 @@ class _ProgressScreenState extends State<ProgressScreen> {
     AuthStorage.instance.dailyFocusGoalMinutesNotifier.addListener(_onLocalActivityChanged);
     unawaited(_loadSavedAim());
     unawaited(_loadAnalytics());
+    unawaited(ChallengeService.instance.loadCached(userKey: _userKey));
+    unawaited(ChallengeService.instance.refreshFromServer(userKey: _userKey));
   }
 
   @override
@@ -195,33 +211,33 @@ class _ProgressScreenState extends State<ProgressScreen> {
       padding: EdgeInsets.only(
         left: 16,
         right: 16,
-        top: MediaQuery.paddingOf(context).top + 14,
+        top: MediaQuery.paddingOf(context).top + 12,
         bottom: MediaQuery.paddingOf(context).bottom + 96,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Top Title & Timeframe Switcher
+          // Top Title
           Text(
             'Progress',
             style: TextStyle(
-              fontSize: 28,
+              fontSize: 26,
               fontWeight: FontWeight.w800,
-              letterSpacing: -0.7,
+              letterSpacing: -0.6,
               height: 1.1,
               color: theme.colorScheme.onSurface,
             ),
           ),
 
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
 
-          // 3-Tab Segmented Timeframe Switcher
+          // Compact 3-Tab Segmented Timeframe Switcher
           Container(
-            height: 36,
+            height: 34,
             padding: const EdgeInsets.all(3),
             decoration: BoxDecoration(
               color: surfaceColor,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(11),
               border: Border.all(color: lineColor),
             ),
             child: Row(
@@ -240,7 +256,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
                         duration: const Duration(milliseconds: 180),
                         decoration: BoxDecoration(
                           color: _activeTimeframe == tf ? cardBg : Colors.transparent,
-                          borderRadius: BorderRadius.circular(9),
+                          borderRadius: BorderRadius.circular(8),
                           border: _activeTimeframe == tf
                               ? Border.all(color: lineColor)
                               : null,
@@ -263,7 +279,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
             ),
           ),
 
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
 
           // ==================================================================
           // CARD 1: UNITS COVERED (STREAM-SCOPED + TIMEFRAME DRIVEN)
@@ -274,7 +290,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
             stream: effectiveStream,
           ),
 
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
 
           // ==================================================================
           // CARD 2: EUEE GOAL & CURRENT STANDING (SIMULATE / SET AIM)
@@ -285,17 +301,79 @@ class _ProgressScreenState extends State<ProgressScreen> {
             onOpenSimulator: _openScoreSimulator,
           ),
 
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
 
           // ==================================================================
-          // CARD 3: INTERACTIVE STUDY & ACCURACY ANALYTICS CHART
+          // CARD 3: 30 / 60 / 90-DAY STUDY CHALLENGE CALENDAR
+          // ==================================================================
+          ValueListenableBuilder<List<StudyChallenge>>(
+            valueListenable: ChallengeService.instance.challengesNotifier,
+            builder: (context, _, _) {
+              final active = ChallengeService.instance.activeChallenge;
+              return ActiveChallengeCard(
+                challenge: active,
+                onOpen: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) =>
+                          ChallengeCalendarScreen(user: widget.user),
+                    ),
+                  );
+                },
+                onCreate: () async {
+                  StudyChallenge? created;
+                  await CreateChallengeSheet.show(
+                    context,
+                    onSave: ({
+                      required title,
+                      required totalDays,
+                      required reminderEnabled,
+                      required reminderHour,
+                      required reminderMinute,
+                      required silentBypassEnabled,
+                      required dailyTasks,
+                    }) async {
+                      created = await ChallengeService.instance.createChallenge(
+                        title: title,
+                        totalDays: totalDays,
+                        startDateKey: StudyChallenge.todayKey(),
+                        reminderEnabled: reminderEnabled,
+                        reminderHour: reminderHour,
+                        reminderMinute: reminderMinute,
+                        silentBypassEnabled: silentBypassEnabled,
+                        dailyTasks: dailyTasks,
+                        userKey: _userKey,
+                      );
+                    },
+                  );
+                  if (!context.mounted || created == null) return;
+                  await ChallengeStartedModal.show(
+                    context,
+                    challenge: created!,
+                  );
+                  if (!context.mounted) return;
+                  await Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) =>
+                          ChallengeCalendarScreen(user: widget.user),
+                    ),
+                  );
+                },
+              );
+            },
+          ),
+
+          const SizedBox(height: 14),
+
+          // ==================================================================
+          // CARD 4: INTERACTIVE STUDY & ACCURACY ANALYTICS CHART
           // ==================================================================
           StudyAnalyticsChartCard(data: currentData),
 
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
 
           // ==================================================================
-          // CARD 4: 28-DAY STUDY CONSISTENCY HEATMAP
+          // CARD 5: 28-DAY STUDY CONSISTENCY HEATMAP
           // ==================================================================
           ConsistencyHeatmapCard(
             days: _analytics.heatmapDays,

@@ -282,10 +282,21 @@ class OfflineVaultService {
     await initMetadata();
     final last = lastSyncedNotifier.value;
     if (last != null &&
-        DateTime.now().toUtc().difference(last) < const Duration(hours: 12)) {
+        DateTime.now().toUtc().difference(last) < const Duration(hours: 6)) {
       return;
     }
-    unawaited(syncAll(stream: stream));
+    await syncSilently(stream: stream);
+  }
+
+  /// Runs a silent background sync without surfacing errors or UI chrome.
+  Future<void> syncSilently({String? stream}) async {
+    try {
+      final token = await AuthStorage.instance.getToken();
+      if (token == null || token.isEmpty) return;
+      await syncAll(stream: stream);
+    } catch (_) {
+      // Silently ignore offline/transient failures during background sync
+    }
   }
 
   Future<void> seedInMemoryForTests({

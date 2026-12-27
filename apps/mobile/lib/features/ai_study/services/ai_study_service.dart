@@ -26,9 +26,7 @@ abstract class AiStudyRepository {
   Future<TopicModuleItem> updateModuleProgress({
     required String moduleId,
     TopicModuleItem? existingModule,
-    int? stepNumber,
-    bool? stepCompleted,
-    bool? isCompleted,
+    required bool isCompleted,
   });
   Future<TopicUnitMasteryResult> toggleUnitMastery({
     required String unitCode,
@@ -183,14 +181,10 @@ class AiStudyService implements AiStudyRepository {
   Future<TopicModuleItem> updateModuleProgress({
     required String moduleId,
     TopicModuleItem? existingModule,
-    int? stepNumber,
-    bool? stepCompleted,
-    bool? isCompleted,
+    required bool isCompleted,
   }) async {
     final body = <String, dynamic>{
-      'stepNumber': ?stepNumber,
-      'stepCompleted': ?stepCompleted,
-      'isCompleted': ?isCompleted,
+      'isCompleted': isCompleted,
     };
 
     try {
@@ -213,10 +207,6 @@ class AiStudyService implements AiStudyRepository {
 
       if (existingModule != null &&
           (moduleJson['title'] as String? ?? '').isEmpty) {
-        final updatedSteps = (moduleJson['completedSteps'] as List<dynamic>?)
-                ?.map((e) => (e as num).toInt())
-                .toList() ??
-            existingModule.completedSteps;
         final updatedDone =
             moduleJson['isCompleted'] as bool? ?? existingModule.isCompleted;
         final updatedPct =
@@ -224,7 +214,6 @@ class AiStudyService implements AiStudyRepository {
                 existingModule.progressPercentage;
 
         return existingModule.copyWith(
-          completedSteps: updatedSteps,
           isCompleted: updatedDone,
           progressPercentage: updatedPct,
           coinsAwarded: coinsAwarded,
@@ -247,37 +236,16 @@ class AiStudyService implements AiStudyRepository {
         body: body,
       );
 
-      final stepSet = existingModule.completedSteps.toSet();
-      var nextCompleted = existingModule.isCompleted;
-      if (isCompleted != null) {
-        nextCompleted = isCompleted;
-        if (isCompleted) {
-          stepSet.addAll(existingModule.sequence.map((s) => s.stepNumber));
-        } else {
-          stepSet.clear();
-        }
-      } else if (stepNumber != null) {
-        final shouldAdd = stepCompleted ?? !stepSet.contains(stepNumber);
-        if (shouldAdd) {
-          stepSet.add(stepNumber);
-        } else {
-          stepSet.remove(stepNumber);
-        }
-        final total = existingModule.sequence.length;
-        nextCompleted = total > 0 && stepSet.length >= total;
-      }
-
-      final sortedSteps = stepSet.toList()..sort();
-      final totalSteps = existingModule.sequence.length;
-      final pct = nextCompleted
+      final refs = existingModule.references;
+      final doneRefs = refs.where((r) => r.isUnitCompleted).length;
+      final pct = isCompleted
           ? 100
-          : (totalSteps > 0
-                ? ((sortedSteps.length / totalSteps) * 100).round().clamp(0, 99)
+          : (refs.isNotEmpty
+                ? ((doneRefs / refs.length) * 100).round().clamp(0, 99)
                 : 0);
 
       return existingModule.copyWith(
-        completedSteps: sortedSteps,
-        isCompleted: nextCompleted,
+        isCompleted: isCompleted,
         progressPercentage: pct,
       );
     }

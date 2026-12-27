@@ -3,7 +3,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/ui/ui.dart';
 import '../models/progress_models.dart';
 
-/// Card 3: 28-Day Study Consistency Heatmap (4×7 Forest Emerald Intensity Grid)
+/// Card 5: 28-Day Study Consistency Heatmap (4×7 Forest Emerald Intensity Grid)
 class ConsistencyHeatmapCard extends StatefulWidget {
   final List<HeatmapDay> days;
   final int currentStreak;
@@ -50,7 +50,7 @@ class _ConsistencyHeatmapCardState extends State<ConsistencyHeatmapCard> {
           return AppColors.darkAccentText;
         case 0:
         default:
-          return AppColors.darkRaised;
+          return const Color(0xFF262320);
       }
     } else {
       switch (level) {
@@ -64,7 +64,7 @@ class _ConsistencyHeatmapCardState extends State<ConsistencyHeatmapCard> {
           return AppColors.emerald;
         case 0:
         default:
-          return AppColors.lightMutedSurface;
+          return const Color(0xFFF0F2F4);
       }
     }
   }
@@ -76,7 +76,9 @@ class _ConsistencyHeatmapCardState extends State<ConsistencyHeatmapCard> {
     final accentColor = isDark ? AppColors.accentDark : AppColors.accentLight;
     final subtextColor = isDark ? AppColors.darkSubtext : AppColors.lightSubtext;
     final lineColor = isDark ? AppColors.darkLine : AppColors.lightLine;
-    final surfaceColor = isDark ? AppColors.darkSurface : AppColors.lightSurface;
+    final emptyBorderColor =
+        isDark ? const Color(0xFF3E3934) : const Color(0xFFD5DBE1);
+    final surfaceColor = AppColors.cardBackground(context);
 
     final selectedDay = widget.days.isEmpty
         ? const HeatmapDay(date: 'Today', hours: 0, acc: 0, level: 0)
@@ -101,14 +103,14 @@ class _ConsistencyHeatmapCardState extends State<ConsistencyHeatmapCard> {
     return Container(
       decoration: BoxDecoration(
         color: surfaceColor,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: lineColor),
       ),
       padding: const EdgeInsets.all(15),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Header: Title + Inline Streak Readout (Zero pill soup)
+          // Header: Title + Inline Streak Readout
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -147,7 +149,8 @@ class _ConsistencyHeatmapCardState extends State<ConsistencyHeatmapCard> {
                     style: TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w700,
-                      color: widget.currentStreak > 0 ? accentColor : subtextColor,
+                      color:
+                          widget.currentStreak > 0 ? accentColor : subtextColor,
                     ),
                   ),
                   Text(
@@ -167,7 +170,7 @@ class _ConsistencyHeatmapCardState extends State<ConsistencyHeatmapCard> {
             ],
           ),
 
-          const SizedBox(height: 12),
+          const SizedBox(height: 11),
 
           // Weekday Micro Labels
           Row(
@@ -188,18 +191,18 @@ class _ConsistencyHeatmapCardState extends State<ConsistencyHeatmapCard> {
             ],
           ),
 
-          const SizedBox(height: 6),
+          const SizedBox(height: 5),
 
-          // 4x7 Heatmap Grid
+          // Compact 4x7 Heatmap Grid
           GridView.builder(
             padding: EdgeInsets.zero,
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: 7,
-              mainAxisSpacing: 6,
-              crossAxisSpacing: 6,
-              childAspectRatio: 1.0,
+              mainAxisSpacing: 5,
+              crossAxisSpacing: 5,
+              childAspectRatio: 1.18,
             ),
             itemCount: widget.days.length,
             itemBuilder: (context, idx) {
@@ -211,18 +214,19 @@ class _ConsistencyHeatmapCardState extends State<ConsistencyHeatmapCard> {
                 onTap: () {
                   setState(() => _selectedIdx = idx);
                 },
+                scaleFactor: 0.92,
                 child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
+                  duration: const Duration(milliseconds: 160),
                   decoration: BoxDecoration(
                     color: cellColor,
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(7),
                     border: Border.all(
                       color: isSelected
                           ? theme.colorScheme.onSurface
                           : (day.level == 0
-                              ? lineColor
-                              : lineColor.withValues(alpha: 0.4)),
-                      width: isSelected ? 1.8 : 1.0,
+                              ? emptyBorderColor
+                              : lineColor.withValues(alpha: 0.35)),
+                      width: isSelected ? 2.0 : 1.0,
                     ),
                   ),
                 ),
@@ -230,48 +234,42 @@ class _ConsistencyHeatmapCardState extends State<ConsistencyHeatmapCard> {
             },
           ),
 
-          const SizedBox(height: 10),
+          const SizedBox(height: 9),
 
           // Intensity Legend Strip
           Row(
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    'Less',
-                    style: TextStyle(
-                      fontSize: 9.5,
-                      fontWeight: FontWeight.w600,
-                      color: subtextColor,
-                    ),
+              Text(
+                'Less',
+                style: TextStyle(
+                  fontSize: 9.5,
+                  fontWeight: FontWeight.w600,
+                  color: subtextColor,
+                ),
+              ),
+              const SizedBox(width: 4),
+              for (int lvl = 0; lvl <= 4; lvl++)
+                Container(
+                  width: 10,
+                  height: 10,
+                  margin: const EdgeInsets.symmetric(horizontal: 1.5),
+                  decoration: BoxDecoration(
+                    color: _getHeatColor(lvl, isDark),
+                    borderRadius: BorderRadius.circular(3),
+                    border: lvl == 0
+                        ? Border.all(color: emptyBorderColor, width: 0.9)
+                        : null,
                   ),
-                  const SizedBox(width: 4),
-                  for (int lvl = 0; lvl <= 4; lvl++) ...[
-                    Container(
-                      width: 9,
-                      height: 9,
-                      margin: const EdgeInsets.symmetric(horizontal: 1.5),
-                      decoration: BoxDecoration(
-                        color: _getHeatColor(lvl, isDark),
-                        borderRadius: BorderRadius.circular(2.5),
-                        border: lvl == 0
-                            ? Border.all(color: lineColor, width: 0.8)
-                            : null,
-                      ),
-                    ),
-                  ],
-                  const SizedBox(width: 4),
-                  Text(
-                    'More',
-                    style: TextStyle(
-                      fontSize: 9.5,
-                      fontWeight: FontWeight.w600,
-                      color: subtextColor,
-                    ),
-                  ),
-                ],
+                ),
+              const SizedBox(width: 4),
+              Text(
+                'More',
+                style: TextStyle(
+                  fontSize: 9.5,
+                  fontWeight: FontWeight.w600,
+                  color: subtextColor,
+                ),
               ),
             ],
           ),

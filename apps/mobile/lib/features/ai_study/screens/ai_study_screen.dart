@@ -310,12 +310,6 @@ class _AiStudyScreenState extends State<AiStudyScreen> {
                   : null,
           onRetryLoadModules: () => _loadSubjectModules(normalized),
           onOpenModule: _openModuleDetail,
-          onToggleTopicStep: (mod, stepNum, completed) =>
-              _updateModuleProgress(
-                mod,
-                stepNumber: stepNum,
-                stepCompleted: completed,
-              ),
           onToggleModuleMastered: (mod, completed) =>
               _updateModuleProgress(mod, isCompleted: completed),
           onOpenQuickNotes: _openQuickNotesForReference,
@@ -381,16 +375,12 @@ class _AiStudyScreenState extends State<AiStudyScreen> {
 
   Future<TopicModuleItem?> _updateModuleProgress(
     TopicModuleItem target, {
-    int? stepNumber,
-    bool? stepCompleted,
-    bool? isCompleted,
+    required bool isCompleted,
   }) async {
     try {
       final updated = await _repository.updateModuleProgress(
         moduleId: target.moduleId,
         existingModule: target,
-        stepNumber: stepNumber,
-        stepCompleted: stepCompleted,
         isCompleted: isCompleted,
       );
 
@@ -443,15 +433,9 @@ class _AiStudyScreenState extends State<AiStudyScreen> {
         unawaited(_repository.saveCachedOverview(_overview!));
       }
 
-      if (stepCompleted != null) {
-        unawaited(
-          AuthStorage.instance.addDailyFocusMinutes(stepCompleted ? 10 : -10),
-        );
-      } else if (isCompleted != null) {
-        unawaited(
-          AuthStorage.instance.addDailyFocusMinutes(isCompleted ? 15 : -15),
-        );
-      }
+      unawaited(
+        AuthStorage.instance.addDailyFocusMinutes(isCompleted ? 15 : -15),
+      );
 
       if (mounted &&
           updated.coinsAwarded != null &&
@@ -521,14 +505,23 @@ class _AiStudyScreenState extends State<AiStudyScreen> {
             var nextMod = modChanged ? mod.copyWith(references: updatedRefs) : mod;
 
             if (mod.moduleId == target.moduleId &&
-                result.updatedCompletedSteps != null) {
+                (result.updatedModuleCompleted != null ||
+                    result.updatedProgressPercentage != null)) {
               modChanged = true;
               nextMod = nextMod.copyWith(
-                completedSteps: result.updatedCompletedSteps,
                 isCompleted: result.updatedModuleCompleted ?? nextMod.isCompleted,
                 progressPercentage:
                     result.updatedProgressPercentage ?? nextMod.progressPercentage,
               );
+            } else if (modChanged) {
+              final refs = nextMod.references;
+              final doneRefs = refs.where((r) => r.isUnitCompleted).length;
+              final pct = nextMod.isCompleted
+                  ? 100
+                  : (refs.isNotEmpty
+                        ? ((doneRefs / refs.length) * 100).round().clamp(0, 99)
+                        : 0);
+              nextMod = nextMod.copyWith(progressPercentage: pct);
             }
 
             if (modChanged) {
@@ -632,11 +625,6 @@ class _AiStudyScreenState extends State<AiStudyScreen> {
     AiModuleDetailSheet.show(
       context,
       module: module,
-      onToggleStep: (stepNum, completed) => _updateModuleProgress(
-        module,
-        stepNumber: stepNum,
-        stepCompleted: completed,
-      ),
       onToggleMastered: (completed) =>
           _updateModuleProgress(module, isCompleted: completed),
       onToggleUnitMastery: (ref, completed) =>
@@ -729,12 +717,6 @@ class _AiStudyScreenState extends State<AiStudyScreen> {
           onRetryLoadModules: () => _loadSubjectModules(_selectedSubjectCode),
           onOpenDailyTask: _openDailyTask,
           onOpenModule: _openModuleDetail,
-          onToggleTopicStep: (mod, stepNum, completed) =>
-              _updateModuleProgress(
-                mod,
-                stepNumber: stepNum,
-                stepCompleted: completed,
-              ),
           onToggleModuleMastered: (mod, completed) =>
               _updateModuleProgress(mod, isCompleted: completed),
           onOpenQuickNotes: _openQuickNotesForReference,

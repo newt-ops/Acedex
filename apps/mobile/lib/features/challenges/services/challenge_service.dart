@@ -281,6 +281,9 @@ class ChallengeService {
     if (idx == -1) return null;
 
     final current = challengesNotifier.value[idx];
+    if (current.isPastDay(dayNumber)) {
+      return current;
+    }
     final dateKey = current.dateKeyForDay(dayNumber);
     final nowIso = DateTime.now().toUtc().toIso8601String();
 

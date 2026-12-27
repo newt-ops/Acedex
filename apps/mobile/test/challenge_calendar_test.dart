@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:acedex/core/models/user_profile.dart';
+import 'package:acedex/core/storage/auth_storage.dart';
 import 'package:acedex/core/theme/app_theme.dart';
 import 'package:acedex/features/challenges/models/challenge_models.dart';
 import 'package:acedex/features/challenges/screens/challenge_calendar_screen.dart';
@@ -76,6 +77,12 @@ void main() {
     expect(challenge.currentDayNumber(DateTime(2026, 12, 22)), 3);
     expect(challenge.isFutureDay(4, DateTime(2026, 12, 22)), isTrue);
     expect(challenge.isFutureDay(2, DateTime(2026, 12, 22)), isFalse);
+    expect(challenge.isPastDay(2, DateTime(2026, 12, 22)), isTrue);
+    expect(challenge.isPastDay(3, DateTime(2026, 12, 22)), isFalse);
+    expect(challenge.isMissedDay(2, DateTime(2026, 12, 22)), isFalse);
+    expect(challenge.isMissedDay(1, DateTime(2026, 12, 22)), isFalse);
+    expect(challenge.missedDaysCount(DateTime(2026, 12, 23)), 1);
+    expect(challenge.isMissedDay(3, DateTime(2026, 12, 23)), isTrue);
     expect(challenge.completedDaysCount, 2);
     expect(challenge.lastCompletedDateKey, '2026-12-21');
   });
@@ -158,6 +165,12 @@ void main() {
     await tester.tap(find.byKey(const Key('challenge_save_button')));
     await tester.pumpAndSettle();
 
+    // Success modal pops cleanly with Continue button
+    expect(find.byKey(const Key('challenge_started_modal')), findsOneWidget);
+    expect(find.text('Challenge Started'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('challenge_started_continue_btn')));
+    await tester.pumpAndSettle();
+
     expect(find.text('Physics Sprint'), findsOneWidget);
     expect(find.text('Day 1 / 60'), findsOneWidget);
     expect(find.byKey(const Key('challenge_day_tile_1')), findsOneWidget);
@@ -217,5 +230,58 @@ void main() {
     );
     expect(find.text('EUEE Grind'), findsOneWidget);
     expect(find.text('Day 1/60'), findsOneWidget);
+  });
+
+  testWidgets('Missed past day renders read-only and cannot be marked via service or sheet',
+      (tester) async {
+    final threeDaysAgo = DateTime.now().subtract(const Duration(days: 2));
+    final pastChallenge = StudyChallenge(
+      id: 'c_past',
+      title: 'Past Lock Test',
+      totalDays: 30,
+      startDateKey: StudyChallenge.formatDateKey(threeDaysAgo),
+      days: [
+        ChallengeDayEntry(
+          dayNumber: 1,
+          dateKey: StudyChallenge.formatDateKey(threeDaysAgo),
+          completed: true,
+        ),
+        // Day 2 missed!
+      ],
+    );
+    await AuthStorage.instance.saveChallenges(
+      'usr_chg_1',
+      [pastChallenge.toJson()],
+    );
+    ChallengeService.instance.challengesNotifier.value = [pastChallenge];
+
+    // Service refuses to retroactively mark Day 2
+    final afterAttempt = await ChallengeService.instance.upsertDay(
+      challengeId: 'c_past',
+      dayNumber: 2,
+      completed: true,
+      userKey: 'usr_chg_1',
+    );
+    expect(afterAttempt!.entryForDay(2).completed, isFalse);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: const ChallengeCalendarScreen(user: testUser),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Missed'), findsWidgets);
+    await tester.tap(find.byKey(const Key('challenge_day_tile_2')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('daily_card_missed_badge')), findsOneWidget);
+    expect(find.byKey(const Key('daily_card_close_button')), findsOneWidget);
+    expect(find.byKey(const Key('daily_card_save_button')), findsNothing);
+    expect(find.byKey(const Key('daily_card_complete_checkbox')), findsNothing);
+
+    await tester.tap(find.byKey(const Key('daily_card_close_button')));
+    await tester.pumpAndSettle();
   });
 }

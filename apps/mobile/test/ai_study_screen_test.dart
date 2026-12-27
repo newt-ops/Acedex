@@ -130,27 +130,8 @@ class _FakeAiStudyRepository implements AiStudyRepository {
           hasQuickNotes: false,
         ),
       ],
-      sequence: [
-        TopicLearningStep(
-          stepNumber: 1,
-          text: 'Review SI base and derived units with dimensional checks.',
-          grade: 9,
-          unitNumber: 1,
-          unitCode: 'PHY-G09-U01',
-          pages: 'pp. 1–10',
-        ),
-        TopicLearningStep(
-          stepNumber: 2,
-          text: 'Resolve 2D vectors into rectangular Fx and Fy components.',
-          grade: 11,
-          unitNumber: 2,
-          unitCode: 'PHY-G11-U02',
-          pages: 'pp. 17–46',
-        ),
-      ],
       prerequisites: ['Basic trigonometry'],
       masteryCheckpoint: 'Compute vector resultant magnitude and angle.',
-      completedSteps: [],
       isCompleted: false,
       progressPercentage: 0,
     ),
@@ -177,19 +158,8 @@ class _FakeAiStudyRepository implements AiStudyRepository {
           hasQuickNotes: false,
         ),
       ],
-      sequence: [
-        TopicLearningStep(
-          stepNumber: 1,
-          text: 'Review Venn diagrams, De Morgan laws, and symmetric difference.',
-          grade: 9,
-          unitNumber: 1,
-          unitCode: 'MAT-G09-U01',
-          pages: 'pp. 1–26',
-        ),
-      ],
       prerequisites: ['Basic arithmetic'],
       masteryCheckpoint: 'Solve multi-set cardinality problems accurately.',
-      completedSteps: [],
       isCompleted: false,
       progressPercentage: 0,
     ),
@@ -330,27 +300,17 @@ class _FakeAiStudyRepository implements AiStudyRepository {
   Future<TopicModuleItem> updateModuleProgress({
     required String moduleId,
     TopicModuleItem? existingModule,
-    int? stepNumber,
-    bool? stepCompleted,
-    bool? isCompleted,
+    required bool isCompleted,
   }) async {
     final target = existingModule ?? phyModules.first;
-    final steps = List<int>.from(target.completedSteps);
-    if (stepNumber != null) {
-      if (stepCompleted == true && !steps.contains(stepNumber)) {
-        steps.add(stepNumber);
-      } else if (stepCompleted == false) {
-        steps.remove(stepNumber);
-      }
-    }
-    final completed = isCompleted ?? (steps.length == target.sequence.length);
-    final pct = completed
+    final refs = target.references;
+    final doneRefs = refs.where((r) => r.isUnitCompleted).length;
+    final pct = isCompleted
         ? 100
-        : ((steps.length / target.sequence.length) * 100).round();
+        : (refs.isNotEmpty ? ((doneRefs / refs.length) * 100).round() : 0);
 
     final updated = target.copyWith(
-      completedSteps: completed ? [1, 2] : steps,
-      isCompleted: completed,
+      isCompleted: isCompleted,
       progressPercentage: pct,
     );
     phyModules = [updated];
@@ -376,29 +336,15 @@ class _FakeAiStudyRepository implements AiStudyRepository {
         )
         .toList();
 
-    final matchingSteps = target.sequence
-        .where((s) => (s.unitCode ?? '').toUpperCase().trim() == code)
-        .map((s) => s.stepNumber)
-        .toList();
-    final stepSet = Set<int>.from(target.completedSteps);
-    for (final s in matchingSteps) {
-      if (completed) {
-        stepSet.add(s);
-      } else {
-        stepSet.remove(s);
-      }
-    }
-    final nextSteps = stepSet.toList()..sort();
-    final allDone =
-        target.sequence.isNotEmpty && nextSteps.length >= target.sequence.length;
-    final nextPct = target.sequence.isEmpty
+    final doneCount = updatedRefs.where((r) => r.isUnitCompleted).length;
+    final allDone = updatedRefs.isNotEmpty && doneCount >= updatedRefs.length;
+    final nextPct = updatedRefs.isEmpty
         ? 0
-        : ((nextSteps.length / target.sequence.length) * 100).round();
+        : ((doneCount / updatedRefs.length) * 100).round();
 
     phyModules = [
       target.copyWith(
         references: updatedRefs,
-        completedSteps: nextSteps,
         isCompleted: allDone,
         progressPercentage: nextPct,
       ),
@@ -407,8 +353,6 @@ class _FakeAiStudyRepository implements AiStudyRepository {
     return TopicUnitMasteryResult(
       unitCode: code,
       isStudyCompleted: completed,
-      syncedStepNumbers: matchingSteps,
-      updatedCompletedSteps: nextSteps,
       updatedModuleCompleted: allDone,
       updatedProgressPercentage: nextPct,
     );
@@ -544,27 +488,21 @@ void main() {
     expect(find.byType(AiTopicWorkspaceView), findsOneWidget);
     expect(find.byType(AcedexBottomNavBar), findsOneWidget);
 
-    // Level 1: Study Program Overview with Hero, Up Next & Priority/Grouped Subjects
+    // Level 1: Study Program Overview with Hero, Up Next, unified 2-col Subjects & Roadmap (ZERO tabs)
     expect(find.text('Study Program'), findsOneWidget);
     expect(find.textContaining('days left'), findsOneWidget);
     expect(find.text('ADAPTIVE STUDY PROGRAM'), findsNothing);
-    expect(find.text('Subjects'), findsOneWidget);
-    expect(find.text('Timeline'), findsOneWidget);
+    expect(find.text('Timeline'), findsNothing);
     expect(find.text('Priority'), findsOneWidget);
-    expect(find.text('Physics'), findsOneWidget);
-
-    // Switching to Timeline tab surfaces roadmap phases cleanly
-    await tester.tap(find.text('Timeline'));
-    await tester.pumpAndSettle();
     expect(find.text('Roadmap'), findsOneWidget);
+    expect(find.text('Physics'), findsWidgets);
 
-    await tester.tap(find.text('Subjects'));
+    // Tap Priority Subject Tile -> Level 2: Subject Modules & Inline Topics (zero phase filter chips)
+    await tester.ensureVisible(find.text('Physics').first);
+    await tester.tap(find.text('Physics').first);
     await tester.pumpAndSettle();
 
-    // Tap Priority Subject Tile -> Level 2: Subject Modules & Inline Topics
-    await tester.ensureVisible(find.text('Physics'));
-    await tester.tap(find.text('Physics'));
-    await tester.pumpAndSettle();
+    expect(find.text('All'), findsNothing);
 
     expect(find.text('Physics'), findsOneWidget);
     expect(find.text('0/10 modules · 0%'), findsOneWidget);
@@ -573,24 +511,9 @@ void main() {
       find.text('Measurement Standards, Precision & Vector Analysis'),
       findsOneWidget,
     );
-    expect(find.text('Topics under Module 1 (2)'), findsNothing);
-
-    // Module cards start collapsed without touch
-    expect(
-      find.text('Review SI base and derived units with dimensional checks.'),
-      findsNothing,
-    );
-    expect(find.text('G9 U1 • pp. 1–10'), findsNothing);
-
-    // Tapping expand chevron reveals scannable topics and compact references
-    await tester.tap(find.byTooltip('Show topics').first);
-    await tester.pumpAndSettle();
-
-    expect(
-      find.text('Review SI base and derived units with dimensional checks.'),
-      findsOneWidget,
-    );
-    expect(find.text('G9 U1 • pp. 1–10'), findsWidgets);
+    expect(find.text('0/2 units'), findsOneWidget);
+    expect(find.text('Learning Sequence'), findsNothing);
+    expect(find.byTooltip('Show topics'), findsNothing);
   });
 
   testWidgets(
@@ -667,8 +590,8 @@ void main() {
     await tester.pumpAndSettle();
 
     // Level 1 -> Tap Big Physics Subject Card -> Level 2 Subject Modules
-    await tester.ensureVisible(find.text('Physics'));
-    await tester.tap(find.text('Physics'));
+    await tester.ensureVisible(find.text('Physics').first);
+    await tester.tap(find.text('Physics').first);
     await tester.pumpAndSettle();
 
     // Tap Module 1 card to open Detail Sheet
@@ -679,28 +602,16 @@ void main() {
 
     expect(find.byType(AiModuleDetailSheet), findsOneWidget);
     expect(find.text('0% Mastered'), findsOneWidget);
-    expect(find.text('Quick Notes'), findsOneWidget);
+    expect(find.text('Notes'), findsOneWidget);
     expect(find.text('Unit 1: Physics and Human Society'), findsOneWidget);
-
-    // Check first learning step inside AiModuleDetailSheet -> 50%
-    await tester.tap(
-      find.descendant(
-        of: find.byType(AiModuleDetailSheet),
-        matching: find.text(
-          'Review SI base and derived units with dimensional checks.',
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('50% Mastered'), findsOneWidget);
-    expect(find.text('1/2 done'), findsOneWidget);
+    expect(find.text('Learning Sequence'), findsNothing);
 
     // Mark Module Mastered -> 100%
     await tester.ensureVisible(find.text('Mark Module Mastered'));
     await tester.tap(find.text('Mark Module Mastered'));
     await tester.pumpAndSettle();
     expect(find.text('100% Mastered'), findsOneWidget);
-    expect(find.text('Module Mastered • Tap to Reopen'), findsOneWidget);
+    expect(find.text('Module Mastered · Reopen'), findsOneWidget);
   });
 
   testWidgets(
@@ -739,8 +650,8 @@ void main() {
 
     // Level 1 shows Subject Hierarchy; open Physics -> pushes full-screen route
     expect(find.byType(AiSubjectModulesScreen), findsNothing);
-    await tester.ensureVisible(find.text('Physics'));
-    await tester.tap(find.text('Physics'));
+    await tester.ensureVisible(find.text('Physics').first);
+    await tester.tap(find.text('Physics').first);
     await tester.pumpAndSettle();
     expect(find.byType(AiSubjectModulesScreen), findsOneWidget);
     expect(find.byTooltip('Priority focus module'), findsNothing);
@@ -762,11 +673,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Number Systems, Sets & Logic Foundations'), findsOneWidget);
-    expect(find.text('G9 U1 • pp. 1–26'), findsNothing);
+    expect(find.text('0/1 units'), findsOneWidget);
+    expect(find.byTooltip('Show topics'), findsNothing);
 
-    await tester.tap(find.byTooltip('Show topics').first);
+    await tester.tap(find.text('Number Systems, Sets & Logic Foundations'));
     await tester.pumpAndSettle();
-    expect(find.text('G9 U1 • pp. 1–26'), findsWidgets);
+    expect(find.byType(AiModuleDetailSheet), findsOneWidget);
+    expect(find.text('Unit 1: Further on Sets'), findsOneWidget);
   });
 
   test(
@@ -800,19 +713,8 @@ void main() {
                       'hasQuickNotes': true,
                     },
                   ],
-                  'sequence': [
-                    {
-                      'stepNumber': 1,
-                      'text': 'Study Venn diagrams.',
-                      'grade': 9,
-                      'unitNumber': 1,
-                      'unitCode': 'MAT-G09-U01',
-                      'pages': 'pp. 1–26',
-                    },
-                  ],
                   'prerequisites': ['Basic arithmetic'],
                   'masteryCheckpoint': 'Complete 10 set cardinality drills.',
-                  'completedSteps': [],
                   'isCompleted': false,
                   'progressPercentage': 0,
                 },
@@ -832,7 +734,6 @@ void main() {
               'data': {
                 'moduleId': 'MAT-M01',
                 'subjectCode': 'MAT',
-                'completedSteps': [1],
                 'isCompleted': true,
                 'progressPercentage': 100,
                 'subjectMasteryPercentage': 10,
@@ -860,13 +761,10 @@ void main() {
     final updated = await service.updateModuleProgress(
       moduleId: 'MAT-M01',
       existingModule: modules.first,
-      stepNumber: 1,
-      stepCompleted: true,
+      isCompleted: true,
     );
     expect(updated.title, 'Number Systems, Sets & Logic Foundations');
     expect(updated.references, hasLength(1));
-    expect(updated.sequence, hasLength(1));
-    expect(updated.completedSteps, [1]);
     expect(updated.isCompleted, isTrue);
     expect(updated.progressPercentage, 100);
   });
@@ -980,8 +878,8 @@ void main() {
     await tester.tap(find.text('Switch To AI'));
     await tester.pumpAndSettle();
 
-    await tester.ensureVisible(find.text('Physics'));
-    await tester.tap(find.text('Physics'));
+    await tester.ensureVisible(find.text('Physics').first);
+    await tester.tap(find.text('Physics').first);
     await tester.pumpAndSettle();
 
     await tester.tap(
@@ -1000,11 +898,11 @@ void main() {
 
     // Detail sheet reflects unit mastery + synced step
     expect(find.text('1/2 units mastered'), findsOneWidget);
-    expect(find.text('PHY-G09-U01 • pp. 1–10 • Mastered'), findsOneWidget);
+    expect(find.text('PHY-G09-U01 · pp. 1–10 · Mastered'), findsOneWidget);
     expect(find.text('50% Mastered'), findsOneWidget);
 
-    // Dismiss sheet & switch to StudyScreen in IndexedStack -> unit already checkmarked!
-    await tester.tapAt(const Offset(10, 10));
+    // Navigate back from full-screen module page & switch to StudyScreen in IndexedStack -> unit already checkmarked!
+    await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
 
     await tester.tap(find.byTooltip('Back to Study Program'));

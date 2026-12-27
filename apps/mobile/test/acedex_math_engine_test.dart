@@ -293,29 +293,8 @@ void main() {
               hasQuickNotes: true,
             ),
           ],
-          sequence: [
-            TopicLearningStep(
-              stepNumber: 1,
-              text:
-                  'Metric prefixes: convert 10^(12) to 10^(-12); resolve A_x = A cos theta, A_y = A sin theta along hat{i}, hat{j}, hat{k}',
-              grade: 9,
-              unitNumber: 1,
-              unitCode: 'PHY-G09-U01',
-              pages: 'pp. 1–10',
-            ),
-            TopicLearningStep(
-              stepNumber: 2,
-              text:
-                  r'Average Velocity: v_av = ΔS / Δt = (X_f - X_i) / (t_f - t_i); Average Acceleration: a_av = Δv / Δt = (v_f - v_i) / t; Faraday Law: ε = -N (ΔΦ_B / Δt)',
-            ),
-            TopicLearningStep(
-              stepNumber: 3,
-              text: r'Vector products: compute vec{A} \cdot vec{B} = AB cos theta and vec{A} \times vec{B}',
-            ),
-          ],
           prerequisites: [],
           masteryCheckpoint: 'Resolve vectors',
-          completedSteps: [],
           isCompleted: false,
           progressPercentage: 0,
         ),
@@ -338,12 +317,8 @@ void main() {
               hasQuickNotes: false,
             ),
           ],
-          sequence: [
-            TopicLearningStep(stepNumber: 1, text: 'Velocity vectors'),
-          ],
           prerequisites: [],
           masteryCheckpoint: 'Motion equations',
-          completedSteps: [],
           isCompleted: false,
           progressPercentage: 0,
         ),
@@ -369,30 +344,12 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Single header metric, no unexplained weekly/daily study metric clutter
+      // Single header metric, no unexplained weekly/daily study metric clutter or learning sequence
       expect(find.text('0/10 modules · 1%'), findsOneWidget);
       expect(find.textContaining('8.3h/wk'), findsNothing);
-
-      // All module cards start collapsed by default (no auto-expansion without tap)
-      expect(find.text('Refs:'), findsNothing);
-      expect(find.text('G10 U2 • pp. 20–40'), findsNothing);
-      expect(find.text('G9 U1 • pp. 1–10'), findsNothing);
-
-      // Tap M1 chevron to expand topics
-      await tester.tap(find.byTooltip('Show topics').first);
-      await tester.pumpAndSettle();
-
-      // Expanded card (M1) shows math widgets without raw ASCII math tokens,
-      // hides per-topic accent ref badges, and moves refs to compact footer.
-      expect(find.byType(Math), findsWidgets);
-      expect(find.textContaining('10^(12)'), findsNothing);
-      expect(find.textContaining('hat{i}'), findsNothing);
-      expect(find.textContaining('vec{A}'), findsNothing);
-      expect(find.textContaining('A_x'), findsNothing);
-      expect(find.textContaining('v_av'), findsNothing);
-      expect(find.textContaining('a_av'), findsNothing);
-      expect(find.textContaining('Φ_B'), findsNothing);
-      expect(find.text('Refs:'), findsOneWidget);
+      expect(find.text('0/1 units'), findsNWidgets(2));
+      expect(find.byTooltip('Show topics'), findsNothing);
+      expect(find.text('Learning Sequence'), findsNothing);
       expect(tester.takeException(), isNull);
     });
   });

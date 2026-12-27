@@ -1,4 +1,3 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:hugeicons/hugeicons.dart';
@@ -7,26 +6,29 @@ import '../../models/user_profile.dart';
 import '../../economy/economy.dart';
 import '../../storage/auth_storage.dart';
 import '../../theme/app_colors.dart';
-import '../animations/bounceable.dart';
-import '../avatars/student_avatar_widget.dart';
 import '../feedback/acedex_toast.dart';
 import '../../../features/profile/widgets/candidate_avatar_picker_sheet.dart';
 import '../../../main.dart';
+import 'acedex_header_actions.dart';
 
-/// Single Unified Apple iOS Header Bar (68px Height)
+/// Unified Reusable App Header Bar (Default 64px Height)
 ///
-/// Features:
-/// - Exact 68px Apple iOS header bar with frosted glass blur and thin border
-/// - Left: 44x44px Circular Profile Avatar with Forest Emerald gradient ring,
-///   live green status dot, and camera edit micro-badge. Tapping opens ProfilePhotoModal.
-/// - Left: Apple Greeting Stack ("Good morning/afternoon/evening" + "Hi, {Student First Name}")
-/// - Right: Tactile Streak Pill ("12") with flame icon, spring bounce & floating "+1" pill badge
-/// - Right: 38x38px Circular Theme Toggle button
+/// Flat, zero-glow layout:
+/// - Left: 42px [AcedexAvatarMedallion] with solid emerald ring + camera edit badge + greeting stack
+/// - Right: Borderless emerald-tinted [AcedexCoinPill] + hairline [AcedexThemeCircleButton]
+///   (or custom [trailing] widgets when reused on secondary screens).
 class AcedexHeaderBar extends StatefulWidget implements PreferredSizeWidget {
   final UserProfile? user;
   final int initialStreak;
   final VoidCallback? onProfileTap;
   final VoidCallback? onStreakTap;
+  final String? greeting;
+  final String? title;
+  final List<Widget>? trailing;
+  final Color? backgroundColor;
+  final bool showBottomBorder;
+  final BorderRadius? borderRadius;
+  final double height;
 
   const AcedexHeaderBar({
     super.key,
@@ -34,10 +36,17 @@ class AcedexHeaderBar extends StatefulWidget implements PreferredSizeWidget {
     this.initialStreak = 12,
     this.onProfileTap,
     this.onStreakTap,
+    this.greeting,
+    this.title,
+    this.trailing,
+    this.backgroundColor,
+    this.showBottomBorder = false,
+    this.borderRadius,
+    this.height = 64,
   });
 
   @override
-  Size get preferredSize => const Size.fromHeight(68);
+  Size get preferredSize => Size.fromHeight(height);
 
   @override
   State<AcedexHeaderBar> createState() => _AcedexHeaderBarState();
@@ -53,6 +62,10 @@ class _AcedexHeaderBarState extends State<AcedexHeaderBar> {
   }
 
   String _getTimeGreeting() {
+    final override = widget.greeting?.trim();
+    if (override != null && override.isNotEmpty) {
+      return override;
+    }
     final hour = DateTime.now().hour;
     if (hour < 12) {
       return 'Good morning';
@@ -71,9 +84,22 @@ class _AcedexHeaderBarState extends State<AcedexHeaderBar> {
     return 'Student';
   }
 
+  String _getTitleText() {
+    final override = widget.title?.trim();
+    if (override != null && override.isNotEmpty) {
+      return override;
+    }
+    return 'Hi, ${_getFirstName()}';
+  }
+
+  String _getSingleInitial() {
+    final firstName = _getFirstName();
+    return firstName.substring(0, 1).toUpperCase();
+  }
+
   String _getInitials() {
     final name = widget.user?.displayName.trim();
-    if (name == null || name.isEmpty) return 'AM';
+    if (name == null || name.isEmpty) return 'S';
     final parts = name.split(RegExp(r'\s+'));
     if (parts.length >= 2) {
       return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
@@ -91,56 +117,43 @@ class _AcedexHeaderBarState extends State<AcedexHeaderBar> {
       barrierDismissible: true,
       barrierLabel: 'Dismiss Appearance Menu',
       barrierColor: Colors.black.withValues(alpha: isDark ? 0.56 : 0.24),
-      transitionDuration: const Duration(milliseconds: 260),
+      transitionDuration: const Duration(milliseconds: 240),
       pageBuilder: (dialogContext, animation, secondaryAnimation) {
         final theme = Theme.of(context);
         final dark = theme.brightness == Brightness.dark;
-        final popoverBg = dark ? AppColors.darkRaised : Colors.white;
+        final popoverBg = dark ? AppColors.darkRaised : AppColors.lightSurface;
         final border = dark
             ? Colors.white.withValues(alpha: 0.14)
             : AppColors.lightLine;
         final primaryColor =
-            dark ? AppColors.darkAccentText : theme.colorScheme.primary;
+            dark ? AppColors.darkAccentText : AppColors.accentLight;
+        final unselectedIconColor =
+            dark ? AppColors.darkText : AppColors.lightText;
 
         final modes = [
-          (
-            ThemeMode.system,
-            HugeIcons.strokeRoundedLaptop,
-            'System',
-            dark ? Colors.white70 : const Color(0xFF4B5563),
-          ),
-          (
-            ThemeMode.light,
-            HugeIcons.strokeRoundedSun02,
-            'Light',
-            const Color(0xFFF59E0B),
-          ),
-          (
-            ThemeMode.dark,
-            HugeIcons.strokeRoundedMoon02,
-            'Dark',
-            const Color(0xFF38BDF8),
-          ),
+          (ThemeMode.system, HugeIcons.strokeRoundedLaptop, 'System'),
+          (ThemeMode.light, HugeIcons.strokeRoundedSun02, 'Light'),
+          (ThemeMode.dark, HugeIcons.strokeRoundedMoon02, 'Dark'),
         ];
 
         return SafeArea(
           child: Align(
             alignment: Alignment.topRight,
             child: Padding(
-              padding: const EdgeInsets.only(top: 66, right: 16),
+              padding: EdgeInsets.only(top: widget.height - 4, right: 16),
               child: Material(
                 color: Colors.transparent,
                 child: Container(
-                  width: 172,
+                  width: 164,
                   padding: const EdgeInsets.symmetric(vertical: 4),
                   decoration: BoxDecoration(
                     color: popoverBg,
                     borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: border, width: 1.2),
+                    border: Border.all(color: border, width: 1),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withValues(alpha: dark ? 0.65 : 0.14),
-                        blurRadius: 24,
+                        color: Colors.black.withValues(alpha: dark ? 0.55 : 0.12),
+                        blurRadius: 22,
                         offset: const Offset(0, 10),
                       ),
                     ],
@@ -155,14 +168,13 @@ class _AcedexHeaderBarState extends State<AcedexHeaderBar> {
                         children: modes.map((item) {
                           final mode = item.$1;
                           final icon = item.$2;
-                          final title = item.$3;
-                          final iconColor = item.$4;
+                          final label = item.$3;
                           final isSelected = currentMode == mode;
 
                           return Semantics(
                             selected: isSelected,
                             button: true,
-                            label: '$title appearance mode',
+                            label: '$label appearance mode',
                             child: InkWell(
                               key: Key('theme_option_${mode.name}'),
                               onTap: () {
@@ -187,25 +199,31 @@ class _AcedexHeaderBarState extends State<AcedexHeaderBar> {
                                       height: 28,
                                       decoration: BoxDecoration(
                                         color: isSelected
-                                            ? iconColor.withValues(alpha: 0.16)
+                                            ? primaryColor.withValues(
+                                                alpha: dark ? 0.18 : 0.12,
+                                              )
                                             : (dark
                                                 ? AppColors.darkSurface
-                                                : AppColors.lightSurface),
+                                                : AppColors.lightMutedSurface),
                                         borderRadius: BorderRadius.circular(8),
                                       ),
                                       alignment: Alignment.center,
                                       child: HugeIcon(
                                         icon: icon,
-                                        color: iconColor,
+                                        color: isSelected
+                                            ? primaryColor
+                                            : unselectedIconColor.withValues(
+                                                alpha: 0.72,
+                                              ),
                                         size: 15,
                                       ),
                                     ),
                                     const SizedBox(width: 10),
                                     Expanded(
                                       child: Text(
-                                        title,
+                                        label,
                                         style: TextStyle(
-                                          fontSize: 13,
+                                          fontSize: 13.5,
                                           fontWeight: isSelected
                                               ? FontWeight.w700
                                               : FontWeight.w600,
@@ -245,7 +263,7 @@ class _AcedexHeaderBarState extends State<AcedexHeaderBar> {
         return FadeTransition(
           opacity: CurvedAnimation(parent: anim, curve: Curves.easeOutCubic),
           child: ScaleTransition(
-            scale: Tween<double>(begin: 0.80, end: 1.0).animate(bounceCurved),
+            scale: Tween<double>(begin: 0.84, end: 1.0).animate(bounceCurved),
             alignment: const Alignment(0.86, -0.88),
             child: child,
           ),
@@ -275,296 +293,136 @@ class _AcedexHeaderBarState extends State<AcedexHeaderBar> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
     final topPadding = MediaQuery.paddingOf(context).top;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bgColor = widget.backgroundColor ?? AppColors.appBackground(context);
+    final badgeRingColor = bgColor == Colors.transparent
+        ? AppColors.appBackground(context)
+        : bgColor;
+    final lineColor = AppColors.border(context);
+    final textColor = AppColors.primaryText(context);
+    final subtextColor = AppColors.secondaryText(context);
 
-    final bgGlass = isDark
-        ? AppColors.darkBackground.withValues(alpha: 0.88)
-        : Colors.white.withValues(alpha: 0.88);
-    final lineColor = isDark ? AppColors.darkLine : AppColors.lightLine;
-    final surfaceColor = isDark ? AppColors.darkSurface : AppColors.lightSurface;
-    final subtextColor = isDark ? AppColors.darkSubtext : AppColors.lightSubtext;
+    final rightActions = widget.trailing ??
+        [
+          ValueListenableBuilder<int>(
+            valueListenable: EconomyService.instance.coinBalanceNotifier,
+            builder: (context, balance, _) {
+              return AcedexCoinPill(
+                buttonKey: const Key('header_coin_wallet_button'),
+                balance: balance,
+                onTap: () => AcedexWalletSheet.show(context),
+              );
+            },
+          ),
+          const SizedBox(width: 8),
+          ValueListenableBuilder<ThemeMode>(
+            valueListenable: AcedexApp.themeModeNotifier,
+            builder: (context, currentMode, _) {
+              return AcedexThemeCircleButton(
+                buttonKey: const Key('header_theme_toggle_button'),
+                currentMode: currentMode,
+                onTap: () {
+                  if (widget.onStreakTap != null) {
+                    widget.onStreakTap!();
+                  }
+                  _showThemeModePopover(context);
+                },
+              );
+            },
+          ),
+        ];
 
-    return ClipRect(
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-        child: Container(
-          height: 68 + topPadding,
-          padding: EdgeInsets.only(top: topPadding, left: 16, right: 16),
-          decoration: BoxDecoration(
-            color: bgGlass,
-            border: Border(
-              bottom: BorderSide(
-                color: lineColor,
-                width: 1,
-              ),
+    final hasRadius = widget.borderRadius != null;
+
+    return Container(
+      height: widget.height + topPadding,
+      padding: EdgeInsets.only(top: topPadding, left: 16, right: 16),
+      decoration: BoxDecoration(
+        color: bgColor,
+        borderRadius: widget.borderRadius,
+        border: widget.showBottomBorder && !hasRadius
+            ? Border(bottom: BorderSide(color: lineColor, width: 1))
+            : null,
+        boxShadow: hasRadius
+            ? [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: isDark ? 0.30 : 0.06),
+                  blurRadius: 12,
+                  spreadRadius: 0,
+                  offset: const Offset(0, 3),
+                ),
+              ]
+            : null,
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          // Left: Avatar Medallion + Greeting Stack
+          Expanded(
+            child: Row(
+              children: [
+                ValueListenableBuilder<StudentAvatar>(
+                  valueListenable: AuthStorage.instance.avatarNotifier,
+                  builder: (context, avatar, _) {
+                    return AcedexAvatarMedallion(
+                      buttonKey: const Key('header_avatar_button'),
+                      avatar: avatar,
+                      size: 42,
+                      initial: _getSingleInitial(),
+                      initials: _getInitials(),
+                      showEditBadge: true,
+                      badgeBorderColor: badgeRingColor,
+                      onTap: _openProfileModal,
+                    );
+                  },
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        _getTimeGreeting(),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                          letterSpacing: -0.1,
+                          height: 1.15,
+                          color: subtextColor,
+                        ),
+                      ),
+                      const SizedBox(height: 1),
+                      Text(
+                        _getTitleText(),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 17.5,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -0.35,
+                          height: 1.15,
+                          color: textColor,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              // ===============================================================
-              // LEFT GROUP: 44x44 Avatar Button + Greeting Stack
-              // ===============================================================
-              Expanded(
-                child: Row(
-                  children: [
-                    // 44x44 Circular Profile Avatar Button
-                    AcedexBounceable(
-                      onTap: _openProfileModal,
-                      child: Stack(
-                        clipBehavior: Clip.none,
-                        children: [
-                          // Forest Emerald Gradient Ring
-                          Container(
-                            width: 44,
-                            height: 44,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              gradient: LinearGradient(
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                                colors: isDark
-                                    ? const [
-                                        AppColors.darkPrimary,
-                                        AppColors.darkAccentText,
-                                      ]
-                                    : const [
-                                        AppColors.emerald,
-                                        AppColors.accentDark,
-                                      ],
-                              ),
-                            ),
-                            padding: const EdgeInsets.all(2),
-                            child: Container(
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: isDark ? AppColors.darkBackground : Colors.white,
-                                  width: 1.5,
-                                ),
-                              ),
-                              child: ValueListenableBuilder<StudentAvatar>(
-                                valueListenable: AuthStorage.instance.avatarNotifier,
-                                builder: (context, avatar, _) {
-                                  return StudentAvatarWidget(
-                                    avatar: avatar,
-                                    size: 38,
-                                    initials: _getInitials(),
-                                  );
-                                },
-                              ),
-                            ),
-                          ),
 
-                          // Camera Edit Micro-Badge (Bottom-Right)
-                          Positioned(
-                            bottom: -1,
-                            right: -1,
-                            child: Container(
-                              width: 17,
-                              height: 17,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: isDark
-                                    ? AppColors.darkPrimary
-                                    : AppColors.emerald,
-                                border: Border.all(
-                                  color: isDark ? AppColors.darkBackground : Colors.white,
-                                  width: 1.5,
-                                ),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withValues(alpha: 0.22),
-                                    blurRadius: 6,
-                                    offset: const Offset(0, 2),
-                                  ),
-                                ],
-                              ),
-                              alignment: Alignment.center,
-                              child: const HugeIcon(
-                                icon: HugeIcons.strokeRoundedCamera01,
-                                color: Colors.white,
-                                size: 9.5,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+          const SizedBox(width: 10),
 
-                    const SizedBox(width: 12),
-
-                    // Authentic Apple iOS Greeting Stack
-                    Expanded(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            _getTimeGreeting(),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w500,
-                              letterSpacing: -0.1,
-                              color: subtextColor,
-                            ),
-                          ),
-                          const SizedBox(height: 1),
-                          Text(
-                            'Hi, ${_getFirstName()}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 19,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: -0.4,
-                              color: theme.colorScheme.onSurface,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(width: 8),
-
-              // ===============================================================
-              // RIGHT GROUP: Ace Coin Pill + Theme Toggle + Notification Bell
-              // ===============================================================
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  ValueListenableBuilder<int>(
-                    valueListenable: EconomyService.instance.coinBalanceNotifier,
-                    builder: (context, balance, _) {
-                      const coinGold = Color(0xFFF59E0B);
-                      return Tooltip(
-                        message: 'Ace Coins Wallet ($balance AC)',
-                        child: AcedexBounceable(
-                          key: const Key('header_coin_wallet_button'),
-                          scaleFactor: 0.90,
-                          onTap: () => AcedexWalletSheet.show(context),
-                          child: Container(
-                            height: 36,
-                            padding: const EdgeInsets.symmetric(horizontal: 10),
-                            decoration: BoxDecoration(
-                              color: surfaceColor,
-                              borderRadius: BorderRadius.circular(999),
-                              border: Border.all(
-                                color: coinGold.withValues(alpha: 0.35),
-                              ),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const HugeIcon(
-                                  icon: HugeIcons.strokeRoundedCoins01,
-                                  color: coinGold,
-                                  size: 15,
-                                ),
-                                const SizedBox(width: 4),
-                                Text(
-                                  '$balance',
-                                  style: TextStyle(
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.w800,
-                                    fontFeatures: const [
-                                      FontFeature.tabularFigures(),
-                                    ],
-                                    color: theme.colorScheme.onSurface,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-
-                  const SizedBox(width: 7),
-
-                  // 3-Mode Appearance / Theme Toggle Button (System, Light, Dark)
-                  ValueListenableBuilder<ThemeMode>(
-                    valueListenable: AcedexApp.themeModeNotifier,
-                    builder: (context, currentMode, _) {
-                      final (icon, iconColor, tooltip) = switch (currentMode) {
-                        ThemeMode.light => (
-                            HugeIcons.strokeRoundedSun02,
-                            const Color(0xFFF59E0B),
-                            'Light Mode'
-                          ),
-                        ThemeMode.dark => (
-                            HugeIcons.strokeRoundedMoon02,
-                            const Color(0xFF38BDF8),
-                            'Dark Mode'
-                          ),
-                        ThemeMode.system => (
-                            HugeIcons.strokeRoundedLaptop,
-                            isDark ? Colors.white70 : const Color(0xFF4B5563),
-                            'System Mode'
-                          ),
-                      };
-
-                      return Tooltip(
-                        message: 'Appearance: $tooltip',
-                        child: AcedexBounceable(
-                          key: const Key('header_theme_toggle_button'),
-                          scaleFactor: 0.82,
-                          duration: const Duration(milliseconds: 140),
-                          reverseDuration: const Duration(milliseconds: 240),
-                          onTap: () {
-                            if (widget.onStreakTap != null) {
-                              widget.onStreakTap!();
-                            }
-                            _showThemeModePopover(context);
-                          },
-                          child: Container(
-                            width: 38,
-                            height: 38,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: surfaceColor,
-                              border: Border.all(color: lineColor),
-                            ),
-                            alignment: Alignment.center,
-                            child: AnimatedSwitcher(
-                              duration: const Duration(milliseconds: 320),
-                              switchInCurve: Curves.easeOutBack,
-                              switchOutCurve: Curves.easeInBack,
-                              transitionBuilder: (child, anim) {
-                                return RotationTransition(
-                                  turns: Tween<double>(begin: -0.15, end: 0.0).animate(anim),
-                                  child: ScaleTransition(
-                                    scale: Tween<double>(begin: 0.72, end: 1.0).animate(anim),
-                                    child: child,
-                                  ),
-                                );
-                              },
-                              child: HugeIcon(
-                                key: ValueKey(currentMode),
-                                icon: icon,
-                                color: iconColor,
-                                size: 17,
-                              ),
-                            ),
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                ],
-              ),
-            ],
+          // Right: Action Cluster
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: rightActions,
           ),
-        ),
+        ],
       ),
     );
   }

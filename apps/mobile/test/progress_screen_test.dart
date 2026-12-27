@@ -204,7 +204,10 @@ void main() {
     expect(find.text('0d Streak'), findsOneWidget);
     expect(find.text('Best 0d'), findsOneWidget);
 
-    // 3. Subject Mastery section completely removed
+    // 3. Challenge card now lives on Progress tab right below EUEE Goal
+    expect(find.byKey(const Key('active_challenge_empty_card')), findsOneWidget);
+
+    // 4. Subject Mastery section completely removed
     expect(find.text('Subject Mastery'), findsNothing);
     expect(find.text('Tap card to boost'), findsNothing);
   });

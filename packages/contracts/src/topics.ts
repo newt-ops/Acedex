@@ -35,9 +35,7 @@ export const AiCalibrationInputSchema = z.object({
 export type AiCalibrationInput = z.infer<typeof AiCalibrationInputSchema>;
 
 export const UpdateTopicProgressSchema = z.object({
-  stepNumber: z.number().int().min(1).optional(),
-  stepCompleted: z.boolean().optional(),
-  isCompleted: z.boolean().optional(),
+  isCompleted: z.boolean(),
 });
 export type UpdateTopicProgressRequest = z.infer<typeof UpdateTopicProgressSchema>;
 
@@ -51,13 +49,11 @@ export interface TopicUnitMasteryResponse {
   unitCode: string;
   isStudyCompleted: boolean;
   studyStatus: StudyStatus;
-  syncedStepNumbers: number[];
   coinsAwarded?: number;
   newCoinBalance?: number;
   updatedModule?: {
     moduleId: string;
     subjectCode: string;
-    completedSteps: number[];
     isCompleted: boolean;
     progressPercentage: number;
   };
@@ -75,16 +71,6 @@ export const TopicReadingReferenceSchema = z.object({
 });
 export type TopicReadingReference = z.infer<typeof TopicReadingReferenceSchema>;
 
-export const TopicLearningStepSchema = z.object({
-  stepNumber: z.number().int().min(1),
-  text: z.string().min(1),
-  grade: z.number().int().min(9).max(12).optional(),
-  unitNumber: z.number().int().min(1).optional(),
-  unitCode: z.string().min(5).optional(),
-  pages: z.string().optional(),
-});
-export type TopicLearningStep = z.infer<typeof TopicLearningStepSchema>;
-
 export const TopicModuleSeedSchema = z.object({
   moduleId: z.string().min(4),
   subjectCode: z.string().min(2).max(5),
@@ -95,7 +81,6 @@ export const TopicModuleSeedSchema = z.object({
   title: z.string().min(1),
   rationale: z.string(),
   references: z.array(TopicReadingReferenceSchema),
-  sequence: z.array(TopicLearningStepSchema),
   prerequisites: z.array(z.string()),
   masteryCheckpoint: z.string(),
   sourceFile: z.string(),
@@ -123,10 +108,8 @@ export interface TopicModuleItem {
   title: string;
   rationale: string;
   references: TopicReadingReference[];
-  sequence: TopicLearningStep[];
   prerequisites: string[];
   masteryCheckpoint: string;
-  completedSteps: number[];
   isCompleted: boolean;
   progressPercentage: number;
 }

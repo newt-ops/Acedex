@@ -173,6 +173,31 @@ class StudyChallenge {
     return dateKeyForDay(dayNumber) == todayKey(now);
   }
 
+  bool isPastDay(int dayNumber, [DateTime? now]) {
+    final n = now ?? DateTime.now();
+    final today = DateTime(n.year, n.month, n.day);
+    final start = parseDateKey(startDateKey);
+    final target = start.add(Duration(days: dayNumber - 1));
+    return target.isBefore(today);
+  }
+
+  bool isMissedDay(int dayNumber, [DateTime? now]) {
+    return isPastDay(dayNumber, now) && !entryForDay(dayNumber).completed;
+  }
+
+  int missedDaysCount([DateTime? now]) {
+    var count = 0;
+    for (var d = 1; d <= totalDays; d++) {
+      if (isMissedDay(d, now)) count++;
+    }
+    return count;
+  }
+
+  int get remainingDaysCount {
+    final left = totalDays - currentDayNumber();
+    return left < 0 ? 0 : left;
+  }
+
   ChallengeDayEntry entryForDay(int dayNumber) {
     for (final d in days) {
       if (d.dayNumber == dayNumber) return d;
