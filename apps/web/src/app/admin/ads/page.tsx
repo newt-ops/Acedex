@@ -1,10 +1,22 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
 import { webApi } from '../../../lib/web-api';
 import { useAdminToast } from '../../../components/admin/console/AdminToast';
 import { AcedexCheckbox } from '../../../components/admin/console/AcedexCheckbox';
 import { StatusBadge } from '../../../components/admin/console/StatusBadge';
+import { ErpKpiCard } from '../../../components/admin/erp/ErpKpiCard';
+import { ErpBreakdownCard } from '../../../components/admin/erp/ErpBreakdownCard';
+import { ErpAdsSkeleton } from '../../../components/admin/erp/ErpAdsSkeleton';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
   Add01Icon,
@@ -12,7 +24,6 @@ import {
   DollarCircleIcon,
   Edit02Icon,
   PercentCircleIcon,
-  PlayCircleIcon,
   Refresh01Icon,
   UserMultipleIcon,
   Cancel01Icon,
@@ -64,6 +75,7 @@ export default function AdminAdsPage() {
   const [sessionTotalPages, setSessionTotalPages] = useState(1);
   const [sessionTotal, setSessionTotal] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [initialLoaded, setInitialLoaded] = useState(false);
   const [sessionsLoading, setSessionsLoading] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -82,22 +94,19 @@ export default function AdminAdsPage() {
       setAnalytics(stats);
     } finally {
       setLoading(false);
+      setInitialLoaded(true);
     }
   }, []);
 
   const loadSessions = useCallback(async (page: number) => {
     setSessionsLoading(true);
     try {
-      const res = await fetch(
-        `${webApi.getBaseUrl()}/api/v1/admin/ads/sessions?page=${page}&limit=10`,
-        {
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem('acedex_web_access_token') || ''}`,
-          },
-        }
-      );
-      const json = await res.json().catch(() => ({}));
-      const list = Array.isArray(json?.data) ? json.data : [];
+      const json = await webApi.getAdsSessions(page, 10);
+      const list = Array.isArray(json?.sessions)
+        ? json.sessions
+        : Array.isArray(json?.data)
+          ? json.data
+          : [];
       setSessions(list);
       setSessionTotal(json?.pagination?.total ?? list.length);
       setSessionTotalPages(Math.max(1, json?.pagination?.totalPages ?? 1));
@@ -167,9 +176,14 @@ export default function AdminAdsPage() {
   const totalPlatform = Math.max(1, (byPlatform.android || 0) + (byPlatform.ios || 0));
 
   const formatUsd = (val: number) => `$${(Number.isFinite(val) ? val : 0).toFixed(2)}`;
+  const windowChartData = [
+    { window: 'Today', completed: series.today ?? 0, revenue: Number(revenue.estimatedTodayUsd ?? 0) },
+    { window: '7 Days', completed: series.last7Days ?? 0, revenue: Number(revenue.estimatedLast7DaysUsd ?? 0) },
+    { window: '30 Days', completed: series.last30Days ?? 0, revenue: Number(revenue.estimatedLast30DaysUsd ?? 0) },
+  ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="font-display text-[24px] font-extrabold tracking-[-0.025em]">Ads</h1>
@@ -185,87 +199,48 @@ export default function AdminAdsPage() {
           }}
           className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-border bg-card hover:bg-secondary text-[13px] font-semibold"
         >
-          <HugeiconsIcon icon={Refresh01Icon} size={15} className={loading ? 'animate-spin' : ''} />
+          <HugeiconsIcon icon={Refresh01Icon} size={15} className={loading && initialLoaded ? 'animate-spin' : ''} />
           <span>Refresh</span>
         </button>
       </div>
 
-      {/* Icon KPI Grid */}
-      <div className="grid grid-cols-2 lg:grid-cols-6 gap-3.5">
-        <div className="rounded-xl border border-border bg-card p-4">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-[11.5px] font-semibold text-muted-foreground">Started</span>
-            <div className="w-7 h-7 rounded-lg bg-secondary text-foreground flex items-center justify-center">
-              <HugeiconsIcon icon={PlayCircleIcon} size={15} />
-            </div>
+      {!initialLoaded && loading ? (
+        <ErpAdsSkeleton />
+      ) : (
+        <>
+          {/* Row 1: 4 Hero KPI Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <ErpKpiCard
+              variant="emerald"
+              label="Completed Ads"
+              value={Number(summary.totalAdsCompleted ?? 0).toLocaleString()}
+              meta={`${Number(summary.totalSessionsStarted ?? 0).toLocaleString()} started`}
+              icon={CheckmarkCircle02Icon}
+            />
+            <ErpKpiCard
+              variant="obsidian"
+              label="Est. Revenue"
+              value={formatUsd(revenue.estimatedTotalUsd)}
+              meta={`${formatUsd(revenue.estimatedEcpmUsd)} eCPM`}
+              icon={DollarCircleIcon}
+            />
+            <ErpKpiCard
+              label="Completion Rate"
+              value={`${summary.completionFunnelRate ?? 0}%`}
+              meta={`${series.last7Days ?? 0} in last 7d`}
+              icon={PercentCircleIcon}
+              iconToneClass="bg-sky-50 dark:bg-sky-950/40 text-sky-600 dark:text-sky-400"
+            />
+            <ErpKpiCard
+              label="Viewers Today"
+              value={Number(summary.uniqueViewersToday ?? 0).toLocaleString()}
+              meta={`${formatUsd(revenue.estimatedTodayUsd)} est. today`}
+              icon={UserMultipleIcon}
+              iconToneClass="bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400"
+            />
           </div>
-          <div className="font-display text-[22px] font-extrabold tabular-nums">
-            {summary.totalSessionsStarted ?? 0}
-          </div>
-        </div>
 
-        <div className="rounded-xl border border-border bg-card p-4">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-[11.5px] font-semibold text-muted-foreground">Completed</span>
-            <div className="w-7 h-7 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-[#036D3D] dark:text-[#34D399] flex items-center justify-center">
-              <HugeiconsIcon icon={CheckmarkCircle02Icon} size={15} />
-            </div>
-          </div>
-          <div className="font-display text-[22px] font-extrabold tabular-nums">
-            {summary.totalAdsCompleted ?? 0}
-          </div>
-        </div>
-
-        <div className="rounded-xl border border-border bg-card p-4">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-[11.5px] font-semibold text-muted-foreground">Completion</span>
-            <div className="w-7 h-7 rounded-lg bg-sky-50 dark:bg-sky-950/40 text-sky-600 dark:text-sky-400 flex items-center justify-center">
-              <HugeiconsIcon icon={PercentCircleIcon} size={15} />
-            </div>
-          </div>
-          <div className="font-display text-[22px] font-extrabold tabular-nums">
-            {summary.completionFunnelRate ?? 0}%
-          </div>
-        </div>
-
-        <div className="rounded-xl border border-border bg-card p-4">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-[11.5px] font-semibold text-muted-foreground">Today</span>
-            <div className="w-7 h-7 rounded-lg bg-secondary text-foreground flex items-center justify-center">
-              <HugeiconsIcon icon={UserMultipleIcon} size={15} />
-            </div>
-          </div>
-          <div className="font-display text-[22px] font-extrabold tabular-nums">
-            {summary.uniqueViewersToday ?? 0}
-          </div>
-        </div>
-
-        <div className="rounded-xl border border-border bg-card p-4">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-[11.5px] font-semibold text-muted-foreground">Est. eCPM</span>
-            <div className="w-7 h-7 rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 flex items-center justify-center">
-              <HugeiconsIcon icon={DollarCircleIcon} size={15} />
-            </div>
-          </div>
-          <div className="font-display text-[22px] font-extrabold tabular-nums">
-            {formatUsd(revenue.estimatedEcpmUsd)}
-          </div>
-        </div>
-
-        <div className="rounded-xl border border-border bg-card p-4">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-[11.5px] font-semibold text-muted-foreground">Est. Revenue</span>
-            <div className="w-7 h-7 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-[#036D3D] dark:text-[#34D399] flex items-center justify-center">
-              <HugeiconsIcon icon={DollarCircleIcon} size={15} />
-            </div>
-          </div>
-          <div className="font-display text-[22px] font-extrabold tabular-nums">
-            {formatUsd(revenue.estimatedTotalUsd)}
-          </div>
-        </div>
-      </div>
-
-      {/* Main Grid */}
+          {/* Main Grid */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
         {/* Placements & IDs (Locked until Edit clicked) */}
         <form
@@ -475,89 +450,93 @@ export default function AdminAdsPage() {
 
         {/* Right Analytics */}
         <div className="xl:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="rounded-2xl border border-border bg-card p-5 space-y-3">
-            <h2 className="font-display text-[15px] font-bold">Estimated Revenue</h2>
-            <div className="space-y-2 text-[13px]">
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Today</span>
-                <span className="font-bold tabular-nums">{formatUsd(revenue.estimatedTodayUsd)}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Last 7 days</span>
-                <span className="font-bold tabular-nums">{formatUsd(revenue.estimatedLast7DaysUsd)}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Last 30 days</span>
-                <span className="font-bold tabular-nums">{formatUsd(revenue.estimatedLast30DaysUsd)}</span>
-              </div>
+          <div className="sm:col-span-2 rounded-2xl border border-border bg-card p-5 space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="font-display text-[15px] font-bold">Completions by Window</h2>
+              <span className="text-[12px] font-semibold text-muted-foreground tabular-nums">
+                {formatUsd(revenue.estimatedLast30DaysUsd)} (30d est.)
+              </span>
             </div>
-          </div>
-
-          <div className="rounded-2xl border border-border bg-card p-5 space-y-3">
-            <h2 className="font-display text-[15px] font-bold">Time Window</h2>
-            <div className="space-y-2 text-[13px]">
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Today</span>
-                <span className="font-bold tabular-nums">{series.today ?? 0}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Last 7 days</span>
-                <span className="font-bold tabular-nums">{series.last7Days ?? 0}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Last 30 days</span>
-                <span className="font-bold tabular-nums">{series.last30Days ?? 0}</span>
-              </div>
-            </div>
-          </div>
-
-          <div className="rounded-2xl border border-border bg-card p-5 space-y-3">
-            <h2 className="font-display text-[15px] font-bold">By Reward</h2>
-            <div className="space-y-2 text-[13px]">
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Exam access</span>
-                <span className="font-bold tabular-nums">{byReward.examAccess ?? 0}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Streak repair</span>
-                <span className="font-bold tabular-nums">{byReward.streakRepair ?? 0}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Offline pack</span>
-                <span className="font-bold tabular-nums">{byReward.offlinePack ?? 0}</span>
-              </div>
-            </div>
-          </div>
-
-          <div className="rounded-2xl border border-border bg-card p-5 space-y-3">
-            <h2 className="font-display text-[15px] font-bold">Platform Split</h2>
-            <div className="space-y-3">
-              <div className="space-y-1">
-                <div className="flex justify-between text-[12.5px]">
-                  <span className="font-semibold">Android</span>
-                  <span className="text-muted-foreground tabular-nums">{byPlatform.android ?? 0}</span>
-                </div>
-                <div className="h-2 rounded-full bg-secondary overflow-hidden">
-                  <div
-                    className="h-full bg-[#036D3D] dark:bg-[#34D399] rounded-full"
-                    style={{ width: `${((byPlatform.android || 0) / totalPlatform) * 100}%` }}
+            <div className="h-[180px] w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={windowChartData} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" />
+                  <XAxis
+                    dataKey="window"
+                    tickLine={false}
+                    axisLine={false}
+                    tick={{ fill: 'var(--muted-foreground)', fontSize: 11.5 }}
                   />
-                </div>
-              </div>
-              <div className="space-y-1">
-                <div className="flex justify-between text-[12.5px]">
-                  <span className="font-semibold">iOS</span>
-                  <span className="text-muted-foreground tabular-nums">{byPlatform.ios ?? 0}</span>
-                </div>
-                <div className="h-2 rounded-full bg-secondary overflow-hidden">
-                  <div
-                    className="h-full bg-foreground/55 rounded-full"
-                    style={{ width: `${((byPlatform.ios || 0) / totalPlatform) * 100}%` }}
+                  <YAxis
+                    allowDecimals={false}
+                    tickLine={false}
+                    axisLine={false}
+                    tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }}
                   />
-                </div>
-              </div>
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: '#18181B',
+                      border: '1px solid #2E2B28',
+                      borderRadius: '10px',
+                      color: '#fff',
+                      fontSize: '12px',
+                    }}
+                    cursor={{ fill: 'var(--secondary)', opacity: 0.45 }}
+                  />
+                  <Bar
+                    dataKey="completed"
+                    name="Completed"
+                    fill="#036D3D"
+                    radius={[6, 6, 0, 0]}
+                    maxBarSize={44}
+                  />
+                </BarChart>
+              </ResponsiveContainer>
             </div>
           </div>
+
+          <ErpBreakdownCard
+            title="By Reward"
+            subtitle={`${Number(summary.totalAdsCompleted ?? 0).toLocaleString()} total`}
+            items={[
+              {
+                label: 'Exam access',
+                valueLabel: `${byReward.examAccess ?? 0}`,
+                pct: ((byReward.examAccess || 0) / Math.max(1, summary.totalAdsCompleted || 0)) * 100,
+                barClass: 'bg-[#036D3D] dark:bg-[#0A874E]',
+              },
+              {
+                label: 'Offline pack',
+                valueLabel: `${byReward.offlinePack ?? 0}`,
+                pct: ((byReward.offlinePack || 0) / Math.max(1, summary.totalAdsCompleted || 0)) * 100,
+                barClass: 'bg-sky-500',
+              },
+              {
+                label: 'Streak repair',
+                valueLabel: `${byReward.streakRepair ?? 0}`,
+                pct: ((byReward.streakRepair || 0) / Math.max(1, summary.totalAdsCompleted || 0)) * 100,
+                barClass: 'bg-amber-500',
+              },
+            ]}
+          />
+
+          <ErpBreakdownCard
+            title="Platform Split"
+            items={[
+              {
+                label: 'Android',
+                valueLabel: `${byPlatform.android ?? 0}`,
+                pct: ((byPlatform.android || 0) / totalPlatform) * 100,
+                barClass: 'bg-[#036D3D] dark:bg-[#0A874E]',
+              },
+              {
+                label: 'iOS',
+                valueLabel: `${byPlatform.ios ?? 0}`,
+                pct: ((byPlatform.ios || 0) / totalPlatform) * 100,
+                barClass: 'bg-sky-500',
+              },
+            ]}
+          />
         </div>
       </div>
 
@@ -650,6 +629,8 @@ export default function AdminAdsPage() {
           </div>
         )}
       </div>
+        </>
+      )}
     </div>
   );
 }
