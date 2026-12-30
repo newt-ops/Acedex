@@ -37,7 +37,7 @@ void main() {
     expect(checked, isTrue);
   });
 
-  testWidgets('DailyStreakOverlay renders flame, count, +5 AC reward, and Continue CTA',
+  testWidgets('DailyStreakOverlay runs Flagora choreography, odometer, and Continue burst',
       (tester) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -50,11 +50,20 @@ void main() {
       ),
     );
 
-    await tester.pump(const Duration(milliseconds: 700));
+    await tester.pump(const Duration(milliseconds: 1200));
     expect(find.byType(StreakFlameAnimation), findsOneWidget);
+    expect(find.byType(StreakBurstOverlay), findsOneWidget);
+    expect(find.text('DAY STREAK!'), findsOneWidget);
+    expect(find.byKey(const Key('odometer_from')), findsOneWidget);
+    expect(find.byKey(const Key('odometer_to')), findsOneWidget);
     expect(find.text('3-Day Streak'), findsOneWidget);
     expect(find.text('+5 AC'), findsOneWidget);
     expect(find.text('Continue'), findsOneWidget);
+
+    await tester.tap(find.text('Continue'));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('Streak Active!'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 600));
   });
 
   test('shouldPromptDailyReminder respects enabled and Never ask again flags', () async {

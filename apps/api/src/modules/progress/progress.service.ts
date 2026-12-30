@@ -1618,7 +1618,9 @@ export class ProgressService {
       const reqMs = new Date(`${requestedDateKey}T00:00:00Z`).getTime();
       const srvMs = new Date(`${serverTodayKey}T00:00:00Z`).getTime();
       const ageDays = Math.round((srvMs - reqMs) / 86400000);
-      if (Number.isFinite(ageDays) && ageDays >= 0 && ageDays <= 30) {
+      // Allow -1 day so users crossing 00:00 local time (or slightly ahead of server clock)
+      // immediately advance to their real new day key.
+      if (Number.isFinite(ageDays) && ageDays >= -1 && ageDays <= 30) {
         todayKey = requestedDateKey;
       }
     }

@@ -40,13 +40,32 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   bool _handlingSessionExpiry = false;
   bool _initialStreakChecked = false;
+  String? _lastCheckedStreakDate;
   Timer? _silentSyncTimer;
+  Timer? _midnightStreakTimer;
 
   void _triggerSilentSync() {
     unawaited(OfflineOutboxService.instance.flushQueue());
     unawaited(
       OfflineVaultService.instance.syncIfStale(stream: widget.user?.stream),
     );
+  }
+
+  String _localDateKey([DateTime? now]) {
+    final d = now ?? DateTime.now();
+    return '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+  }
+
+  void _scheduleMidnightStreakTimer() {
+    _midnightStreakTimer?.cancel();
+    final now = DateTime.now();
+    final nextMidnight = DateTime(now.year, now.month, now.day + 1, 0, 0, 2);
+    final wait = nextMidnight.difference(now);
+    _midnightStreakTimer = Timer(wait, () {
+      if (!mounted) return;
+      _scheduleMidnightStreakTimer();
+      unawaited(_checkDailyStreak());
+    });
   }
 
   @override
@@ -56,6 +75,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     AuthStorage.instance.sessionExpiredNotifier.addListener(_onSessionExpired);
     unawaited(AuthService().getProfile());
     _triggerSilentSync();
+    _scheduleMidnightStreakTimer();
     _silentSyncTimer = Timer.periodic(const Duration(seconds: 90), (_) {
       if (!mounted) return;
       _triggerSilentSync();
@@ -75,6 +95,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   @override
   void dispose() {
     _silentSyncTimer?.cancel();
+    _midnightStreakTimer?.cancel();
     DailyReminderService.instance.setNotificationRouteListener(null);
     WidgetsBinding.instance.removeObserver(this);
     AuthStorage.instance.sessionExpiredNotifier.removeListener(
@@ -90,6 +111,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       unawaited(AuthService().getProfile());
       unawaited(EconomyService.instance.syncWalletSilent());
       _triggerSilentSync();
+      _scheduleMidnightStreakTimer();
+      // Catch midnight (00:00) rollover when returning from background
+      unawaited(_checkDailyStreak());
     }
   }
 
@@ -97,34 +121,39 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   Future<void> _checkDailyStreak() async {
     if (_checkingStreak || !mounted || _currentIndex != 0) return;
-    final userKey = widget.user?.id.isNotEmpty == true
-        ? widget.user!.id
-        : (widget.user?.phone ?? '');
+    final storedProfile =
+        widget.user == null ? await AuthStorage.instance.getProfile() : null;
+    final effectiveUser = widget.user ?? storedProfile;
+    final userKey = effectiveUser?.id.isNotEmpty == true
+        ? effectiveUser!.id
+        : (effectiveUser?.phone ?? '');
     if (userKey.isEmpty) return;
 
-    final now = DateTime.now();
-    final localToday =
-        '${now.year.toString().padLeft(4, '0')}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+    final localToday = _localDateKey();
     final alreadyShown =
         await AuthStorage.instance.getLastStreakCelebratedDate(userKey);
-    if (alreadyShown == localToday) return;
+    if (alreadyShown == localToday) {
+      _lastCheckedStreakDate = localToday;
+      return;
+    }
 
     _checkingStreak = true;
     try {
       final token = await AuthStorage.instance.getToken();
       if (token == null || token.isEmpty) return;
 
-      final res = await ApiClient.instance.post(
-        ApiEndpoints.progressStreakCheckIn,
-        body: {'dateKey': localToday},
-      );
+      final res = await ApiClient.instance
+          .post(
+            ApiEndpoints.progressStreakCheckIn,
+            body: {'dateKey': localToday},
+          )
+          .timeout(const Duration(seconds: 7));
       final data = res['data'];
       if (data is! Map<String, dynamic>) return;
 
       final todayKey = (data['todayKey'] as String?)?.trim().isNotEmpty == true
           ? (data['todayKey'] as String).trim()
           : localToday;
-      final isNewDay = data['isNewDay'] == true;
       final coinsAwarded = (data['coinsAwarded'] as num?)?.toInt() ?? 0;
       final newBalance = (data['newCoinBalance'] as num?)?.toInt();
       final currentStreak = (data['currentStreak'] as num?)?.toInt() ?? 1;
@@ -145,6 +174,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           localToday,
         );
       }
+      _lastCheckedStreakDate = localToday;
 
       if (coinsAwarded > 0 || newBalance != null) {
         EconomyService.instance.applyServerBalanceUpdate(
@@ -153,11 +183,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         );
       }
 
-      if (!mounted || (!isNewDay && coinsAwarded <= 0)) return;
+      if (!mounted) return;
+      // Show once per local calendar day even if a unit/assessment touched
+      // lastActivityDate earlier after midnight (coins stay strictly idempotent).
       await DailyStreakOverlay.show(
         context,
         currentStreak: currentStreak,
-        coinsAwarded: coinsAwarded > 0 ? coinsAwarded : 5,
+        coinsAwarded: coinsAwarded,
         weekDays: weekDays,
       );
     } on ApiException catch (e) {
@@ -170,6 +202,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         userKey,
         localToday,
       );
+      _lastCheckedStreakDate = localToday;
       await OfflineOutboxService.instance.enqueue(
         type: 'streak_check_in',
         method: 'POST',
@@ -178,6 +211,31 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         id: 'streak_$localToday',
       );
       EconomyService.instance.applyServerBalanceUpdate(coinsAwarded: 5);
+      if (!mounted) return;
+      await DailyStreakOverlay.show(
+        context,
+        currentStreak: offlineState.currentStreak,
+        coinsAwarded: 5,
+        weekDays: offlineState.weekDays,
+      );
+    } on TimeoutException {
+      if (!mounted) return;
+      final offlineState = await AuthStorage.instance.recordOfflineDailyStreak(
+        userKey,
+        localToday,
+      );
+      await AuthStorage.instance.setLastStreakCelebratedDate(
+        userKey,
+        localToday,
+      );
+      _lastCheckedStreakDate = localToday;
+      await OfflineOutboxService.instance.enqueue(
+        type: 'streak_check_in',
+        method: 'POST',
+        endpoint: ApiEndpoints.progressStreakCheckIn,
+        body: {'dateKey': localToday},
+        id: 'streak_$localToday',
+      );
       if (!mounted) return;
       await DailyStreakOverlay.show(
         context,
@@ -265,6 +323,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     setState(() {
       _currentIndex = index;
     });
+    if (index == 0 && _lastCheckedStreakDate != _localDateKey()) {
+      unawaited(_checkDailyStreak());
+    }
   }
 
   /// Triggers canonical 3-dot footer wave loader + real in-screen reload.

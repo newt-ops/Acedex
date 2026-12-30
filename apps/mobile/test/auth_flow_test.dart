@@ -332,7 +332,7 @@ void main() {
           ),
         ),
       );
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 250));
 
       expect(find.text('Enter your PIN'), findsOneWidget);
       expect(find.text('Enter your 6-digit security PIN'), findsNothing);
@@ -357,7 +357,9 @@ void main() {
         await tester.tap(find.text(digit));
         await tester.pump(const Duration(milliseconds: 30));
       }
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pump(const Duration(milliseconds: 700));
+      await tester.pump(const Duration(milliseconds: 300));
 
       expect(mockAuth.loginCalled, isTrue);
       expect(mockAuth.loginPhone, '+251912345678');
@@ -400,10 +402,10 @@ void main() {
           ),
         ),
       );
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 250));
 
       await tester.tap(find.byKey(const Key('biometric_unlock_button')));
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 250));
 
       expect(
         find.text('Sign in once with your PIN to enable Touch ID'),
@@ -414,7 +416,9 @@ void main() {
       // 2. Save PIN for this phone (as happens after first PIN login), then tap biometric button -> autofills & logs in
       await AuthStorage.instance.saveBiometricPin('+251912345678', '424242');
       await tester.tap(find.byKey(const Key('biometric_unlock_button')));
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pump(const Duration(milliseconds: 700));
+      await tester.pump(const Duration(milliseconds: 300));
 
       expect(mockBio.authenticateCalled, isTrue);
       expect(mockAuth.loginCalled, isTrue);
@@ -424,7 +428,7 @@ void main() {
     });
 
     testWidgets(
-        'LoginPinScreen shows zero text on wrong PIN and cleans up Switch Account modal',
+        'LoginPinScreen shows Wrong PIN feedback, shakes/resets, and cleans up Switch Account modal',
         (WidgetTester tester) async {
       tester.view.physicalSize = const Size(800, 1200);
       tester.view.devicePixelRatio = 1.0;
@@ -444,30 +448,35 @@ void main() {
           ),
         ),
       );
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 250));
 
       // Account modal opens from the active phone chip and omits redundant labels
       await tester.tap(find.text('+251 91 234 5678'));
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 350));
       expect(find.text('Active Account'), findsOneWidget);
       expect(find.text('ACEDEX CANDIDATE ACCOUNT'), findsNothing);
       expect(find.text('Currently selected candidate number'), findsNothing);
 
       // Dismiss bottom sheet
       await tester.tapAt(const Offset(20, 20));
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 350));
 
       // Enter wrong 6-digit PIN
       for (final digit in ['1', '2', '3', '4', '5', '6']) {
         await tester.tap(find.text(digit));
         await tester.pump(const Duration(milliseconds: 30));
       }
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 200));
 
       expect(failingAuth.loginCalled, isTrue);
+      expect(find.text('Wrong PIN'), findsOneWidget);
       expect(find.textContaining('Invalid'), findsNothing);
       expect(find.textContaining('attempts'), findsNothing);
       expect(find.textContaining('Unable to connect'), findsNothing);
+
+      // Auto-clears after 1050ms
+      await tester.pump(const Duration(milliseconds: 1150));
+      expect(find.text('Wrong PIN'), findsNothing);
       expect(find.text('Verifying credentials...'), findsNothing);
     });
   });

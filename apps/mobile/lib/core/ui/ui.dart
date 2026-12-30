@@ -39,4 +39,5 @@ export 'navigation/acedex_header_actions.dart';
 export 'navigation/acedex_header_bar.dart';
 export 'streak/streak_flame_painter.dart';
 export 'streak/streak_flame_animation.dart';
+export 'streak/streak_burst_overlay.dart';
 export 'streak/daily_streak_overlay.dart';

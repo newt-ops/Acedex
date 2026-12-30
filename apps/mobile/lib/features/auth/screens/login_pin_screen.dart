@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:hugeicons/hugeicons.dart';
@@ -12,6 +11,8 @@ import '../../../core/ui/progress/acedex_dots_loader.dart';
 import '../../onboarding/widgets/numeric_keypad.dart';
 import '../services/auth_service.dart';
 import '../services/biometric_auth_service.dart';
+import '../widgets/pin_code_tiles.dart';
+import '../widgets/pin_iridescent_background.dart';
 
 /// Full-Screen Apple-Style PIN Lock Authentication Screen
 ///
@@ -35,59 +36,66 @@ class LoginPinScreen extends StatefulWidget {
   State<LoginPinScreen> createState() => _LoginPinScreenState();
 }
 
-class _LoginPinScreenState extends State<LoginPinScreen>
-    with TickerProviderStateMixin {
+class _LoginPinScreenState extends State<LoginPinScreen> {
   late final AuthService _authService;
   late final BiometricAuthService _biometricService;
   String _pin = '';
   int _peekIndex = -1;
   Timer? _peekTimer;
+  Timer? _errorClearTimer;
   bool _isLoading = false;
   bool _isScanningBiometric = false;
   bool _isVerified = false;
   bool _hasPinError = false;
   String? _biometricHint;
 
-  late final AnimationController _shakeController;
-  late final Animation<double> _shakeAnimation;
-  late final AnimationController _verifyWaveController;
-
   bool get _isBusy => _isLoading || _isScanningBiometric || _isVerified;
+
+  PinVisualState get _visualState {
+    if (_isVerified) return PinVisualState.verified;
+    if (_hasPinError) return PinVisualState.error;
+    if (_isLoading || _isScanningBiometric) return PinVisualState.verifying;
+    return PinVisualState.idle;
+  }
 
   @override
   void initState() {
     super.initState();
     _authService = widget.authService ?? AuthService();
     _biometricService = widget.biometricService ?? BiometricAuthService();
-
-    _shakeController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 420),
-    );
-    _shakeAnimation = Tween<double>(
-      begin: 0.0,
-      end: 11.0,
-    ).chain(CurveTween(curve: Curves.elasticIn)).animate(_shakeController);
-
-    _verifyWaveController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 900),
-    );
   }
 
   @override
   void dispose() {
     _peekTimer?.cancel();
-    _shakeController.dispose();
-    _verifyWaveController.dispose();
+    _errorClearTimer?.cancel();
     super.dispose();
   }
 
+  void _triggerWrongPinError() {
+    _errorClearTimer?.cancel();
+    HapticFeedback.heavyImpact();
+    setState(() {
+      _hasPinError = true;
+      _peekIndex = -1;
+      _isLoading = false;
+    });
+    _errorClearTimer = Timer(const Duration(milliseconds: 1050), () {
+      if (!mounted) return;
+      setState(() {
+        _pin = '';
+        _peekIndex = -1;
+        _hasPinError = false;
+      });
+    });
+  }
+
   void _onDigit(String digit) {
-    if (_pin.length >= 6 || _isBusy) return;
+    if (_pin.length >= 6 || _isBusy || _hasPinError) return;
 
     HapticFeedback.selectionClick();
     _peekTimer?.cancel();
+    _errorClearTimer?.cancel();
 
     final insertedIdx = _pin.length;
     setState(() {
@@ -139,6 +147,7 @@ class _LoginPinScreenState extends State<LoginPinScreen>
 
   Future<void> _handleLogin() async {
     _peekTimer?.cancel();
+    _errorClearTimer?.cancel();
     setState(() {
       _isLoading = true;
       _isVerified = false;
@@ -146,7 +155,6 @@ class _LoginPinScreenState extends State<LoginPinScreen>
       _hasPinError = false;
       _biometricHint = null;
     });
-    _verifyWaveController.repeat();
 
     try {
       final cleanPhone = AuthService.normalizePhone(widget.phone);
@@ -160,13 +168,12 @@ class _LoginPinScreenState extends State<LoginPinScreen>
           await AuthStorage.instance.shouldPromptDailyReminder(cleanPhone);
       if (!mounted) return;
 
-      _verifyWaveController.stop();
       HapticFeedback.mediumImpact();
       setState(() {
         _isLoading = false;
         _isVerified = true;
       });
-      await Future<void>.delayed(const Duration(milliseconds: 260));
+      await Future<void>.delayed(const Duration(milliseconds: 580));
       if (!mounted) return;
 
       if (needsReminderSetup) {
@@ -196,13 +203,12 @@ class _LoginPinScreenState extends State<LoginPinScreen>
           final needsReminderSetup =
               await AuthStorage.instance.shouldPromptDailyReminder(cleanPhone);
           if (!mounted) return;
-          _verifyWaveController.stop();
           HapticFeedback.mediumImpact();
           setState(() {
             _isLoading = false;
             _isVerified = true;
           });
-          await Future<void>.delayed(const Duration(milliseconds: 220));
+          await Future<void>.delayed(const Duration(milliseconds: 520));
           if (!mounted) return;
           if (needsReminderSetup) {
             Navigator.of(context).pushNamedAndRemoveUntil(
@@ -221,26 +227,10 @@ class _LoginPinScreenState extends State<LoginPinScreen>
         }
       }
       if (!mounted) return;
-      _verifyWaveController.stop();
-      HapticFeedback.heavyImpact();
-      _shakeController.forward(from: 0.0);
-      setState(() {
-        _hasPinError = true;
-        _pin = '';
-        _peekIndex = -1;
-        _isLoading = false;
-      });
+      _triggerWrongPinError();
     } catch (_) {
       if (!mounted) return;
-      _verifyWaveController.stop();
-      HapticFeedback.heavyImpact();
-      _shakeController.forward(from: 0.0);
-      setState(() {
-        _hasPinError = true;
-        _pin = '';
-        _peekIndex = -1;
-        _isLoading = false;
-      });
+      _triggerWrongPinError();
     }
   }
 
@@ -295,13 +285,11 @@ class _LoginPinScreenState extends State<LoginPinScreen>
       _hasPinError = false;
       _biometricHint = null;
     });
-    _verifyWaveController.repeat();
 
     final verified = await _biometricService.authenticate();
     if (!mounted) return;
 
     if (!verified) {
-      _verifyWaveController.stop();
       setState(() {
         _isScanningBiometric = false;
       });
@@ -514,7 +502,6 @@ class _LoginPinScreenState extends State<LoginPinScreen>
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final accentFill = isDark ? AppColors.darkAccent : AppColors.lightAccent;
     final accentText = isDark
         ? AppColors.darkAccentText
         : AppColors.lightPrimary;
@@ -630,7 +617,7 @@ class _LoginPinScreenState extends State<LoginPinScreen>
                 ),
               ),
 
-              // 2. Seamless Rounded-Top Sheet (Zero corner seam or shadow bleed)
+              // 2. Seamless Rounded-Top Sheet with zero-glow iridescent ribbon background
               Expanded(
                 child: Container(
                   width: double.infinity,
@@ -644,88 +631,85 @@ class _LoginPinScreenState extends State<LoginPinScreen>
                         : null,
                   ),
                   clipBehavior: Clip.antiAlias,
-                  child: SafeArea(
-                    top: false,
-                    child: LayoutBuilder(
-                      builder: (context, constraints) {
-                        return SingleChildScrollView(
-                          physics: const ClampingScrollPhysics(),
-                          child: ConstrainedBox(
-                            constraints: BoxConstraints(
-                              minHeight: constraints.maxHeight,
-                            ),
-                            child: Padding(
-                              padding: const EdgeInsets.fromLTRB(
-                                20,
-                                22,
-                                20,
-                                24,
+                  child: PinIridescentBackground(
+                    child: SafeArea(
+                      top: false,
+                      child: LayoutBuilder(
+                        builder: (context, constraints) {
+                          return SingleChildScrollView(
+                            physics: const ClampingScrollPhysics(),
+                            child: ConstrainedBox(
+                              constraints: BoxConstraints(
+                                minHeight: constraints.maxHeight,
                               ),
-                              child: Column(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  // Top Account Row
-                                  _buildAccountRow(
-                                    theme: theme,
-                                    surface: surface,
-                                    line: line,
-                                    softAccent: softAccent,
-                                    accentText: accentText,
-                                    subtext: subtext,
-                                  ),
+                              child: Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                  20,
+                                  22,
+                                  20,
+                                  24,
+                                ),
+                                child: Column(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    // Top Account Row
+                                    _buildAccountRow(
+                                      theme: theme,
+                                      surface: surface,
+                                      line: line,
+                                      softAccent: softAccent,
+                                      accentText: accentText,
+                                      subtext: subtext,
+                                    ),
 
-                                  const SizedBox(height: 18),
+                                    const SizedBox(height: 18),
 
-                                  // Connected PIN Input + Keypad Block (Zero Middle Dead Zone)
-                                  Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      _buildPinTrack(
-                                        availableWidth:
-                                            constraints.maxWidth - 40,
-                                        isDark: isDark,
-                                        surface: surface,
-                                        softAccent: softAccent,
-                                        accentFill: accentFill,
-                                        accentText: accentText,
-                                        line: line,
-                                        errorColor: errorColor,
-                                        errorSoft: errorSoft,
-                                      ),
-                                      const SizedBox(height: 10),
-                                      _buildStatusRow(
-                                        accentText: accentText,
-                                        errorColor: errorColor,
-                                        errorSoft: errorSoft,
-                                      ),
-                                      const SizedBox(height: 24),
-
-                                      // Ergonomic Squircle 3x4 Numeric Keypad
-                                      NumericKeypad(
-                                        keyWidth: 76,
-                                        keyHeight: 68,
-                                        keyRadius: 22,
-                                        columnGap: 16,
-                                        rowGap: 14,
-                                        horizontalPadding: 12,
-                                        digitFontSize: 26,
-                                        onDigit: _onDigit,
-                                        onDelete: _onDelete,
-                                        onClear: _onClear,
-                                        bottomLeftWidget: _buildBiometricKey(
-                                          accentText: accentText,
-                                          softAccent: softAccent,
+                                    // Connected PIN Input + Keypad Block (Zero Middle Dead Zone)
+                                    Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        PinCodeTiles(
+                                          pin: _pin,
+                                          peekIndex: _peekIndex,
+                                          visualState: _visualState,
+                                          availableWidth:
+                                              constraints.maxWidth - 40,
                                         ),
-                                      ),
-                                    ],
-                                  ),
-                                ],
+                                        const SizedBox(height: 10),
+                                        _buildStatusRow(
+                                          accentText: accentText,
+                                          errorColor: errorColor,
+                                          errorSoft: errorSoft,
+                                        ),
+                                        const SizedBox(height: 24),
+
+                                        // Ergonomic Squircle 3x4 Numeric Keypad
+                                        NumericKeypad(
+                                          keyWidth: 76,
+                                          keyHeight: 68,
+                                          keyRadius: 22,
+                                          columnGap: 16,
+                                          rowGap: 14,
+                                          horizontalPadding: 12,
+                                          digitFontSize: 26,
+                                          onDigit: _onDigit,
+                                          onDelete: _onDelete,
+                                          onClear: _onClear,
+                                          bottomLeftWidget: _buildBiometricKey(
+                                            accentText: accentText,
+                                            softAccent: softAccent,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
-                          ),
-                        );
-                      },
+                          );
+                        },
+                      ),
                     ),
                   ),
                 ),
@@ -856,177 +840,6 @@ class _LoginPinScreenState extends State<LoginPinScreen>
     );
   }
 
-  Widget _buildPinTrack({
-    required double availableWidth,
-    required bool isDark,
-    required Color surface,
-    required Color softAccent,
-    required Color accentFill,
-    required Color accentText,
-    required Color line,
-    required Color errorColor,
-    required Color errorSoft,
-  }) {
-    const gap = 8.0;
-    final slotWidth = ((availableWidth - (gap * 5)) / 6).clamp(
-      38.0,
-      48.0,
-    );
-    final slotHeight = (slotWidth * 1.28).clamp(50.0, 62.0);
-    final totalWidth = (slotWidth * 6) + (gap * 5);
-    final step = slotWidth + gap;
-    final activeIdx = _pin.length.clamp(0, 5);
-    final hasError = _hasPinError;
-
-    return AnimatedBuilder(
-      animation: _shakeAnimation,
-      builder: (context, child) {
-        return Transform.translate(
-          offset: Offset(_shakeAnimation.value, 0),
-          child: child,
-        );
-      },
-      child: SizedBox(
-        width: totalWidth,
-        height: slotHeight + 12,
-        child: Stack(
-          clipBehavior: Clip.none,
-          alignment: Alignment.center,
-          children: [
-                // 6 Morphing Squircle Slots
-                AnimatedBuilder(
-                  animation: _verifyWaveController,
-                  builder: (context, _) {
-                    return Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: List.generate(6, (index) {
-                        final isFilled = index < _pin.length;
-                        final showDigit = isFilled && _peekIndex == index;
-
-                        double waveOffset = 0.0;
-                        double waveScale = 1.0;
-                        if (_isLoading) {
-                          final phase =
-                              ((_verifyWaveController.value * 2 * math.pi) -
-                              (index * 0.65));
-                          final lift = math.max(0.0, math.sin(phase));
-                          waveOffset = -6.0 * lift;
-                          waveScale = 1.0 + (0.06 * lift);
-                        }
-
-                        final slotBg = _isVerified
-                            ? accentFill
-                            : hasError
-                            ? errorSoft
-                            : isFilled
-                            ? softAccent
-                            : surface;
-                        final slotBorderColor = _isVerified
-                            ? accentFill
-                            : hasError
-                            ? errorColor
-                            : isFilled
-                            ? accentText.withValues(alpha: isDark ? 0.55 : 0.48)
-                            : line;
-
-                        return Padding(
-                          padding: EdgeInsets.only(right: index < 5 ? gap : 0),
-                          child: Transform.translate(
-                            offset: Offset(0, waveOffset),
-                            child: Transform.scale(
-                              scale: waveScale,
-                              child: AnimatedContainer(
-                                duration: const Duration(milliseconds: 200),
-                                width: slotWidth,
-                                height: slotHeight,
-                                decoration: BoxDecoration(
-                                  color: slotBg,
-                                  borderRadius: BorderRadius.circular(17),
-                                  border: Border.all(
-                                    color: slotBorderColor,
-                                    width: isFilled || _isVerified ? 1.6 : 1.3,
-                                  ),
-                                ),
-                                alignment: Alignment.center,
-                                child: _isVerified
-                                    ? HugeIcon(
-                                        key: ValueKey('verified_$index'),
-                                        icon: HugeIcons.strokeRoundedTick02,
-                                        color: Colors.white,
-                                        size: 18,
-                                      )
-                                    : isFilled
-                                    ? AnimatedSwitcher(
-                                        duration: const Duration(
-                                          milliseconds: 160,
-                                        ),
-                                        child: showDigit
-                                            ? Text(
-                                                _pin[index],
-                                                key: ValueKey(
-                                                  'digit_${index}_${_pin[index]}',
-                                                ),
-                                                style: TextStyle(
-                                                  fontSize: 22,
-                                                  fontWeight: FontWeight.w800,
-                                                  fontFeatures: const [
-                                                    FontFeature.tabularFigures(),
-                                                  ],
-                                                  color: accentText,
-                                                ),
-                                              )
-                                            : Container(
-                                                key: ValueKey('dot_$index'),
-                                                width: 13,
-                                                height: 13,
-                                                decoration: BoxDecoration(
-                                                  shape: BoxShape.circle,
-                                                  color: hasError
-                                                      ? errorColor
-                                                      : accentText,
-                                                ),
-                                              ),
-                                      )
-                                    : null,
-                              ),
-                            ),
-                          ),
-                        );
-                      }),
-                    );
-                  },
-                ),
-
-                // Spring Gliding Focus Ring
-                AnimatedPositioned(
-                  duration: const Duration(milliseconds: 260),
-                  curve: Curves.easeOutBack,
-                  left: activeIdx * step,
-                  top: 6,
-                  width: slotWidth,
-                  height: slotHeight,
-                  child: IgnorePointer(
-                    child: AnimatedOpacity(
-                      duration: const Duration(milliseconds: 180),
-                      opacity: _isBusy ? 0.0 : 1.0,
-                      child: Container(
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(17),
-                          border: Border.all(
-                            color: hasError ? errorColor : accentText,
-                            width: 2.2,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-  }
-
   Widget _buildStatusRow({
     required Color accentText,
     required Color errorColor,
@@ -1042,13 +855,11 @@ class _LoginPinScreenState extends State<LoginPinScreen>
             const SizedBox(width: 8),
             Flexible(
               child: Text(
-                _isScanningBiometric
-                    ? 'Scanning Touch ID...'
-                    : 'Verifying credentials...',
+                _isScanningBiometric ? 'Scanning...' : 'Checking...',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 12,
+                  fontSize: 12.5,
                   fontWeight: FontWeight.w700,
                   letterSpacing: -0.1,
                   color: accentText,
@@ -1056,6 +867,23 @@ class _LoginPinScreenState extends State<LoginPinScreen>
               ),
             ),
           ],
+        ),
+      );
+    }
+
+    if (_hasPinError) {
+      return SizedBox(
+        height: 28,
+        child: Center(
+          child: Text(
+            'Wrong PIN',
+            key: const Key('pin_error_label'),
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
+              color: errorColor,
+            ),
+          ),
         ),
       );
     }
