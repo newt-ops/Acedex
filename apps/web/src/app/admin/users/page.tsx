@@ -14,6 +14,8 @@ import {
 } from '../../../components/admin/console/StatusBadge';
 import { AcedexCheckbox } from '../../../components/admin/console/AcedexCheckbox';
 import { useAdminToast } from '../../../components/admin/console/AdminToast';
+import { ErpKpiCard } from '../../../components/admin/erp/ErpKpiCard';
+import { ErpUsersSkeleton } from '../../../components/admin/erp/ErpUsersSkeleton';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
   Alert02Icon,
@@ -21,6 +23,7 @@ import {
   Copy01Icon,
   Edit02Icon,
   MoreVerticalIcon,
+  RefreshIcon,
   Search01Icon,
   Shield01Icon,
   UserBlock01Icon,
@@ -158,6 +161,7 @@ export default function AdminUsersPage() {
   const [sortField, setSortField] = useState<SortField>('createdAt');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
   const [loading, setLoading] = useState(true);
+  const [initialLoaded, setInitialLoaded] = useState(false);
 
   const [selected, setSelected] = useState<UserRow | null>(null);
   const [editingRoles, setEditingRoles] = useState(false);
@@ -206,6 +210,7 @@ export default function AdminUsersPage() {
       setUsers([]);
     } finally {
       setLoading(false);
+      setInitialLoaded(true);
     }
   }, [search, roleFilter, gradeFilter, statusFilter, page, showToast]);
 
@@ -362,160 +367,155 @@ export default function AdminUsersPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="font-display text-[24px] font-extrabold tracking-[-0.025em]">Users</h1>
-          <p className="text-[13px] text-muted-foreground tabular-nums">{total} total accounts</p>
+          <p className="text-[13px] text-muted-foreground tabular-nums">
+            Account directory, roles, and access control
+          </p>
         </div>
-        <div className="relative w-full sm:w-72">
+        <button
+          type="button"
+          aria-label="Refresh users"
+          title="Refresh"
+          onClick={() => void load()}
+          className="h-[38px] w-[38px] rounded-xl border border-border bg-card hover:bg-secondary flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
+        >
           <HugeiconsIcon
-            icon={Search01Icon}
-            size={15}
-            className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none"
+            icon={RefreshIcon}
+            size={16}
+            className={loading && initialLoaded ? 'animate-spin' : ''}
           />
-          <input
-            placeholder="Search name, phone, ID..."
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-              setPage(1);
-            }}
-            className="w-full rounded-xl border border-border bg-card pl-9 pr-4 py-2 text-[13px] focus:outline-none focus:border-[#036D3D]"
-          />
-        </div>
+        </button>
       </div>
 
-      {/* Icon KPI Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-        <div className="rounded-xl border border-border bg-card p-4">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-[12px] font-semibold text-muted-foreground">Total</span>
-            <div className="w-7 h-7 rounded-lg bg-secondary text-foreground flex items-center justify-center">
-              <HugeiconsIcon icon={UserMultipleIcon} size={15} />
-            </div>
-          </div>
-          <div className="font-display text-[24px] font-extrabold tabular-nums leading-none">
-            {total}
-          </div>
-        </div>
-
-        <div className="rounded-xl border border-border bg-card p-4">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-[12px] font-semibold text-muted-foreground">Active</span>
-            <div className="w-7 h-7 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-[#036D3D] dark:text-[#34D399] flex items-center justify-center">
-              <HugeiconsIcon icon={CheckmarkCircle02Icon} size={15} />
-            </div>
-          </div>
-          <div className="font-display text-[24px] font-extrabold tabular-nums leading-none text-[#036D3D] dark:text-[#34D399]">
-            {activeOnPage}
-          </div>
-        </div>
-
-        <div className="rounded-xl border border-border bg-card p-4">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-[12px] font-semibold text-muted-foreground">Suspended</span>
-            <div
-              className={`w-7 h-7 rounded-lg flex items-center justify-center ${
+      {!initialLoaded && loading ? (
+        <ErpUsersSkeleton />
+      ) : (
+        <>
+          {/* Row 1: 4 Hero KPI Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <ErpKpiCard
+              variant="emerald"
+              label="Total Accounts"
+              value={total.toLocaleString()}
+              meta={`Page ${page} of ${totalPages}`}
+              icon={UserMultipleIcon}
+            />
+            <ErpKpiCard
+              variant="obsidian"
+              label="Active (Page)"
+              value={activeOnPage.toLocaleString()}
+              meta={users.length > 0 ? `${Math.round((activeOnPage / users.length) * 100)}% of page` : '—'}
+              icon={CheckmarkCircle02Icon}
+            />
+            <ErpKpiCard
+              label="Suspended (Page)"
+              value={suspendedOnPage.toLocaleString()}
+              meta={suspendedOnPage > 0 ? 'Restricted access' : 'All clear'}
+              icon={UserBlock01Icon}
+              iconToneClass={
                 suspendedOnPage > 0
                   ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400'
                   : 'bg-secondary text-muted-foreground'
-              }`}
-            >
-              <HugeiconsIcon icon={UserBlock01Icon} size={15} />
+              }
+            />
+            <ErpKpiCard
+              label="Admins (Page)"
+              value={adminOnPage.toLocaleString()}
+              meta="Staff & Super Admins"
+              icon={Shield01Icon}
+              iconToneClass="bg-sky-50 dark:bg-sky-950/40 text-sky-600 dark:text-sky-400"
+            />
+          </div>
+
+          {/* Row 2: Unified ERP Toolbar */}
+          <div className="rounded-2xl border border-border bg-card p-3 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
+              <div className="relative flex-1 min-w-[200px] max-w-xs">
+                <HugeiconsIcon
+                  icon={Search01Icon}
+                  size={15}
+                  className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none"
+                />
+                <input
+                  placeholder="Search name, phone, ID..."
+                  value={search}
+                  onChange={(e) => {
+                    setSearch(e.target.value);
+                    setPage(1);
+                  }}
+                  className="w-full rounded-xl border border-border bg-background pl-9 pr-4 py-1.5 text-[13px] focus:outline-none focus:border-[#036D3D]"
+                />
+              </div>
+
+              <select
+                aria-label="Filter by role"
+                value={roleFilter}
+                onChange={(e) => {
+                  setRoleFilter(e.target.value);
+                  setPage(1);
+                }}
+                className="rounded-xl border border-border bg-background px-3 py-1.5 text-[12.5px] font-semibold"
+              >
+                {ROLE_OPTIONS.map((r) => (
+                  <option key={r.value} value={r.value}>
+                    {r.label}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                aria-label="Filter by grade"
+                value={gradeFilter}
+                onChange={(e) => {
+                  setGradeFilter(e.target.value);
+                  setPage(1);
+                }}
+                className="rounded-xl border border-border bg-background px-3 py-1.5 text-[12.5px] font-semibold"
+              >
+                <option value="">All grades</option>
+                {[9, 10, 11, 12].map((g) => (
+                  <option key={g} value={String(g)}>
+                    Grade {g}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                aria-label="Filter by status"
+                value={statusFilter}
+                onChange={(e) => {
+                  setStatusFilter(e.target.value);
+                  setPage(1);
+                }}
+                className="rounded-xl border border-border bg-background px-3 py-1.5 text-[12.5px] font-semibold"
+              >
+                <option value="">All statuses</option>
+                <option value="active">Active</option>
+                <option value="suspended">Suspended</option>
+              </select>
             </div>
+
+            {hasFilters && (
+              <button
+                type="button"
+                onClick={() => {
+                  setRoleFilter('all');
+                  setGradeFilter('');
+                  setStatusFilter('');
+                  setSearch('');
+                  setPage(1);
+                }}
+                className="px-3 py-1.5 rounded-xl text-[12.5px] font-semibold text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
+              >
+                Reset filters
+              </button>
+            )}
           </div>
-          <div
-            className={`font-display text-[24px] font-extrabold tabular-nums leading-none ${
-              suspendedOnPage > 0
-                ? 'text-rose-600 dark:text-rose-400'
-                : 'text-foreground'
-            }`}
-          >
-            {suspendedOnPage}
-          </div>
-        </div>
 
-        <div className="rounded-xl border border-border bg-card p-4">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-[12px] font-semibold text-muted-foreground">Admins</span>
-            <div className="w-7 h-7 rounded-lg bg-sky-50 dark:bg-sky-950/40 text-sky-600 dark:text-sky-400 flex items-center justify-center">
-              <HugeiconsIcon icon={Shield01Icon} size={15} />
-            </div>
-          </div>
-          <div className="font-display text-[24px] font-extrabold tabular-nums leading-none">
-            {adminOnPage}
-          </div>
-        </div>
-      </div>
-
-      {/* Filters */}
-      <div className="flex flex-wrap items-center gap-2">
-        <select
-          aria-label="Filter by role"
-          value={roleFilter}
-          onChange={(e) => {
-            setRoleFilter(e.target.value);
-            setPage(1);
-          }}
-          className="rounded-xl border border-border bg-card px-3 py-1.5 text-[12.5px] font-semibold"
-        >
-          {ROLE_OPTIONS.map((r) => (
-            <option key={r.value} value={r.value}>
-              {r.label}
-            </option>
-          ))}
-        </select>
-
-        <select
-          aria-label="Filter by grade"
-          value={gradeFilter}
-          onChange={(e) => {
-            setGradeFilter(e.target.value);
-            setPage(1);
-          }}
-          className="rounded-xl border border-border bg-card px-3 py-1.5 text-[12.5px] font-semibold"
-        >
-          <option value="">All grades</option>
-          {[9, 10, 11, 12].map((g) => (
-            <option key={g} value={String(g)}>
-              Grade {g}
-            </option>
-          ))}
-        </select>
-
-        <select
-          aria-label="Filter by status"
-          value={statusFilter}
-          onChange={(e) => {
-            setStatusFilter(e.target.value);
-            setPage(1);
-          }}
-          className="rounded-xl border border-border bg-card px-3 py-1.5 text-[12.5px] font-semibold"
-        >
-          <option value="">All statuses</option>
-          <option value="active">Active</option>
-          <option value="suspended">Suspended</option>
-        </select>
-
-        {hasFilters && (
-          <button
-            type="button"
-            onClick={() => {
-              setRoleFilter('all');
-              setGradeFilter('');
-              setStatusFilter('');
-              setSearch('');
-              setPage(1);
-            }}
-            className="px-3 py-1.5 rounded-xl text-[12.5px] font-semibold text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
-          >
-            Reset filters
-          </button>
-        )}
-      </div>
-
-      {/* Table */}
-      <div className="rounded-2xl border border-border bg-card overflow-x-auto">
+          {/* Table */}
+          <div className={`rounded-2xl border border-border bg-card overflow-x-auto transition-opacity ${loading ? 'opacity-65' : ''}`}>
         <table className="w-full text-left text-[13px]">
           <thead className="border-b border-border bg-secondary/40 text-[11px] uppercase tracking-wide text-foreground/70">
             <tr>
@@ -688,6 +688,8 @@ export default function AdminUsersPage() {
             </button>
           </div>
         </div>
+      )}
+        </>
       )}
 
       {/* Row Overflow Menu (Root Portaled) */}
