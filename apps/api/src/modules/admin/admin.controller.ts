@@ -21,6 +21,23 @@ export class AdminController {
     }
   }
 
+  public static async getOverview(
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> {
+    try {
+      const days = Number(req.query.days) || 30;
+      const overview = await AdminService.getErpOverview(days);
+      res.status(200).json({
+        success: true,
+        data: overview,
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+
   public static async previewQuestionBank(
     req: Request,
     res: Response,

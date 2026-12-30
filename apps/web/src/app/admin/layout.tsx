@@ -38,7 +38,7 @@ interface NavGroup {
     icon: any;
     exact?: boolean;
     external?: boolean;
-    badgeKey?: 'draftApps' | 'draftUnits';
+    badgeKey?: 'draftApps' | 'pendingQuestions' | 'pendingNotes';
   }>;
 }
 
@@ -55,8 +55,8 @@ const NAV_GROUPS: NavGroup[] = [
     title: 'Operations',
     items: [
       { href: '/admin/users', label: 'Users', icon: UserMultipleIcon },
-      { href: '/admin/questions', label: 'Questions', icon: Note01Icon },
-      { href: '/admin/notes', label: 'Notes', icon: SmartPhone01Icon },
+      { href: '/admin/questions', label: 'Questions', icon: Note01Icon, badgeKey: 'pendingQuestions' },
+      { href: '/admin/notes', label: 'Notes', icon: SmartPhone01Icon, badgeKey: 'pendingNotes' },
       { href: '/admin/audit', label: 'Audit Logs', icon: FileValidationIcon },
     ],
   },
@@ -107,7 +107,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
-  const [draftAppsCount, setDraftAppsCount] = useState(0);
+  const [sidebarBadges, setSidebarBadges] = useState({
+    draftApps: 0,
+    pendingQuestions: 0,
+    pendingNotes: 0,
+  });
 
   const isLoginRoute = pathname === '/admin/login';
   const isCollectorRoute =
@@ -145,11 +149,27 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   useEffect(() => {
     if (!authorized || isLoginRoute) return;
     webApi
-      .listAdminApps()
-      .then((list) => {
-        setDraftAppsCount((list || []).filter((a) => a.status === 'draft').length);
+      .getAdminOverview(7)
+      .then((overview) => {
+        if (overview?.queues) {
+          setSidebarBadges({
+            draftApps: overview.queues.draftApps || 0,
+            pendingQuestions: overview.queues.pendingQuestions || 0,
+            pendingNotes: overview.queues.pendingNotes || 0,
+          });
+        }
       })
-      .catch(() => {});
+      .catch(() => {
+        webApi
+          .listAdminApps()
+          .then((list) => {
+            setSidebarBadges((prev) => ({
+              ...prev,
+              draftApps: (list || []).filter((a) => a.status === 'draft').length,
+            }));
+          })
+          .catch(() => {});
+      });
   }, [authorized, isLoginRoute, pathname]);
 
   if (isLoginRoute) {
@@ -268,7 +288,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 const active = item.exact
                   ? pathname === item.href
                   : !item.external && pathname?.startsWith(item.href);
-                const badgeCount = item.badgeKey === 'draftApps' ? draftAppsCount : 0;
+                const badgeCount = item.badgeKey ? sidebarBadges[item.badgeKey] || 0 : 0;
 
                 return (
                   <Link

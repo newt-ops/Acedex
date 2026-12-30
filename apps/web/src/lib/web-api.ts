@@ -475,4 +475,136 @@ export const webApi = {
   listAuditLogs(page = 1) {
     return webRequest<any>(`/api/v1/admin/audit-logs?page=${page}&limit=25`, { auth: true });
   },
+  getAdminOverview(days: 7 | 30 | 90 = 30) {
+    return webRequest<AdminErpOverview>(`/api/v1/admin/overview?days=${days}`, { auth: true });
+  },
 };
+
+export interface AdminErpOverview {
+  periodDays: 7 | 30 | 90;
+  generatedAt: string;
+  users: {
+    total: number;
+    active: number;
+    suspended: number;
+    betaTesters: number;
+    admins: number;
+    newInPeriod: number;
+    prevPeriodNew: number;
+    deltaPct: number;
+  };
+  downloads: {
+    total: number;
+    inPeriod: number;
+    prevPeriod: number;
+    deltaPct: number;
+  };
+  assessments: {
+    totalTaken: number;
+    totalPassed: number;
+    passRate: number;
+    averageScore: number;
+    inPeriod: number;
+    prevPeriod: number;
+    deltaPct: number;
+  };
+  mockExams: {
+    totalPublished: number;
+    totalAttempts: number;
+    passRate: number;
+    unlockedCount: number;
+  };
+  curriculum: {
+    totalUnits: number;
+    publishedUnits: number;
+    draftUnits: number;
+    totalQuestions: number;
+    totalTopicModules: number;
+  };
+  ads: {
+    enabled: boolean;
+    totalStarted: number;
+    totalCompleted: number;
+    completionRate: number;
+    inPeriod: number;
+    prevPeriod: number;
+    deltaPct: number;
+    estimatedEcpmUsd: number;
+    estimatedRevenueInPeriodUsd: number;
+    estimatedTotalRevenueUsd: number;
+    byPlatform: { android: number; ios: number };
+    byRewardType: { streakRepair: number; examAccess: number; offlinePack: number };
+  };
+  economy: {
+    totalIssued: number;
+    totalSpent: number;
+    netCirculation: number;
+    txCountInPeriod: number;
+  };
+  challenges: {
+    activeCount: number;
+    totalCount: number;
+  };
+  reviews: {
+    total: number;
+    averageRating: number;
+    positive: number;
+    neutral: number;
+    negative: number;
+  };
+  queues: {
+    draftApps: number;
+    draftUnits: number;
+    missingPrivacyApps: number;
+    pendingQuestions: number;
+    pendingNotes: number;
+  };
+  system: {
+    api: 'online';
+    database: 'connected';
+    r2Configured: boolean;
+    adsEnabled: boolean;
+  };
+  distributions: {
+    streams: Array<{ name: string; value: number }>;
+    grades: Array<{ name: string; value: number }>;
+    subjects: Array<{
+      subjectCode: string;
+      attempts: number;
+      passRate: number;
+      avgScore: number;
+    }>;
+  };
+  series: Array<{
+    date: string;
+    label: string;
+    signups: number;
+    downloads: number;
+    assessments: number;
+    mockAttempts: number;
+    adsCompleted: number;
+  }>;
+  apps: Array<{
+    id: string;
+    slug: string;
+    name: string;
+    packageName: string;
+    iconUrl: string | null;
+    status: 'draft' | 'published' | 'archived';
+    downloadCount: number;
+    ratingAverage: number;
+    ratingCount: number;
+    releaseCount: number;
+    latestVersion: string | null;
+    hasPrivacyUrl: boolean;
+    completenessPct: number;
+    updatedAt: string | null;
+  }>;
+  recentAuditLogs: Array<{
+    id: string;
+    action: string;
+    resource: string;
+    actor: string;
+    timestamp: string;
+  }>;
+}

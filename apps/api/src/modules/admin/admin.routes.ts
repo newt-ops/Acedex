@@ -17,6 +17,9 @@ router.use(requireRole('admin', 'super_admin'));
 // GET /api/v1/admin/dashboard - High-level metrics
 router.get('/dashboard', AdminController.getDashboard);
 
+// GET /api/v1/admin/overview?days=7|30|90 - Full ERP overview analytics
+router.get('/overview', AdminController.getOverview);
+
 // Question Bank Ingestion & Review
 router.post('/question-bank/preview', AdminController.previewQuestionBank);
 router.post('/question-bank/import', AdminController.importQuestionBank);
