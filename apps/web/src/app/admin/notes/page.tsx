@@ -9,6 +9,7 @@ import { NoteAdminStatsHeader } from '../../../components/notes/NoteAdminStatsHe
 import { NoteSubmissionsTable } from '../../../components/notes/NoteSubmissionsTable';
 import { NoteSubmissionsMobileCards } from '../../../components/notes/NoteSubmissionsMobileCards';
 import { NoteReviewDrawer } from '../../../components/notes/NoteReviewDrawer';
+import { ErpTableSkeleton } from '../../../components/admin/erp/ErpTableSkeleton';
 import { GradeNotesExportModal } from '../../../components/notes/GradeNotesExportModal';
 import { NoteSubmissionSummary } from '../../../types/notes-collector';
 import { SUBJECTS } from '../../../lib/constants';
@@ -412,10 +413,7 @@ export default function AdminNotesPage() {
 
         {/* 4. Table / Content Views */}
         {loading ? (
-          <div className="py-20 flex flex-col items-center justify-center text-slate-400 gap-2">
-            <HugeiconsIcon icon={Loading01Icon} size={32} className="animate-spin text-[#036D3D] dark:text-[#34D399]" strokeWidth={2} />
-            <span className="text-sm font-medium">Loading quick note queue...</span>
-          </div>
+          <ErpTableSkeleton rows={7} label="Loading quick note submissions" />
         ) : (
           <div className="space-y-4">
             {/* Desktop Wide Table */}

@@ -10,6 +10,7 @@ import { SubmissionFilterBar } from '../../../components/admin/SubmissionFilterB
 import { SubmissionsTable } from '../../../components/admin/SubmissionsTable';
 import { SubmissionsMobileCards } from '../../../components/admin/SubmissionsMobileCards';
 import { ReviewDrawer } from '../../../components/admin/ReviewDrawer';
+import { ErpTableSkeleton } from '../../../components/admin/erp/ErpTableSkeleton';
 import { SubmissionSummary } from '../../../types/collector';
 import { api } from '../../../lib/api';
 import { HugeiconsIcon } from '@hugeicons/react';
@@ -258,10 +259,7 @@ export default function AdminPage() {
 
         {/* 4. Table / Content Views */}
         {loading ? (
-          <div className="py-20 flex flex-col items-center justify-center text-slate-400 gap-2">
-            <HugeiconsIcon icon={Loading01Icon} size={32} className="animate-spin text-[#036D3D] dark:text-[#34D399]" strokeWidth={2} />
-            <span className="text-sm font-medium">Loading submission queue...</span>
-          </div>
+          <ErpTableSkeleton rows={7} label="Loading question submissions" />
         ) : (
           <div className="space-y-4">
             {/* Desktop Wide Table */}
