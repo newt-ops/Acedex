@@ -29,7 +29,8 @@ class _MockExamsHubScreenState extends State<MockExamsHubScreen> {
   MockExamSubjectGroup? _selectedGroup;
   final Set<String> _draftCodes = {};
   bool _loading = true;
-  bool _unlocking = false;
+  String? _unlockingCode;
+  String? _startingCode;
   String? _printingCode;
 
   String get _stream => (widget.user?.stream ?? 'natural').toLowerCase();
@@ -41,24 +42,34 @@ class _MockExamsHubScreenState extends State<MockExamsHubScreen> {
   }
 
   Future<void> _load() async {
+    // Load cached catalog into memory without dismissing skeleton prematurely;
+    // wait for live catalog + drafts + wallet sync (7s timeout) to avoid Start->Resume jumps.
     final cached = await MockExamService.instance.getCachedCatalog(_stream);
-    if (mounted && cached.isNotEmpty) {
-      setState(() {
-        _groups = cached;
-        _loading = false;
-        _syncSelectedGroup();
-      });
-      await _checkDrafts(cached);
+    if (cached.isNotEmpty) {
+      _groups = cached;
+      _syncSelectedGroup();
     }
 
-    final live = await MockExamService.instance.fetchCatalog(stream: _stream);
-    if (!mounted) return;
-    setState(() {
+    try {
+      final live = await MockExamService.instance
+          .fetchCatalog(stream: _stream)
+          .timeout(const Duration(seconds: 7));
       _groups = live;
-      _loading = false;
       _syncSelectedGroup();
-    });
-    await _checkDrafts(live);
+    } catch (_) {
+      // Offline fallback retains cached catalog
+    }
+
+    await Future.wait([
+      _checkDrafts(_groups),
+      if (EconomyService.instance.walletNotifier.value == null)
+        EconomyService.instance
+            .syncWalletSilent()
+            .timeout(const Duration(seconds: 5), onTimeout: () {}),
+    ]);
+
+    if (!mounted) return;
+    setState(() => _loading = false);
   }
 
   void _syncSelectedGroup() {
@@ -104,13 +115,18 @@ class _MockExamsHubScreenState extends State<MockExamsHubScreen> {
       context,
       title: 'Unlock ${exam.subjectName} V${exam.versionNumber}?',
       message:
-          '${exam.unlockCostCoins} AC unlocks unlimited retakes & PDF prints.',
+          'Costs ${exam.unlockCostCoins} AC once (Balance: $balance AC). Includes unlimited retakes & PDF prints.',
       confirmLabel: 'Unlock · ${exam.unlockCostCoins} AC',
       cancelLabel: 'Cancel',
+      icon: HugeIcon(
+        icon: HugeIcons.strokeRoundedSquareLock02,
+        color: AppColors.primary(context),
+        size: 22,
+      ),
     );
     if (confirmed != true || !mounted) return;
 
-    setState(() => _unlocking = true);
+    setState(() => _unlockingCode = exam.examCode);
     try {
       await MockExamService.instance.unlockExam(exam.examCode);
       if (!mounted) return;
@@ -128,15 +144,18 @@ class _MockExamsHubScreenState extends State<MockExamsHubScreen> {
         type: AcedexToastType.error,
       );
     } finally {
-      if (mounted) setState(() => _unlocking = false);
+      if (mounted) setState(() => _unlockingCode = null);
     }
   }
 
   Future<void> _handleStart(MockExamSummary exam) async {
+    if (_startingCode != null) return;
+    setState(() => _startingCode = exam.examCode);
     try {
       final paper = await MockExamService.instance.fetchPaper(exam.examCode);
       final draft = await MockExamService.instance.loadDraft(exam.examCode);
       if (!mounted) return;
+      setState(() => _startingCode = null);
       await Navigator.of(context).push(
         MaterialPageRoute<void>(
           builder: (_) => MockExamSimulatorScreen(
@@ -153,6 +172,10 @@ class _MockExamsHubScreenState extends State<MockExamsHubScreen> {
         message: 'Connect once to download this exam',
         type: AcedexToastType.warning,
       );
+    } finally {
+      if (mounted && _startingCode == exam.examCode) {
+        setState(() => _startingCode = null);
+      }
     }
   }
 
@@ -248,9 +271,12 @@ class _MockExamsHubScreenState extends State<MockExamsHubScreen> {
               ),
             ],
           ),
-          body: _loading
-              ? const Center(child: AcedexDotsLoader())
-              : _groups.isEmpty
+          body: AcedexHydrationSwitcher(
+            isLoading: _loading,
+            skeleton: _selectedGroup == null
+                ? const AcedexMockExamsGridSkeleton()
+                : const AcedexMockExamsVersionsSkeleton(),
+            child: _groups.isEmpty
                   ? Center(
                       child: Padding(
                         padding: const EdgeInsets.all(28),
@@ -314,6 +340,7 @@ class _MockExamsHubScreenState extends State<MockExamsHubScreen> {
                           accent: accent,
                           accentSoft: accentSoft,
                         ),
+          ),
         ),
       ),
     );
@@ -476,6 +503,8 @@ class _MockExamsHubScreenState extends State<MockExamsHubScreen> {
       itemBuilder: (context, idx) {
         final exam = group.exams[idx];
         final hasDraft = _draftCodes.contains(exam.examCode);
+        final isUnlockingThis = _unlockingCode == exam.examCode;
+        final isStartingThis = _startingCode == exam.examCode;
         final isPrinting = _printingCode == exam.examCode;
         final bestRatio = exam.attemptsCount > 0
             ? (exam.bestPercentage / 100).clamp(0.0, 1.0)
@@ -562,11 +591,18 @@ class _MockExamsHubScreenState extends State<MockExamsHubScreen> {
                       if (!exam.isUnlocked)
                         AcedexButton(
                           key: Key('mock_unlock_btn_${exam.examCode}'),
-                          label: 'Unlock · ${exam.unlockCostCoins} AC',
+                          label: 'Locked',
+                          variant: AcedexButtonVariant.surface,
                           size: AcedexButtonSize.sm,
-                          isLoading: _unlocking,
-                          onPressed:
-                              _unlocking ? null : () => _handleUnlock(exam),
+                          leadingIcon: HugeIcon(
+                            icon: HugeIcons.strokeRoundedSquareLock02,
+                            color: subtext,
+                            size: 15,
+                          ),
+                          isLoading: isUnlockingThis,
+                          onPressed: _unlockingCode != null
+                              ? null
+                              : () => _handleUnlock(exam),
                         )
                       else
                         Row(
@@ -580,7 +616,10 @@ class _MockExamsHubScreenState extends State<MockExamsHubScreen> {
                                         ? 'Retake'
                                         : 'Start'),
                                 size: AcedexButtonSize.sm,
-                                onPressed: () => _handleStart(exam),
+                                isLoading: isStartingThis,
+                                onPressed: _startingCode != null
+                                    ? null
+                                    : () => _handleStart(exam),
                               ),
                             ),
                             const SizedBox(width: 10),

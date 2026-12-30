@@ -275,47 +275,7 @@ class _SyllabusUnitAccordionState extends State<SyllabusUnitAccordion> {
         const SizedBox(height: 10),
 
         if (widget.isLoading)
-          widget.isGridMode
-              ? Column(
-                  children: List.generate(
-                    2,
-                    (_) => const Padding(
-                      padding: EdgeInsets.only(bottom: 10),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: AcedexSkeleton(
-                              child: AcedexSkeletonBox(
-                                height: 126,
-                                borderRadius: 18,
-                              ),
-                            ),
-                          ),
-                          SizedBox(width: 10),
-                          Expanded(
-                            child: AcedexSkeleton(
-                              child: AcedexSkeletonBox(
-                                height: 126,
-                                borderRadius: 18,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                )
-              : Column(
-                  children: List.generate(
-                    3,
-                    (_) => const Padding(
-                      padding: EdgeInsets.only(bottom: 10),
-                      child: AcedexSkeleton(
-                        child: AcedexSkeletonBox(height: 58, borderRadius: 16),
-                      ),
-                    ),
-                  ),
-                )
+          AcedexStudyUnitsSkeleton(isGridMode: widget.isGridMode, itemCount: 4)
         else if (visibleUnits.isEmpty)
           Container(
             padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 20),

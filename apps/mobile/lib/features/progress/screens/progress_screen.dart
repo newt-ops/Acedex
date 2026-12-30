@@ -30,11 +30,13 @@ import '../widgets/study_analytics_chart_card.dart';
 /// - Card 4: Live 28-Day Study Consistency Heatmap (4×7 grid)
 class ProgressScreen extends StatefulWidget {
   final UserProfile? user;
+  final int reloadToken;
   final ProgressAnalyticsRepository? analyticsRepository;
 
   const ProgressScreen({
     super.key,
     this.user,
+    this.reloadToken = 0,
     this.analyticsRepository,
   });
 
@@ -47,6 +49,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
 
   late ProgressAnalyticsData _analytics;
   bool _hasServerData = false;
+  bool _isHydrating = true;
 
   int? _aimedTotalScore;
   Map<String, int>? _aimedSubjectScores;
@@ -72,10 +75,34 @@ class _ProgressScreenState extends State<ProgressScreen> {
     AuthStorage.instance.completedUnitsNotifier.addListener(_onLocalActivityChanged);
     AuthStorage.instance.dailyFocusCompletedMinutesNotifier.addListener(_onLocalActivityChanged);
     AuthStorage.instance.dailyFocusGoalMinutesNotifier.addListener(_onLocalActivityChanged);
-    unawaited(_loadSavedAim());
-    unawaited(_loadAnalytics());
-    unawaited(ChallengeService.instance.loadCached(userKey: _userKey));
-    unawaited(ChallengeService.instance.refreshFromServer(userKey: _userKey));
+    unawaited(_hydrate(showSkeleton: true));
+  }
+
+  @override
+  void didUpdateWidget(ProgressScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.reloadToken != oldWidget.reloadToken) {
+      unawaited(_hydrate(showSkeleton: true));
+    }
+  }
+
+  Future<void> _hydrate({required bool showSkeleton}) async {
+    if (showSkeleton && mounted && !_isHydrating) {
+      setState(() => _isHydrating = true);
+    }
+
+    await Future.wait([
+      _loadSavedAim(),
+      _loadAnalytics(),
+      ChallengeService.instance.loadCached(userKey: _userKey),
+      ChallengeService.instance
+          .refreshFromServer(userKey: _userKey)
+          .timeout(const Duration(seconds: 7), onTimeout: () => const []),
+    ]);
+
+    if (mounted) {
+      setState(() => _isHydrating = false);
+    }
   }
 
   @override
@@ -143,11 +170,9 @@ class _ProgressScreenState extends State<ProgressScreen> {
   Future<void> _loadAnalytics() async {
     try {
       final cached = await _repository.getCachedAnalytics();
-      if (mounted && cached != null) {
-        setState(() {
-          _analytics = cached;
-          _hasServerData = true;
-        });
+      if (cached != null) {
+        _analytics = cached;
+        _hasServerData = true;
       }
     } catch (_) {
       // Ignore cache read failures
@@ -158,12 +183,15 @@ class _ProgressScreenState extends State<ProgressScreen> {
 
   Future<void> _fetchRemoteAnalytics() async {
     try {
-      final live = await _repository.fetchAnalytics();
+      final live = await _repository
+          .fetchAnalytics()
+          .timeout(const Duration(seconds: 7));
       if (mounted) {
-        setState(() {
-          _analytics = live;
-          _hasServerData = true;
-        });
+        _analytics = live;
+        _hasServerData = true;
+        if (!_isHydrating) {
+          setState(() {});
+        }
       }
     } catch (_) {
       // Offline / unauthenticated fallback keeps real 0-baseline or cached server analytics
@@ -206,7 +234,10 @@ class _ProgressScreenState extends State<ProgressScreen> {
         ? _analytics.stream
         : (widget.user?.stream ?? 'natural');
 
-    return SingleChildScrollView(
+    return AcedexHydrationSwitcher(
+      isLoading: _isHydrating,
+      skeleton: const AcedexProgressSkeleton(),
+      child: SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
       padding: EdgeInsets.only(
         left: 16,
@@ -382,6 +413,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
           ),
         ],
       ),
+    ),
     );
   }
 }

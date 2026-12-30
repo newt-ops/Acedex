@@ -36,10 +36,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   final GlobalKey<AcedexBottomNavBarState> _navBarKey =
       GlobalKey<AcedexBottomNavBarState>();
   int _currentIndex = 0;
-  final Set<int> _loadingTabs = {};
-  final List<int> _reloadKeys = [0, 0, 0, 0, 0];
+  final List<int> _reloadTokens = [0, 0, 0, 0, 0];
 
   bool _handlingSessionExpiry = false;
+  bool _initialStreakChecked = false;
   Timer? _silentSyncTimer;
 
   void _triggerSilentSync() {
@@ -68,16 +68,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     DailyReminderService.instance.setNotificationRouteListener((route) {
       if (mounted && route == '/challenges') {
         Navigator.of(context).pushNamed('/challenges', arguments: widget.user);
-      }
-    });
-    // Brief graceful initial skeleton on Home launch
-    _loadingTabs.add(0);
-    Future.delayed(const Duration(milliseconds: 320), () {
-      if (mounted) {
-        setState(() {
-          _loadingTabs.remove(0);
-        });
-        unawaited(_checkDailyStreak());
       }
     });
   }
@@ -277,26 +267,19 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     });
   }
 
-  /// Triggers canonical 3-dot footer wave loader + screen skeleton reload
+  /// Triggers canonical 3-dot footer wave loader + real in-screen reload.
+  /// Each tab manages its own shimmer skeleton until live data finishes loading.
   void _reloadTab(int index) {
-    if (_loadingTabs.contains(index)) return;
-
-    // Trigger 3-dots action animation in footer bar elevated notch
     _navBarKey.currentState?.triggerThreeDotAction();
-
     setState(() {
-      _loadingTabs.add(index);
-      _reloadKeys[index]++;
+      _reloadTokens[index]++;
     });
+  }
 
-    // Graceful smooth skeleton duration then render fresh live data
-    Future.delayed(const Duration(milliseconds: 550), () {
-      if (mounted) {
-        setState(() {
-          _loadingTabs.remove(index);
-        });
-      }
-    });
+  void _onDashboardHydrated() {
+    if (_initialStreakChecked || !mounted) return;
+    _initialStreakChecked = true;
+    unawaited(_checkDailyStreak());
   }
 
   @override
@@ -330,53 +313,29 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         body: IndexedStack(
           index: _currentIndex,
           children: [
-            AnimatedSwitcher(
-              duration: const Duration(milliseconds: 240),
-              child: _loadingTabs.contains(0)
-                  ? const AcedexDashboardSkeleton(key: ValueKey('skeleton_0'))
-                  : DashboardScreen(
-                      key: ValueKey('screen_0_${_reloadKeys[0]}'),
-                      user: widget.user,
-                      onNavigateToStudy: () => _navigateToTab(1),
-                      onNavigateToAiStudy: () => _navigateToTab(2),
-                    ),
+            DashboardScreen(
+              user: widget.user,
+              reloadToken: _reloadTokens[0],
+              onHydrated: _onDashboardHydrated,
+              onNavigateToStudy: () => _navigateToTab(1),
+              onNavigateToAiStudy: () => _navigateToTab(2),
             ),
-            AnimatedSwitcher(
-              duration: const Duration(milliseconds: 240),
-              child: _loadingTabs.contains(1)
-                  ? const AcedexStudySkeleton(key: ValueKey('skeleton_1'))
-                  : StudyScreen(
-                      key: ValueKey('screen_1_${_reloadKeys[1]}'),
-                      user: widget.user,
-                    ),
+            StudyScreen(
+              user: widget.user,
+              reloadToken: _reloadTokens[1],
             ),
-            AnimatedSwitcher(
-              duration: const Duration(milliseconds: 240),
-              child: _loadingTabs.contains(2)
-                  ? const AcedexAiStudySkeleton(key: ValueKey('skeleton_2'))
-                  : AiStudyScreen(
-                      key: ValueKey('screen_2_${_reloadKeys[2]}'),
-                      user: widget.user,
-                    ),
+            AiStudyScreen(
+              user: widget.user,
+              reloadToken: _reloadTokens[2],
             ),
-            AnimatedSwitcher(
-              duration: const Duration(milliseconds: 240),
-              child: _loadingTabs.contains(3)
-                  ? const AcedexProgressSkeleton(key: ValueKey('skeleton_3'))
-                  : ProgressScreen(
-                      key: ValueKey('screen_3_${_reloadKeys[3]}'),
-                      user: widget.user,
-                    ),
+            ProgressScreen(
+              user: widget.user,
+              reloadToken: _reloadTokens[3],
             ),
-            AnimatedSwitcher(
-              duration: const Duration(milliseconds: 240),
-              child: _loadingTabs.contains(4)
-                  ? const AcedexProfileSkeleton(key: ValueKey('skeleton_4'))
-                  : ProfileScreen(
-                      key: ValueKey('screen_4_${_reloadKeys[4]}'),
-                      user: widget.user,
-                      onSignOut: () => _signOut(context),
-                    ),
+            ProfileScreen(
+              user: widget.user,
+              reloadToken: _reloadTokens[4],
+              onSignOut: () => _signOut(context),
             ),
           ],
         ),

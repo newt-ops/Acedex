@@ -82,6 +82,20 @@ void main() {
           segments.where((s) => s.type == MathSegmentType.text).map((s) => s.content).join(' ');
       expect(combinedText, contains(r'$100 or $50'));
     });
+
+    test('renders standalone numeric LaTeX spans like \$54\$ while keeping currency prose plain', () {
+      final segments = MathContentTokenizer.tokenize(
+        r'Answer is $54$, or $9$, or $-12$, or $3.14$ (not $100 or \$50).',
+      );
+      final inlineMath = segments
+          .where((s) => s.type == MathSegmentType.inlineMath)
+          .map((s) => s.content)
+          .toList();
+      expect(inlineMath, containsAll(['54', '9', '-12', '3.14']));
+      final plainText =
+          segments.where((s) => s.type == MathSegmentType.text).map((s) => s.content).join(' ');
+      expect(plainText, contains(r'$100 or $50'));
+    });
   });
 
   group('AcedexMath Widgets', () {

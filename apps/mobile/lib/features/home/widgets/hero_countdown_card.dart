@@ -14,6 +14,8 @@ import '../../../core/widgets/countdown_widget_service.dart';
 /// - Header: subtle live pulse dot + "STUDY TIME REMAINING" + EUEE target label
 /// - Body: 3 mechanical 3D split-flap tiles (Days / Hours / Mins)
 /// - Footer: honest readiness meter + formatted exam date
+/// - Conditional full-width "Add Widget" button shown only when the home-screen
+///   countdown widget is not yet pinned on the user's phone.
 class HeroCountdownCard extends StatefulWidget {
   final int readinessScore;
   final DateTime? targetDate;
@@ -28,7 +30,8 @@ class HeroCountdownCard extends StatefulWidget {
   State<HeroCountdownCard> createState() => _HeroCountdownCardState();
 }
 
-class _HeroCountdownCardState extends State<HeroCountdownCard> {
+class _HeroCountdownCardState extends State<HeroCountdownCard>
+    with WidgetsBindingObserver {
   static const List<String> _months = [
     'Jan',
     'Feb',
@@ -47,6 +50,7 @@ class _HeroCountdownCardState extends State<HeroCountdownCard> {
   late DateTime _effectiveTarget;
   late Duration _remaining;
   bool _pulseOn = true;
+  bool _isWidgetAdded = false;
   Timer? _tickTimer;
 
   void _recomputeCountdown() {
@@ -64,11 +68,19 @@ class _HeroCountdownCardState extends State<HeroCountdownCard> {
     return '${_months[date.month - 1]} ${date.day}, ${date.year}';
   }
 
+  Future<void> _refreshWidgetStatus() async {
+    final added = await CountdownWidgetService.instance.isWidgetAdded();
+    if (!mounted || added == _isWidgetAdded) return;
+    setState(() => _isWidgetAdded = added);
+  }
+
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _recomputeCountdown();
     unawaited(CountdownWidgetService.instance.syncTargetDate(_effectiveTarget));
+    unawaited(_refreshWidgetStatus());
     _tickTimer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted) return;
       setState(() {
@@ -76,6 +88,13 @@ class _HeroCountdownCardState extends State<HeroCountdownCard> {
         _recomputeCountdown();
       });
     });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_refreshWidgetStatus());
+    }
   }
 
   @override
@@ -93,17 +112,26 @@ class _HeroCountdownCardState extends State<HeroCountdownCard> {
     HapticFeedback.selectionClick();
     await CountdownWidgetService.instance.syncTargetDate(_effectiveTarget);
     final accepted = await CountdownWidgetService.instance.requestPinWidget();
-    if (!mounted || accepted) return;
-    await showAcedexDialog<void>(
-      context,
-      title: 'Add Widget',
-      message: 'Touch and hold your home screen, open Widgets, and pick Acedex.',
-      confirmLabel: 'OK',
-    );
+    if (!mounted) return;
+    if (!accepted) {
+      await showAcedexDialog<void>(
+        context,
+        title: 'Add Widget',
+        message:
+            'Touch and hold your home screen, open Widgets, and pick Acedex.',
+        confirmLabel: 'OK',
+      );
+      return;
+    }
+    // Re-check after launcher pin sheet settles
+    Future<void>.delayed(const Duration(milliseconds: 900), () {
+      if (mounted) unawaited(_refreshWidgetStatus());
+    });
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _tickTimer?.cancel();
     super.dispose();
   }
@@ -113,6 +141,10 @@ class _HeroCountdownCardState extends State<HeroCountdownCard> {
     final isDark = AppColors.isDark(context);
     final primaryColor =
         isDark ? AppColors.accentDark : AppColors.accentLight;
+    final accentText =
+        isDark ? AppColors.darkAccentText : AppColors.lightPrimary;
+    final accentSoft =
+        isDark ? AppColors.accentSoftDark : AppColors.accentSoftLight;
     final surfaceColor = AppColors.cardBackground(context);
     final mutedBg = AppColors.mutedSurface(context);
     final lineBorder = AppColors.border(context);
@@ -136,195 +168,208 @@ class _HeroCountdownCardState extends State<HeroCountdownCard> {
           border: Border.all(color: lineBorder, width: 1),
         ),
         padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // Top row: live status indicator + title + EUEE target
-          Row(
-            children: [
-              AnimatedOpacity(
-                duration: const Duration(milliseconds: 320),
-                opacity: _pulseOn ? 1.0 : 0.3,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Top row: live status indicator + title + EUEE target
+            Row(
+              children: [
+                AnimatedOpacity(
+                  duration: const Duration(milliseconds: 320),
+                  opacity: _pulseOn ? 1.0 : 0.3,
+                  child: Container(
+                    width: 6.5,
+                    height: 6.5,
+                    decoration: BoxDecoration(
+                      color: primaryColor,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 7),
+                Expanded(
+                  child: Text(
+                    'STUDY TIME REMAINING',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.65,
+                      color: subtextColor,
+                    ),
+                  ),
+                ),
+                Tooltip(
+                  message: 'Until EUEE Exam',
+                  child: Semantics(
+                    label: 'Until EUEE Exam',
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        HugeIcon(
+                          icon: HugeIcons.strokeRoundedTarget01,
+                          color: subtextColor,
+                          size: 12,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          'EUEE',
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.45,
+                            color: subtextColor,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 13),
+
+            // Middle row: 3-unit solid emerald split-flap clock
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: _buildFlipUnit(
+                    value: days.toString().padLeft(2, '0'),
+                    label: 'DAYS',
+                    subtextColor: subtextColor,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _buildFlipUnit(
+                    value: hours.toString().padLeft(2, '0'),
+                    label: 'HOURS',
+                    subtextColor: subtextColor,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _buildFlipUnit(
+                    value: mins.toString().padLeft(2, '0'),
+                    label: 'MINS',
+                    subtextColor: subtextColor,
+                  ),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 14),
+
+            // Bottom row: honest readiness bar + exam target date
+            Container(
+              padding: const EdgeInsets.only(top: 11),
+              decoration: BoxDecoration(
+                border: Border(top: BorderSide(color: lineBorder, width: 1)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        '${widget.readinessScore}% Ready',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -0.2,
+                          color: textColor,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                      Text(
+                        _formatTargetDate(_effectiveTarget),
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: -0.1,
+                          color: subtextColor,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(999),
+                    child: Container(
+                      height: 6,
+                      color: mutedBg,
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: TweenAnimationBuilder<double>(
+                          duration: const Duration(milliseconds: 520),
+                          curve: Curves.easeOutCubic,
+                          tween: Tween<double>(begin: 0.0, end: progress),
+                          builder: (context, animatedWidth, _) {
+                            return FractionallySizedBox(
+                              widthFactor: animatedWidth,
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  color: primaryColor,
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            // Full-width Add Widget CTA (shown only when widget is not pinned)
+            if (!_isWidgetAdded) ...[
+              const SizedBox(height: 12),
+              AcedexBounceable(
+                key: const Key('add_countdown_widget_button'),
+                scaleFactor: 0.97,
+                onTap: _onAddWidgetTap,
                 child: Container(
-                  width: 6.5,
-                  height: 6.5,
+                  height: 38,
                   decoration: BoxDecoration(
-                    color: primaryColor,
-                    shape: BoxShape.circle,
+                    color: accentSoft,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: primaryColor.withValues(alpha: 0.28),
+                      width: 1,
+                    ),
                   ),
-                ),
-              ),
-              const SizedBox(width: 7),
-              Expanded(
-                child: Text(
-                  'STUDY TIME REMAINING',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.65,
-                    color: subtextColor,
-                  ),
-                ),
-              ),
-              Tooltip(
-                message: 'Until EUEE Exam',
-                child: Semantics(
-                  label: 'Until EUEE Exam',
+                  alignment: Alignment.center,
                   child: Row(
-                    mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       HugeIcon(
-                        icon: HugeIcons.strokeRoundedTarget01,
-                        color: subtextColor,
-                        size: 12,
+                        icon: HugeIcons.strokeRoundedPlusSignSquare,
+                        color: accentText,
+                        size: 16,
                       ),
-                      const SizedBox(width: 4),
+                      const SizedBox(width: 7),
                       Text(
-                        'EUEE',
+                        'Add Widget',
                         style: TextStyle(
-                          fontSize: 10.5,
+                          fontSize: 12.5,
                           fontWeight: FontWeight.w700,
-                          letterSpacing: 0.45,
-                          color: subtextColor,
+                          color: accentText,
                         ),
                       ),
                     ],
                   ),
                 ),
               ),
-              const SizedBox(width: 8),
-              Tooltip(
-                message: 'Add home widget',
-                child: Semantics(
-                  button: true,
-                  label: 'Add countdown widget to home screen',
-                  child: AcedexBounceable(
-                    key: const Key('add_countdown_widget_button'),
-                    scaleFactor: 0.9,
-                    onTap: _onAddWidgetTap,
-                    child: Container(
-                      width: 26,
-                      height: 26,
-                      decoration: BoxDecoration(
-                        color: mutedBg,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: lineBorder, width: 1),
-                      ),
-                      alignment: Alignment.center,
-                      child: HugeIcon(
-                        icon: HugeIcons.strokeRoundedPlusSignSquare,
-                        color: primaryColor,
-                        size: 14,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
             ],
-          ),
-
-          const SizedBox(height: 13),
-
-          // Middle row: 3-unit solid emerald split-flap clock
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: _buildFlipUnit(
-                  value: days.toString().padLeft(2, '0'),
-                  label: 'DAYS',
-                  subtextColor: subtextColor,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _buildFlipUnit(
-                  value: hours.toString().padLeft(2, '0'),
-                  label: 'HOURS',
-                  subtextColor: subtextColor,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _buildFlipUnit(
-                  value: mins.toString().padLeft(2, '0'),
-                  label: 'MINS',
-                  subtextColor: subtextColor,
-                ),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 14),
-
-          // Bottom row: honest readiness bar + exam target date
-          Container(
-            padding: const EdgeInsets.only(top: 11),
-            decoration: BoxDecoration(
-              border: Border(top: BorderSide(color: lineBorder, width: 1)),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      '${widget.readinessScore}% Ready',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: -0.2,
-                        color: textColor,
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                      ),
-                    ),
-                    Text(
-                      _formatTargetDate(_effectiveTarget),
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: -0.1,
-                        color: subtextColor,
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(999),
-                  child: Container(
-                    height: 6,
-                    color: mutedBg,
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: TweenAnimationBuilder<double>(
-                        duration: const Duration(milliseconds: 520),
-                        curve: Curves.easeOutCubic,
-                        tween: Tween<double>(begin: 0.0, end: progress),
-                        builder: (context, animatedWidth, _) {
-                          return FractionallySizedBox(
-                            widthFactor: animatedWidth,
-                            child: Container(
-                              decoration: BoxDecoration(
-                                color: primaryColor,
-                                borderRadius: BorderRadius.circular(999),
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+          ],
+        ),
       ),
     );
   }

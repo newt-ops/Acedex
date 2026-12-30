@@ -23,6 +23,7 @@ enum _AiStudyPhase { welcome, workspace }
 /// when generating or recalibrating an AI study program.
 class AiStudyScreen extends StatefulWidget {
   final UserProfile? user;
+  final int reloadToken;
   final AiStudyRepository? repository;
   final AcedexAdsRepository? adsRepository;
   final AiTopicProgramOverview? initialOverview;
@@ -31,6 +32,7 @@ class AiStudyScreen extends StatefulWidget {
   const AiStudyScreen({
     super.key,
     this.user,
+    this.reloadToken = 0,
     this.repository,
     this.adsRepository,
     this.initialOverview,
@@ -85,6 +87,14 @@ class _AiStudyScreenState extends State<AiStudyScreen> {
   }
 
   @override
+  void didUpdateWidget(AiStudyScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.reloadToken != oldWidget.reloadToken) {
+      unawaited(_bootstrap(forceSkeleton: true));
+    }
+  }
+
+  @override
   void dispose() {
     AuthStorage.instance.completedUnitsNotifier.removeListener(
       _onExternalUnitCompletionsChanged,
@@ -129,37 +139,45 @@ class _AiStudyScreenState extends State<AiStudyScreen> {
     }
   }
 
-  Future<void> _bootstrap() async {
-    final cachedOverview = await _repository.getCachedOverview();
-    if (mounted && cachedOverview != null) {
-      _applyOverview(cachedOverview);
-      setState(() => _initialLoading = false);
+  Future<void> _bootstrap({bool forceSkeleton = false}) async {
+    if (forceSkeleton && mounted && !_initialLoading) {
+      setState(() => _initialLoading = true);
+    }
 
+    // Load cached overview into memory without dismissing skeleton prematurely;
+    // wait for live API (capped at 7s) so nothing jumps after reveal.
+    final cachedOverview = await _repository.getCachedOverview();
+    if (cachedOverview != null && mounted && _overview == null) {
+      _applyOverview(cachedOverview);
       if (_selectedSubjectCode.isNotEmpty) {
         final cachedMods = await _repository.getCachedSubjectModules(
           _selectedSubjectCode,
         );
-        if (mounted && cachedMods != null && cachedMods.isNotEmpty) {
-          setState(() {
-            _modulesBySubject[_selectedSubjectCode] = cachedMods;
-          });
+        if (cachedMods != null && cachedMods.isNotEmpty) {
+          _modulesBySubject[_selectedSubjectCode] = cachedMods;
         }
       }
     }
 
     try {
-      final liveOverview = await _repository.fetchProgramOverview();
+      final liveOverview = await _repository
+          .fetchProgramOverview()
+          .timeout(const Duration(seconds: 7));
       if (!mounted) return;
       _applyOverview(liveOverview);
+      if (_phase == _AiStudyPhase.workspace &&
+          _selectedSubjectCode.isNotEmpty) {
+        await _loadSubjectModules(_selectedSubjectCode).timeout(
+          const Duration(seconds: 7),
+          onTimeout: () {},
+        );
+      }
+      if (!mounted) return;
       setState(() {
         _initialLoading = false;
         _isOfflineWithoutProgram = false;
         _retryingConnection = false;
       });
-      if (_phase == _AiStudyPhase.workspace &&
-          _selectedSubjectCode.isNotEmpty) {
-        await _loadSubjectModules(_selectedSubjectCode);
-      }
     } catch (e) {
       if (!mounted) return;
       final hadProgram = _overview?.hasProgram ?? false;
@@ -673,10 +691,6 @@ class _AiStudyScreenState extends State<AiStudyScreen> {
 
   @override
   Widget build(BuildContext context) {
-    if (_initialLoading) {
-      return const AcedexAiStudySkeleton();
-    }
-
     final overview =
         _overview ??
         const AiTopicProgramOverview(
@@ -686,26 +700,29 @@ class _AiStudyScreenState extends State<AiStudyScreen> {
           subjectSummaries: [],
         );
 
+    final Widget content;
     switch (_phase) {
       case _AiStudyPhase.welcome:
         if (_isOfflineWithoutProgram) {
-          return AcedexNoInternetView(
+          content = AcedexNoInternetView(
             message: 'Connect to generate your AI plan',
             isRetrying: _retryingConnection,
             onRetry: _retryConnection,
           );
+        } else {
+          content = AiWelcomeView(
+            user: widget.user,
+            canGenerateToday: overview.canGenerateToday,
+            requiresAd: overview.requiresAd,
+            onStartCalibration: _openFullScreenCalibration,
+          );
         }
-        return AiWelcomeView(
-          user: widget.user,
-          canGenerateToday: overview.canGenerateToday,
-          requiresAd: overview.requiresAd,
-          onStartCalibration: _openFullScreenCalibration,
-        );
+        break;
 
       case _AiStudyPhase.workspace:
         final currentModules =
             _modulesBySubject[_selectedSubjectCode.toUpperCase()] ?? const [];
-        return AiTopicWorkspaceView(
+        content = AiTopicWorkspaceView(
           overview: overview,
           selectedSubjectCode: _selectedSubjectCode,
           isSubjectDetailOpen: false,
@@ -722,6 +739,13 @@ class _AiStudyScreenState extends State<AiStudyScreen> {
           onOpenQuickNotes: _openQuickNotesForReference,
           onRecalibrate: _openFullScreenCalibration,
         );
+        break;
     }
+
+    return AcedexHydrationSwitcher(
+      isLoading: _initialLoading,
+      skeleton: const AcedexAiStudySkeleton(),
+      child: content,
+    );
   }
 }

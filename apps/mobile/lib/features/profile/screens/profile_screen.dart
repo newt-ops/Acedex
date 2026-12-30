@@ -8,6 +8,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/ui/ui.dart';
 import '../../../core/updater/services/app_update_service.dart';
 import '../../../core/updater/widgets/app_update_modal.dart';
+import '../../auth/services/auth_service.dart';
 import '../models/profile_models.dart';
 import '../widgets/about_credits_sheet.dart';
 import '../widgets/candidate_avatar_picker_sheet.dart';
@@ -24,11 +25,13 @@ import '../widgets/storage_security_card.dart';
 /// - Full-width Sign Out button with confirmation dialog
 class ProfileScreen extends StatefulWidget {
   final UserProfile? user;
+  final int reloadToken;
   final VoidCallback onSignOut;
 
   const ProfileScreen({
     super.key,
     required this.user,
+    this.reloadToken = 0,
     required this.onSignOut,
   });
 
@@ -38,7 +41,9 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen>
     with SingleTickerProviderStateMixin {
-  late ProfileCandidateRecord _record;
+  ProfileCandidateRecord? _record;
+  bool _isBetaTester = false;
+  bool _isHydrating = true;
 
   String? _toastMessage;
   Timer? _toastTimer;
@@ -46,27 +51,30 @@ class _ProfileScreenState extends State<ProfileScreen>
   late final Animation<Offset> _toastSlide;
   late final Animation<double> _toastFade;
 
+  ProfileCandidateRecord _recordFromUser(UserProfile u) {
+    return ProfileCandidateRecord(
+      name: u.displayName,
+      phone: u.phone ?? '',
+      gender: (u.gender ?? '').toLowerCase() == 'female' ? 'Female' : 'Male',
+      grade: u.grade != null ? 'Grade ${u.grade}' : 'Grade 12',
+      stream: (u.stream ?? '').toLowerCase() == 'social'
+          ? 'Social Science'
+          : 'Natural Science',
+      candidateId: u.acedexId,
+      admissionNo: '',
+      examCenter: '',
+      hall: '',
+      seatNo: '',
+      examWindow: '',
+    );
+  }
+
   @override
   void initState() {
     super.initState();
-    _record = ProfileData.defaultRecord();
-
     if (widget.user != null) {
-      final u = widget.user!;
-      if (u.acedexId.isNotEmpty) {
-        _record = _record.copyWith(candidateId: u.acedexId);
-      }
-      if (u.displayName.isNotEmpty) _record.name = u.displayName;
-      if (u.phone != null && u.phone!.isNotEmpty) _record.phone = u.phone!;
-      if (u.gender != null && u.gender!.isNotEmpty) {
-        _record.gender = u.gender!.toLowerCase() == 'female' ? 'Female' : 'Male';
-      }
-      if (u.grade != null) _record.grade = 'Grade ${u.grade}';
-      if (u.stream != null && u.stream!.isNotEmpty) {
-        _record.stream = u.stream!.toLowerCase() == 'social'
-            ? 'Social Science'
-            : 'Natural Science';
-      }
+      _record = _recordFromUser(widget.user!);
+      _isBetaTester = widget.user!.isBetaTester;
     }
 
     _toastCtrl = AnimationController(
@@ -78,6 +86,49 @@ class _ProfileScreenState extends State<ProfileScreen>
       end: Offset.zero,
     ).animate(CurvedAnimation(parent: _toastCtrl, curve: Curves.easeOutCubic));
     _toastFade = CurvedAnimation(parent: _toastCtrl, curve: Curves.easeOut);
+
+    unawaited(_hydrateProfile(showSkeleton: true));
+  }
+
+  @override
+  void didUpdateWidget(ProfileScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.reloadToken != oldWidget.reloadToken) {
+      unawaited(_hydrateProfile(showSkeleton: true));
+    }
+  }
+
+  Future<void> _hydrateProfile({required bool showSkeleton}) async {
+    if (showSkeleton && mounted && !_isHydrating) {
+      setState(() => _isHydrating = true);
+    }
+
+    UserProfile? resolved = widget.user;
+    await Future.wait([
+      AuthStorage.instance.getAvatar(),
+      AuthStorage.instance.getProfile().then((cached) {
+        resolved ??= cached;
+      }),
+      (() async {
+        try {
+          final live = await AuthService()
+              .getProfile()
+              .timeout(const Duration(seconds: 6), onTimeout: () => null);
+          if (live != null) resolved = live;
+        } catch (_) {
+          // Offline fallback retains cached/passed profile
+        }
+      })(),
+    ]);
+
+    if (!mounted) return;
+    setState(() {
+      if (resolved != null) {
+        _record = _recordFromUser(resolved!);
+        _isBetaTester = resolved!.isBetaTester;
+      }
+      _isHydrating = false;
+    });
   }
 
   @override
@@ -104,17 +155,21 @@ class _ProfileScreenState extends State<ProfileScreen>
   }
 
   void _openAvatarPicker() {
+    final record = _record;
+    if (record == null) return;
     CandidateAvatarPickerSheet.show(
       context,
-      studentName: _record.name,
+      studentName: record.name,
       onShowToast: _showToast,
     );
   }
 
   void _openEditProfile() {
+    final record = _record;
+    if (record == null) return;
     EditRegistrationSheet.show(
       context,
-      record: _record,
+      record: record,
       onSaveRecord: (updated) {
         setState(() => _record = updated);
       },
@@ -123,9 +178,11 @@ class _ProfileScreenState extends State<ProfileScreen>
   }
 
   Future<void> _openShareQr() async {
+    final record = _record;
+    if (record == null) return;
     await ShareQrSheet.show(
       context,
-      record: _record,
+      record: record,
       onShowToast: _showToast,
     );
   }
@@ -186,10 +243,15 @@ class _ProfileScreenState extends State<ProfileScreen>
     final surfaceColor = AppColors.cardBackground(context);
     final raisedBg = isDark ? AppColors.darkRaised : AppColors.lightRaised;
 
-    final formattedPhone =
-        EthiopianPhoneInputFormatter.formatInternational(_record.phone);
+    final record = _record;
+    final formattedPhone = record != null && record.phone.isNotEmpty
+        ? EthiopianPhoneInputFormatter.formatInternational(record.phone)
+        : '';
 
-    return Stack(
+    return AcedexHydrationSwitcher(
+      isLoading: _isHydrating,
+      skeleton: const AcedexProfileSkeleton(),
+      child: Stack(
       children: [
         SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
@@ -338,7 +400,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                                           return StudentAvatarWidget(
                                             avatar: avatar,
                                             size: 55,
-                                            initials: _record.name,
+                                            initials: record?.name ?? 'Student',
                                           );
                                         },
                                       ),
@@ -375,7 +437,9 @@ class _ProfileScreenState extends State<ProfileScreen>
                                     children: [
                                       Flexible(
                                         child: Text(
-                                          _record.name,
+                                          record?.name.isNotEmpty == true
+                                              ? record!.name
+                                              : 'Student',
                                           style: TextStyle(
                                             fontSize: 17.5,
                                             fontWeight: FontWeight.w800,
@@ -411,7 +475,9 @@ class _ProfileScreenState extends State<ProfileScreen>
                                   ),
                                   const SizedBox(height: 3),
                                   Text(
-                                    '${_record.gender} · ${_record.grade} · ${_record.stream}',
+                                    record != null
+                                        ? '${record.gender} · ${record.grade} · ${record.stream}'
+                                        : '—',
                                     style: TextStyle(
                                       fontSize: 11.5,
                                       fontWeight: FontWeight.w600,
@@ -424,7 +490,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                                   Row(
                                     children: [
                                       Text(
-                                        _record.candidateId,
+                                        record?.candidateId ?? '',
                                         style: TextStyle(
                                           fontSize: 11,
                                           fontWeight: FontWeight.w700,
@@ -435,7 +501,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                                           ],
                                         ),
                                       ),
-                                      if (widget.user?.isBetaTester == true) ...[
+                                      if (_isBetaTester) ...[
                                         const SizedBox(width: 8),
                                         Container(
                                           padding: const EdgeInsets.symmetric(
@@ -635,6 +701,7 @@ class _ProfileScreenState extends State<ProfileScreen>
             ),
           ),
       ],
+    ),
     );
   }
 }

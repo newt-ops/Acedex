@@ -607,9 +607,9 @@ class _AcedexWalletSheetState extends State<AcedexWalletSheet> {
 
             Flexible(
               child: _loading && _overview == null
-                  ? const Padding(
-                      padding: EdgeInsets.all(24),
-                      child: Center(child: AcedexDotsLoader()),
+                  ? const SingleChildScrollView(
+                      physics: NeverScrollableScrollPhysics(),
+                      child: AcedexWalletTransactionsSkeleton(),
                     )
                   : SingleChildScrollView(
                       physics: const BouncingScrollPhysics(),

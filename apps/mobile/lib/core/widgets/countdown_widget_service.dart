@@ -29,6 +29,19 @@ class CountdownWidgetService {
     }
   }
 
+  /// Checks whether at least one Acedex countdown widget is currently pinned
+  /// on the user's Android home screen.
+  Future<bool> isWidgetAdded() async {
+    try {
+      final result = await _channel.invokeMethod<bool>('isWidgetAdded');
+      return result ?? false;
+    } on MissingPluginException {
+      return false;
+    } on PlatformException {
+      return false;
+    }
+  }
+
   /// Requests Android's native "Add to Home screen" pin dialog for the widget.
   ///
   /// Returns `true` when the system accepted the pin request, or `false` when

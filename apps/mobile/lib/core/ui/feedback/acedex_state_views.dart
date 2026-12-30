@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
 import '../../theme/app_colors.dart';
 import '../buttons/acedex_button.dart';
+import 'acedex_shimmer.dart';
 
 /// Apple-Style Clean Empty State View
 class AcedexEmptyState extends StatelessWidget {
@@ -79,8 +80,8 @@ class AcedexEmptyState extends StatelessWidget {
   }
 }
 
-/// Shimmer Skeleton Loading Placeholder
-class AcedexSkeletonLoader extends StatefulWidget {
+/// Shimmer Skeleton Loading Placeholder (delegates to unified zero-glow shimmer)
+class AcedexSkeletonLoader extends StatelessWidget {
   final double width;
   final double height;
   final double borderRadius;
@@ -93,50 +94,14 @@ class AcedexSkeletonLoader extends StatefulWidget {
   });
 
   @override
-  State<AcedexSkeletonLoader> createState() => _AcedexSkeletonLoaderState();
-}
-
-class _AcedexSkeletonLoaderState extends State<AcedexSkeletonLoader>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1400),
-    )..repeat(reverse: true);
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-
-    final baseColor = isDark ? AppColors.darkSurface : AppColors.lightSurface;
-    final highlightColor = isDark ? AppColors.darkSkeletonBone : AppColors.lightLine;
-
-    return AnimatedBuilder(
-      animation: _controller,
-      builder: (context, child) {
-        final color = Color.lerp(baseColor, highlightColor, _controller.value);
-        return Container(
-          width: widget.width,
-          height: widget.height,
-          decoration: BoxDecoration(
-            color: color,
-            borderRadius: BorderRadius.circular(widget.borderRadius),
-          ),
-        );
-      },
+    final box = AcedexSkeletonBox(
+      width: width,
+      height: height,
+      borderRadius: borderRadius,
     );
+    if (AcedexShimmerScope.maybeOf(context) != null) return box;
+    return AcedexShimmerScope(child: box);
   }
 }
 

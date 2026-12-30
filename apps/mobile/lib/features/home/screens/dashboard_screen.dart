@@ -7,6 +7,7 @@ import '../../../core/network/api_endpoints.dart';
 import '../../../core/offline/offline_outbox_service.dart';
 import '../../../core/offline/offline_vault_service.dart';
 import '../../../core/storage/auth_storage.dart';
+import '../../../core/ui/feedback/acedex_skeleton.dart';
 import '../../../core/ui/feedback/acedex_toast.dart';
 import '../../progress/models/progress_models.dart';
 import '../../challenges/models/challenge_models.dart';
@@ -21,6 +22,8 @@ import '../widgets/study_plan_section.dart';
 /// Clean Apple-Style Inside Dashboard Screen (Tab 0: Home)
 class DashboardScreen extends StatefulWidget {
   final UserProfile? user;
+  final int reloadToken;
+  final VoidCallback? onHydrated;
   final VoidCallback? onNavigateToStudy;
   final VoidCallback? onNavigateToAiStudy;
   final List<StudyTaskItem>? initialTasks;
@@ -28,10 +31,13 @@ class DashboardScreen extends StatefulWidget {
   final int? initialTotalUnits;
   final double? initialAccuracyPct;
   final DateTime? initialExamDate;
+  final bool? skipInitialSkeleton;
 
   const DashboardScreen({
     super.key,
     this.user,
+    this.reloadToken = 0,
+    this.onHydrated,
     this.onNavigateToStudy,
     this.onNavigateToAiStudy,
     this.initialTasks,
@@ -39,6 +45,7 @@ class DashboardScreen extends StatefulWidget {
     this.initialTotalUnits,
     this.initialAccuracyPct,
     this.initialExamDate,
+    this.skipInitialSkeleton,
   });
 
   @override
@@ -141,6 +148,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   late List<StudyTaskItem> _tasks;
   late final List<FlashcardItem> _flashcards;
+  bool _isHydrating = true;
+  bool _didNotifyInitialHydrated = false;
+
+  bool get _hasInjectedInitialData =>
+      widget.skipInitialSkeleton == true ||
+      widget.initialTasks != null ||
+      widget.initialUnitsMastered != null ||
+      widget.initialTotalUnits != null ||
+      widget.initialAccuracyPct != null ||
+      widget.initialExamDate != null;
 
   @override
   void initState() {
@@ -172,24 +189,139 @@ class _DashboardScreenState extends State<DashboardScreen> {
         : DateTime(now.year + 1, 6, 8, 9, 0);
     _examDate = widget.initialExamDate ?? defaultExamDate;
 
-    if (widget.initialTasks == null) {
-      unawaited(_loadCachedStudyTasks());
-    }
-    unawaited(_fetchLiveDashboardData());
-    unawaited(AuthStorage.instance.getCompletedUnits());
-    unawaited(AuthStorage.instance.loadDailyFocus());
-    unawaited(ChallengeService.instance.loadCached(userKey: _taskStorageKey));
-    unawaited(
-      ChallengeService.instance.refreshFromServer(userKey: _taskStorageKey),
-    );
+    _isHydrating = !_hasInjectedInitialData;
+    unawaited(_hydrateDashboard(showSkeleton: _isHydrating));
   }
 
-  Future<void> _loadCachedStudyTasks() async {
-    final cached = await AuthStorage.instance.getStudyTasks(_taskStorageKey);
-    if (cached != null && mounted && _tasks.isEmpty) {
-      setState(() {
-        _tasks = cached.map(StudyTaskItem.fromJson).toList();
-      });
+  @override
+  void didUpdateWidget(DashboardScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.reloadToken != oldWidget.reloadToken) {
+      unawaited(_hydrateDashboard(showSkeleton: true));
+    }
+  }
+
+  Future<void> _hydrateDashboard({required bool showSkeleton}) async {
+    if (showSkeleton && mounted && !_isHydrating) {
+      setState(() => _isHydrating = true);
+    }
+
+    int nextTotalUnits = _totalUnits;
+    int nextUnitsMastered = _unitsMastered;
+    double nextAccuracyPct = _accuracyPct;
+    DateTime nextExamDate = _examDate;
+    List<StudyTaskItem>? nextTasks;
+
+    Future<void> loadLocal() async {
+      await Future.wait([
+        AuthStorage.instance.getCompletedUnits(),
+        AuthStorage.instance.loadDailyFocus(),
+        if (widget.initialTasks == null)
+          AuthStorage.instance.getStudyTasks(_taskStorageKey).then((cached) {
+            if (cached != null && cached.isNotEmpty) {
+              nextTasks ??= cached.map(StudyTaskItem.fromJson).toList();
+            }
+          }),
+        ChallengeService.instance.loadCached(userKey: _taskStorageKey),
+      ]);
+    }
+
+    Future<void> fetchPulse() async {
+      try {
+        final pulseRes = await ApiClient.instance
+            .get(ApiEndpoints.curriculumPulse, requiresAuth: true)
+            .timeout(const Duration(seconds: 7));
+        final data = pulseRes['data'] ?? pulseRes;
+        nextTotalUnits = (data['totalUnits'] as num?)?.toInt() ?? nextTotalUnits;
+        nextUnitsMastered =
+            (data['unitsMastered'] as num?)?.toInt() ?? nextUnitsMastered;
+        nextAccuracyPct = (data['accuracy'] as num?)?.toDouble() ?? nextAccuracyPct;
+      } catch (_) {
+        final cachedSubjects = await OfflineVaultService.instance.getSubjects(
+          stream: widget.user?.stream,
+        );
+        if (cachedSubjects != null &&
+            cachedSubjects.isNotEmpty &&
+            nextTotalUnits <= 0) {
+          nextTotalUnits = cachedSubjects.length * 10;
+        }
+      }
+    }
+
+    Future<void> fetchCountdown() async {
+      try {
+        final countdownRes = await ApiClient.instance
+            .get(ApiEndpoints.examCountdown, requiresAuth: false)
+            .timeout(const Duration(seconds: 7));
+        final data = countdownRes['data'] ?? countdownRes;
+        final targetStr = data['targetDate'] as String?;
+        if (targetStr != null) {
+          final parsed = DateTime.tryParse(targetStr);
+          if (parsed != null) nextExamDate = parsed;
+        }
+      } catch (_) {
+        // Offline fallback keeps current/default exam date
+      }
+    }
+
+    Future<void> fetchTasks() async {
+      if (widget.initialTasks != null) return;
+      try {
+        final tasksRes = await ApiClient.instance
+            .get(ApiEndpoints.progressTasks, requiresAuth: true)
+            .timeout(const Duration(seconds: 7));
+        final data = tasksRes['data'] ?? tasksRes;
+        final rawTasks = data is Map<String, dynamic> ? data['tasks'] : null;
+        if (rawTasks is List) {
+          final remoteTasks = rawTasks
+              .whereType<Map<String, dynamic>>()
+              .map(StudyTaskItem.fromJson)
+              .where((t) => t.title.isNotEmpty)
+              .toList();
+          if (remoteTasks.isNotEmpty) {
+            nextTasks = remoteTasks;
+            await AuthStorage.instance.saveStudyTasks(
+              _taskStorageKey,
+              remoteTasks.map((t) => t.toJson()).toList(),
+            );
+          } else if (_tasks.isNotEmpty) {
+            unawaited(_persistAndSyncStudyTasks());
+          }
+        }
+      } catch (_) {
+        // Offline fallback keeps cached tasks
+      }
+    }
+
+    Future<void> refreshChallenges() async {
+      try {
+        await ChallengeService.instance
+            .refreshFromServer(userKey: _taskStorageKey)
+            .timeout(const Duration(seconds: 7));
+      } catch (_) {}
+    }
+
+    await Future.wait([
+      loadLocal(),
+      fetchPulse(),
+      fetchCountdown(),
+      fetchTasks(),
+      refreshChallenges(),
+    ]);
+
+    if (!mounted) return;
+    setState(() {
+      _totalUnits = nextTotalUnits;
+      _unitsMastered = nextUnitsMastered;
+      _accuracyPct = nextAccuracyPct;
+      _examDate = nextExamDate;
+      if (nextTasks != null) _tasks = nextTasks!;
+      _isHydrating = false;
+    });
+
+    if (!_didNotifyInitialHydrated) {
+      _didNotifyInitialHydrated = true;
+      widget.onHydrated?.call();
     }
   }
 
@@ -230,87 +362,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   void _onExternalMetricsChanged() {
     if (mounted) setState(() {});
-  }
-
-  Future<void> _fetchLiveDashboardData() async {
-    try {
-      final pulseRes = await ApiClient.instance.get(
-        ApiEndpoints.curriculumPulse,
-        requiresAuth: true,
-      );
-      final data = pulseRes['data'] ?? pulseRes;
-      if (mounted) {
-        setState(() {
-          _totalUnits = (data['totalUnits'] as num?)?.toInt() ?? _totalUnits;
-          _unitsMastered =
-              (data['unitsMastered'] as num?)?.toInt() ?? _unitsMastered;
-          _accuracyPct = (data['accuracy'] as num?)?.toDouble() ?? _accuracyPct;
-        });
-      }
-    } catch (_) {
-      // Offline fallback: preserve track-scoped local mastered getter
-      final cachedSubjects = await OfflineVaultService.instance.getSubjects(
-        stream: widget.user?.stream,
-      );
-      if (mounted &&
-          cachedSubjects != null &&
-          cachedSubjects.isNotEmpty &&
-          _totalUnits <= 0) {
-        setState(() {
-          _totalUnits = cachedSubjects.length * 10;
-        });
-      }
-    }
-
-    try {
-      final countdownRes = await ApiClient.instance.get(
-        ApiEndpoints.examCountdown,
-        requiresAuth: false,
-      );
-      final data = countdownRes['data'] ?? countdownRes;
-      final targetStr = data['targetDate'] as String?;
-      if (targetStr != null && mounted) {
-        final parsed = DateTime.tryParse(targetStr);
-        if (parsed != null) {
-          setState(() {
-            _examDate = parsed;
-          });
-        }
-      }
-    } catch (_) {
-      // Offline fallback: June 8, 2026
-    }
-
-    if (widget.initialTasks == null) {
-      try {
-        final tasksRes = await ApiClient.instance.get(
-          ApiEndpoints.progressTasks,
-          requiresAuth: true,
-        );
-        final data = tasksRes['data'] ?? tasksRes;
-        final rawTasks = data is Map<String, dynamic> ? data['tasks'] : null;
-        if (rawTasks is List && mounted) {
-          final remoteTasks = rawTasks
-              .whereType<Map<String, dynamic>>()
-              .map(StudyTaskItem.fromJson)
-              .where((t) => t.title.isNotEmpty)
-              .toList();
-          if (remoteTasks.isNotEmpty) {
-            setState(() {
-              _tasks = remoteTasks;
-            });
-            await AuthStorage.instance.saveStudyTasks(
-              _taskStorageKey,
-              remoteTasks.map((t) => t.toJson()).toList(),
-            );
-          } else if (_tasks.isNotEmpty) {
-            unawaited(_persistAndSyncStudyTasks());
-          }
-        }
-      } catch (_) {
-        // Offline fallback: keep local cached tasks
-      }
-    }
   }
 
   void _onToggleStanding() {
@@ -391,7 +442,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
+    return AcedexHydrationSwitcher(
+      isLoading: _isHydrating,
+      skeleton: const AcedexDashboardSkeleton(),
+      child: Stack(
       children: [
         if (widget.user?.displayName.isNotEmpty == true)
           ExcludeSemantics(
@@ -476,6 +530,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ),
         ),
       ],
+    ),
     );
   }
 }

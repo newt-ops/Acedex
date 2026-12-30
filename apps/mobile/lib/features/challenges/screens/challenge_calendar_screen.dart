@@ -26,6 +26,7 @@ class ChallengeCalendarScreen extends StatefulWidget {
 class _ChallengeCalendarScreenState extends State<ChallengeCalendarScreen>
     with WidgetsBindingObserver {
   ReminderReliabilityStatus _reliability = const ReminderReliabilityStatus();
+  bool _isHydrating = true;
 
   String get _userKey {
     final id = widget.user?.id.trim() ?? '';
@@ -63,12 +64,18 @@ class _ChallengeCalendarScreenState extends State<ChallengeCalendarScreen>
   }
 
   Future<void> _init() async {
-    await ChallengeService.instance.loadCached(userKey: _userKey);
-    final status = await DailyReminderService.instance.getReliabilityStatus();
+    await Future.wait([
+      ChallengeService.instance.loadCached(userKey: _userKey),
+      ChallengeService.instance
+          .refreshFromServer(userKey: _userKey)
+          .timeout(const Duration(seconds: 7), onTimeout: () => const []),
+      DailyReminderService.instance.getReliabilityStatus().then((status) {
+        _reliability = status;
+      }),
+    ]);
     if (mounted) {
-      setState(() => _reliability = status);
+      setState(() => _isHydrating = false);
     }
-    unawaited(ChallengeService.instance.refreshFromServer(userKey: _userKey));
   }
 
   Future<void> _openCreate({StudyChallenge? editing}) async {
@@ -266,7 +273,10 @@ class _ChallengeCalendarScreenState extends State<ChallengeCalendarScreen>
             ),
           ],
         ),
-        body: ValueListenableBuilder<List<StudyChallenge>>(
+        body: AcedexHydrationSwitcher(
+          isLoading: _isHydrating,
+          skeleton: const AcedexChallengeCalendarSkeleton(),
+          child: ValueListenableBuilder<List<StudyChallenge>>(
           valueListenable: ChallengeService.instance.challengesNotifier,
           builder: (context, challenges, _) {
             StudyChallenge? active;
@@ -885,6 +895,7 @@ class _ChallengeCalendarScreenState extends State<ChallengeCalendarScreen>
               ),
             );
           },
+        ),
         ),
       ),
     );

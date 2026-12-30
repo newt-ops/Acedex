@@ -208,8 +208,12 @@ class MathContentTokenizer {
     if (openIdx > 0 && RegExp(r'[0-9]').hasMatch(full[openIdx - 1])) {
       return false;
     }
-    // If starts with digits only (e.g. "100 and " -> "$100 and $200"), require math markers inside.
-    if (RegExp(r'^\d[\d,.]*(?:\s+[a-zA-Z]{2,}|$)').hasMatch(inner)) {
+    // Pure standalone numeric LaTeX like `$54$`, `$-12$`, `$3.14$` should render as math.
+    if (RegExp(r'^[+-]?\d[\d,.]*$').hasMatch(inner)) {
+      return true;
+    }
+    // If starts with digits followed by prose words (e.g. "$100 or \$50"), require math markers inside.
+    if (RegExp(r'^\d[\d,.]*\s+[a-zA-Z]{2,}').hasMatch(inner)) {
       return RegExp(r'\\[a-zA-Z]+').hasMatch(inner) ||
           inner.contains('^') ||
           inner.contains('_') ||

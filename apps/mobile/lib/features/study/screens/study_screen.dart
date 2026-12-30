@@ -36,11 +36,13 @@ import '../widgets/unit_quick_notes_sheet.dart';
 /// - Bottom padding set to 130px to scroll clear of concave floating navigation bar.
 class StudyScreen extends StatefulWidget {
   final UserProfile? user;
+  final int reloadToken;
   final Map<String, SubjectCurriculum>? initialCurriculum;
 
   const StudyScreen({
     super.key,
     this.user,
+    this.reloadToken = 0,
     this.initialCurriculum,
   });
 
@@ -77,8 +79,11 @@ class _StudyScreenState extends State<StudyScreen> {
     if (widget.initialCurriculum != null && widget.initialCurriculum!.isNotEmpty) {
       _curriculumMap = Map.from(widget.initialCurriculum!);
       _activeSubjectId = _curriculumMap.keys.first;
+      _isLoading = false;
+    } else {
+      _isLoading = true;
+      unawaited(_fetchLiveCurriculum());
     }
-    _fetchLiveCurriculum();
   }
 
   @override
@@ -222,6 +227,10 @@ class _StudyScreenState extends State<StudyScreen> {
       _isLoading = true;
       _errorMessage = null;
       _fetchLiveCurriculum();
+    } else if (widget.reloadToken != oldWidget.reloadToken) {
+      _isLoading = true;
+      _errorMessage = null;
+      unawaited(_fetchLiveCurriculum(forceSkeleton: true));
     }
   }
 
@@ -239,24 +248,28 @@ class _StudyScreenState extends State<StudyScreen> {
     );
   }
 
-  /// Synchronize curriculum subjects and units from backend API
-  Future<void> _fetchLiveCurriculum() async {
+  /// Synchronize curriculum subjects and active subject's units before
+  /// dismissing the skeleton (prevents two-stage spinner flicker).
+  Future<void> _fetchLiveCurriculum({bool forceSkeleton = false}) async {
     final grade = _selectedGrade;
     final stream = _studentStream;
 
-    if (_curriculumMap.isEmpty) {
-      setState(() {
-        _isLoading = true;
-        _errorMessage = null;
-      });
+    if (forceSkeleton || _curriculumMap.isEmpty) {
+      if (mounted) {
+        setState(() {
+          _isLoading = true;
+          _errorMessage = null;
+        });
+      }
     }
 
     try {
-      // 1. Fetch Subjects for this grade and stream from API
-      final subjRes = await ApiClient.instance.get(
-        ApiEndpoints.curriculumSubjects(grade: grade, stream: stream),
-        requiresAuth: false,
-      );
+      final subjRes = await ApiClient.instance
+          .get(
+            ApiEndpoints.curriculumSubjects(grade: grade, stream: stream),
+            requiresAuth: false,
+          )
+          .timeout(const Duration(seconds: 7));
       final subjData = subjRes['data'] ?? subjRes;
       if (subjData is List && subjData.isNotEmpty) {
         await _applySubjectsList(subjData);
@@ -914,32 +927,9 @@ class _StudyScreenState extends State<StudyScreen> {
     final isDark = theme.brightness == Brightness.dark;
     final primaryColor = theme.colorScheme.primary;
 
-    // Loading State
-    if (_isLoading && _curriculumMap.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 80),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              AcedexDotsLoader(
-                color: isDark ? AppColors.accentDark : AppColors.emerald,
-                dotSize: 6.0,
-                gap: 4.5,
-              ),
-              const SizedBox(height: 14),
-              Text(
-                'Loading Grade $_selectedGrade Curriculum...',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: isDark ? AppColors.darkSecondaryText : AppColors.lightSecondaryText,
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
+    // Full-screen shimmer skeleton until both subjects and active units finish
+    if (_isLoading && (_curriculumMap.isEmpty || _activeSubject.units.isEmpty)) {
+      return AcedexStudySkeleton(isGridMode: _isGridView);
     }
 
     // Error State

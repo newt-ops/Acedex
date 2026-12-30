@@ -1295,8 +1295,8 @@ class _AiTopicWorkspaceViewState extends State<AiTopicWorkspaceView> {
 
           if (widget.isLoadingModules && sortedModules.isEmpty)
             const Padding(
-              padding: EdgeInsets.symmetric(vertical: 28),
-              child: AcedexSkeletonList(itemCount: 4),
+              padding: EdgeInsets.symmetric(vertical: 12),
+              child: AcedexAiModulesSkeleton(),
             )
           else if (widget.modulesError != null && sortedModules.isEmpty)
             Container(

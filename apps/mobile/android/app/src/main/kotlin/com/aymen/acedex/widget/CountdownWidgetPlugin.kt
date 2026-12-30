@@ -28,12 +28,26 @@ object CountdownWidgetPlugin {
                     result.success(isPinSupported(context))
                 }
 
+                "isWidgetAdded" -> {
+                    result.success(isWidgetAdded(context))
+                }
+
                 "requestPinWidget" -> {
                     result.success(requestPinWidget(context))
                 }
 
                 else -> result.notImplemented()
             }
+        }
+    }
+
+    private fun isWidgetAdded(context: Context): Boolean {
+        return try {
+            val appWidgetManager = AppWidgetManager.getInstance(context)
+            val provider = ComponentName(context, EueeCountdownWidgetProvider::class.java)
+            appWidgetManager.getAppWidgetIds(provider).isNotEmpty()
+        } catch (_: Exception) {
+            false
         }
     }
 

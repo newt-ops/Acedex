@@ -17,6 +17,10 @@ class ChallengeService {
       ValueNotifier<List<StudyChallenge>>([]);
 
   String? _loadedUserKey;
+  bool _hasHydrated = false;
+
+  /// True once at least one cache load or server refresh has completed.
+  bool get hasHydrated => _hasHydrated;
 
   StudyChallenge? get activeChallenge {
     for (final c in challengesNotifier.value) {
@@ -81,6 +85,7 @@ class ChallengeService {
         .where((c) => c.id.isNotEmpty)
         .toList();
     challengesNotifier.value = List<StudyChallenge>.unmodifiable(items);
+    _hasHydrated = true;
     return items;
   }
 
@@ -89,7 +94,10 @@ class ChallengeService {
     _loadedUserKey = key;
     try {
       final token = await AuthStorage.instance.getToken();
-      if (token == null || token.isEmpty) return challengesNotifier.value;
+      if (token == null || token.isEmpty) {
+        _hasHydrated = true;
+        return challengesNotifier.value;
+      }
 
       final res = await ApiClient.instance.get(
         ApiEndpoints.challenges,
@@ -103,10 +111,13 @@ class ChallengeService {
             .map(StudyChallenge.fromJson)
             .toList();
         await _persistAndSyncNative(key, parsed);
+        _hasHydrated = true;
         return parsed;
       }
     } catch (_) {
       // Offline fallback: retain cached challenges
+    } finally {
+      _hasHydrated = true;
     }
     return challengesNotifier.value;
   }

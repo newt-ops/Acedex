@@ -71,16 +71,21 @@ void main() {
     expect(sampleText.style?.color, Colors.white);
   });
 
-  testWidgets('Add widget button syncs target date and calls requestPinWidget',
+  testWidgets('Add widget button shows only when not pinned, syncs target date, and calls requestPinWidget',
       (tester) async {
     const channel = MethodChannel('com.aymen.acedex/countdown_widget');
     final calls = <String>[];
     var pinResult = true;
+    var widgetAdded = false;
 
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
       calls.add(call.method);
-      if (call.method == 'requestPinWidget') return pinResult;
+      if (call.method == 'isWidgetAdded') return widgetAdded;
+      if (call.method == 'requestPinWidget') {
+        if (pinResult) widgetAdded = true;
+        return pinResult;
+      }
       return true;
     });
     addTearDown(() {
@@ -103,23 +108,60 @@ void main() {
     await tester.pump();
 
     expect(find.byKey(const Key('add_countdown_widget_button')), findsOneWidget);
-    expect(calls, contains('syncTargetDate'));
-
-    calls.clear();
-    await tester.tap(find.byKey(const Key('add_countdown_widget_button')));
-    await tester.pumpAndSettle();
-
-    expect(calls, containsAll(['syncTargetDate', 'requestPinWidget']));
-    expect(find.text('Add Widget'), findsNothing);
+    expect(find.text('Add Widget'), findsOneWidget);
+    expect(calls, containsAll(['syncTargetDate', 'isWidgetAdded']));
 
     // Fallback instructions dialog when launcher does not support pinning
+    calls.clear();
     pinResult = false;
     await tester.tap(find.byKey(const Key('add_countdown_widget_button')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Add Widget'), findsOneWidget);
+    expect(calls, containsAll(['syncTargetDate', 'requestPinWidget']));
+    expect(find.text('OK'), findsOneWidget);
     await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();
-    expect(find.text('Add Widget'), findsNothing);
+    expect(find.text('OK'), findsNothing);
+
+    // Accepted pin hides the Add Widget button after status refresh
+    calls.clear();
+    pinResult = true;
+    await tester.tap(find.byKey(const Key('add_countdown_widget_button')));
+    await tester.pump(const Duration(milliseconds: 950));
+    await tester.pump();
+
+    expect(calls, containsAll(['syncTargetDate', 'requestPinWidget', 'isWidgetAdded']));
+    expect(find.byKey(const Key('add_countdown_widget_button')), findsNothing);
+  });
+
+  testWidgets('Add widget button is hidden initially when widget is already added',
+      (tester) async {
+    const channel = MethodChannel('com.aymen.acedex/countdown_widget');
+
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'isWidgetAdded') return true;
+      return true;
+    });
+    addTearDown(() {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, null);
+    });
+
+    final futureTarget = DateTime.now().add(const Duration(days: 30));
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: Scaffold(
+          body: HeroCountdownCard(
+            readinessScore: 50,
+            targetDate: futureTarget,
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.byKey(const Key('add_countdown_widget_button')), findsNothing);
   });
 }
