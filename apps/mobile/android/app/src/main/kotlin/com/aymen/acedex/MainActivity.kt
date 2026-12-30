@@ -5,6 +5,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import com.aymen.acedex.pdf.MockExamPdfPlugin
 import com.aymen.acedex.reminders.ReminderScheduler
 import com.aymen.acedex.updater.AppUpdaterPlugin
 import com.aymen.acedex.widget.CountdownWidgetPlugin
@@ -39,6 +40,8 @@ class MainActivity : FlutterFragmentActivity() {
         initialLaunchRoute = intent?.getStringExtra("route")
         AppUpdaterPlugin.register(applicationContext, flutterEngine.dartExecutor.binaryMessenger)
         CountdownWidgetPlugin.register(applicationContext, flutterEngine.dartExecutor.binaryMessenger)
+        // Use Activity context for PrintManager (Android requires Activity context to launch print UI)
+        MockExamPdfPlugin.register(this, flutterEngine.dartExecutor.binaryMessenger)
 
         val channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL)
         reminderChannel = channel

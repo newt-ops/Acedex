@@ -1,6 +1,6 @@
 {
   "name": "@acedex/api",
-  "version": "1.9.0",
+  "version": "1.10.0",
   "description": "Acedex Express & TypeScript backend API",
   "main": "dist/server.js",
   "scripts": {
@@ -13,6 +13,7 @@
     "seed:curriculum": "tsx src/scripts/seed-curriculum.ts",
     "compile:topics": "tsx src/scripts/compile-topics.ts",
     "seed:topics": "tsx src/scripts/seed-topics.ts",
+    "seed:mock-exams": "tsx src/scripts/seed-mock-exams.ts",
     "seed:store": "tsx src/scripts/seed-store-app.ts",
     "test": "vitest run",
     "test:watch": "vitest",

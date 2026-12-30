@@ -52,6 +52,22 @@ class ApiEndpoints {
   static String challengeDay(String id, int dayNumber) =>
       '/api/v1/challenges/$id/days/$dayNumber';
 
+  // Mock Exams & Print-Ready EUEE Booklets
+  static String mockExams({String? stream}) {
+    if (stream != null && stream.isNotEmpty) {
+      return '/api/v1/mock-exams?stream=${Uri.encodeQueryComponent(stream)}';
+    }
+    return '/api/v1/mock-exams';
+  }
+  static String mockExamUnlock(String examCode) =>
+      '/api/v1/mock-exams/${Uri.encodeComponent(examCode.toUpperCase())}/unlock';
+  static String mockExamPaper(String examCode) =>
+      '/api/v1/mock-exams/${Uri.encodeComponent(examCode.toUpperCase())}/paper';
+  static String mockExamSubmit(String examCode) =>
+      '/api/v1/mock-exams/${Uri.encodeComponent(examCode.toUpperCase())}/submit';
+  static String mockExamAttempts(String examCode) =>
+      '/api/v1/mock-exams/${Uri.encodeComponent(examCode.toUpperCase())}/attempts';
+
   // AI Cross-Grade Topic Study & Gemini Planner
   static const String topicProgram = '/api/v1/topics/program';
   static const String topicsOfflineBundle = '/api/v1/topics/offline-bundle';

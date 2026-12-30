@@ -7,6 +7,7 @@ import { RewardType } from './ads';
 
 export const EconomyStoreItemKeySchema = z.enum([
   'unit_assessment',
+  'mock_exam',
   'exam_ticket',
   'offline_pack',
   'streak_repair',
@@ -64,6 +65,7 @@ export interface WalletOverviewResponse {
   aiPlanPasses: number;
   assessmentPasses: number;
   unlockedAssessmentUnits?: string[];
+  unlockedMockExams?: string[];
   unlockedBadges: string[];
   storeCatalog: EconomyStoreItem[];
   recentTransactions: CoinTransactionItem[];

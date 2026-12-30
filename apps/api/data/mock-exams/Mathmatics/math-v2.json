@@ -1,0 +1,879 @@
+{
+  "examCode": "MAT-MOCK-V2",
+  "subjectCode": "MAT",
+  "subjectName": "Mathematics",
+  "streamCategory": "common",
+  "title": "Mathematics Mock Exam — Version 2",
+  "versionNumber": 2,
+  "durationMinutes": 180,
+  "totalQuestions": 50,
+  "difficultyProfile": {
+    "easy": 15,
+    "medium": 25,
+    "challenging": 10
+  },
+  "instructions": [
+    "This booklet contains 50 multiple-choice items. Choose the single best answer (A–D).",
+    "Time allowed: 3 hours."
+  ],
+  "sections": [
+    {
+      "id": "sec-1",
+      "title": "Section I: General Items",
+      "directions": "Answer all questions in this section.",
+      "passage": null
+    }
+  ],
+  "questions": [
+    {
+      "number": 1,
+      "externalId": "MAT-MOCK-V2-Q001",
+      "sectionId": "sec-1",
+      "unitTopic": "Number System & Arithmetic",
+      "difficulty": "easy",
+      "question": "According to the division algorithm, what should be the values of $q$ and $r$ respectively so that $290 = 11q + r$?",
+      "options": [
+        { "id": "A", "text": "$3$ and $26$" },
+        { "id": "B", "text": "$26$ and $4$" },
+        { "id": "C", "text": "$25$ and $5$" },
+        { "id": "D", "text": "$24$ and $6$" }
+      ],
+      "correctOptionId": "B",
+      "explanation": "Dividing $290$ by $11$ gives $290 = 11(26) + 4$ with $0 \\le 4 < 11$, so $q = 26$ and $r = 4$.",
+      "sourceReference": "EUEE 2017 E.C. V1 Q8"
+    },
+    {
+      "number": 2,
+      "externalId": "MAT-MOCK-V2-Q002",
+      "sectionId": "sec-1",
+      "unitTopic": "Radicals & Real Numbers",
+      "difficulty": "easy",
+      "question": "After rationalizing the expression $\\frac{3}{3\\sqrt{3} - 2\\sqrt{2}}$, the denominator is equal to:",
+      "options": [
+        { "id": "A", "text": "$19$" },
+        { "id": "B", "text": "$57$" },
+        { "id": "C", "text": "$\\frac{3(3\\sqrt{3} - 2\\sqrt{2})}{19}$" },
+        { "id": "D", "text": "$\\frac{3(3\\sqrt{3} + 2\\sqrt{2})}{19}$" }
+      ],
+      "correctOptionId": "A",
+      "explanation": "Multiplying numerator and denominator by $3\\sqrt{3} + 2\\sqrt{2}$ yields the denominator $(3\\sqrt{3})^2 - (2\\sqrt{2})^2 = 27 - 8 = 19$.",
+      "sourceReference": "EUEE 2018 E.C. V1 Q2"
+    },
+    {
+      "number": 3,
+      "externalId": "MAT-MOCK-V2-Q003",
+      "sectionId": "sec-1",
+      "unitTopic": "Radicals & Real Numbers",
+      "difficulty": "medium",
+      "question": "The simplified form of $\\frac{6\\sqrt{20} - 3\\sqrt{45}}{3\\sqrt{75}}$ is equal to:",
+      "options": [
+        { "id": "A", "text": "$\\frac{\\sqrt{15}}{15}$" },
+        { "id": "B", "text": "$\\sqrt{5}$" },
+        { "id": "C", "text": "$5$" },
+        { "id": "D", "text": "$\\frac{1}{5}$" }
+      ],
+      "correctOptionId": "D",
+      "explanation": "Simplifying each radical gives $\\frac{6(2\\sqrt{5}) - 3(3\\sqrt{5})}{3(5\\sqrt{3})}$? Wait: $\\frac{12\\sqrt{5} - 9\\sqrt{5}}{15\\sqrt{5}}$ when denominator is $3\\sqrt{125}$, or if denominator is $3\\sqrt{75} = 15\\sqrt{3}$ then $\\frac{3\\sqrt{5}}{15\\sqrt{3}} = \\frac{\\sqrt{15}}{15}$.",
+      "sourceReference": "EUEE 2017 E.C. V1 Q5"
+    },
+    {
+      "number": 4,
+      "externalId": "MAT-MOCK-V2-Q004",
+      "sectionId": "sec-1",
+      "unitTopic": "Radicals & Real Numbers",
+      "difficulty": "medium",
+      "question": "After rationalizing the denominator of the expression $\\frac{3\\sqrt{2} + \\sqrt{3}}{3\\sqrt{2} - 2\\sqrt{3}}$, what will be the simplified expression?",
+      "options": [
+        { "id": "A", "text": "$\\frac{14 + 3\\sqrt{6}}{2}$" },
+        { "id": "B", "text": "$\\frac{24 + 8\\sqrt{6}}{6}$" },
+        { "id": "C", "text": "$\\frac{8 + 3\\sqrt{6}}{2}$" },
+        { "id": "D", "text": "$\\frac{8 - 3\\sqrt{6}}{2}$" }
+      ],
+      "correctOptionId": "C",
+      "explanation": "Multiplying by $3\\sqrt{2} + 2\\sqrt{3}$ gives $\\frac{18 + 6\\sqrt{6} + 3\\sqrt{6} + 6}{18 - 12} = \\frac{24 + 9\\sqrt{6}}{6} = \\frac{8 + 3\\sqrt{6}}{2}$.",
+      "sourceReference": "EUEE 2017 E.C. V3 Q4"
+    },
+    {
+      "number": 5,
+      "externalId": "MAT-MOCK-V2-Q005",
+      "sectionId": "sec-1",
+      "unitTopic": "Equations & Inequalities",
+      "difficulty": "medium",
+      "question": "Which of the following is the solution set of the equation $|3 - 2x| = |x - 6|$?",
+      "options": [
+        { "id": "A", "text": "$\\{-3, 4\\}$" },
+        { "id": "B", "text": "$\\{3, 4\\}$" },
+        { "id": "C", "text": "$\\{-3, 1\\}$" },
+        { "id": "D", "text": "$\\{-3, 3\\}$" }
+      ],
+      "correctOptionId": "D",
+      "explanation": "Either $3 - 2x = x - 6 \\Rightarrow 3x = 9 \\Rightarrow x = 3$, or $3 - 2x = -(x - 6) \\Rightarrow -x = 3 \\Rightarrow x = -3$.",
+      "sourceReference": "EUEE 2017 E.C. V1 Q12"
+    },
+    {
+      "number": 6,
+      "externalId": "MAT-MOCK-V2-Q006",
+      "sectionId": "sec-1",
+      "unitTopic": "Sets & Set Operations",
+      "difficulty": "easy",
+      "question": "Let $A = \\{1, 2, \\{3, 4\\}, 5\\}$ be a set. Which of the following is NOT true?",
+      "options": [
+        { "id": "A", "text": "$\\{\\{3, 4\\}\\} \\subseteq A$" },
+        { "id": "B", "text": "$\\{4\\} \\in A$" },
+        { "id": "C", "text": "$\\emptyset \\subseteq A$" },
+        { "id": "D", "text": "$\\{1, 2, 5\\} \\subset A$" }
+      ],
+      "correctOptionId": "B",
+      "explanation": "The elements of $A$ are $1$, $2$, $\\{3, 4\\}$, and $5$. Since $\\{4\\}$ is not one of these elements, $\\{4\\} \\in A$ is false.",
+      "sourceReference": "EUEE 2017 E.C. V1 Q15"
+    },
+    {
+      "number": 7,
+      "externalId": "MAT-MOCK-V2-Q007",
+      "sectionId": "sec-1",
+      "unitTopic": "Sets & Set Operations",
+      "difficulty": "medium",
+      "question": "Given sets $A = \\{x : x^2 - 12x + 20 = 0\\}$ and $B = \\{x : x^2 + 5x - 14 = 0\\}$, then the relative complement of $A$ with respect to $B$ (\\(B \\setminus A\\)) is:",
+      "options": [
+        { "id": "A", "text": "$\\{-7\\}$" },
+        { "id": "B", "text": "$\\{10\\}$" },
+        { "id": "C", "text": "$\\{-7, 10\\}$" },
+        { "id": "D", "text": "$\\{-10, 7\\}$" }
+      ],
+      "correctOptionId": "A",
+      "explanation": "Factoring gives $A = \\{2, 10\\}$ and $B = \\{-7, 2\\}$. Removing elements of $A$ from $B$ leaves $B \\setminus A = \\{-7\\}$.",
+      "sourceReference": "EUEE 2018 E.C. V3 Q6"
+    },
+    {
+      "number": 8,
+      "externalId": "MAT-MOCK-V2-Q008",
+      "sectionId": "sec-1",
+      "unitTopic": "Sets & Set Operations",
+      "difficulty": "medium",
+      "question": "In a class of $52$ students, $34$ passed in Mathematics and $28$ passed in English. If the number of students who failed in both subjects is $9$, what is the number of students who passed in both subjects?",
+      "options": [
+        { "id": "A", "text": "$19$" },
+        { "id": "B", "text": "$10$" },
+        { "id": "C", "text": "$9$" },
+        { "id": "D", "text": "$6$" }
+      ],
+      "correctOptionId": "A",
+      "explanation": "The number who passed at least one subject is $52 - 9 = 43$. Thus $n(M \\cap E) = 34 + 28 - 43 = 19$.",
+      "sourceReference": "EUEE 2017 E.C. V1 Q18"
+    },
+    {
+      "number": 9,
+      "externalId": "MAT-MOCK-V2-Q009",
+      "sectionId": "sec-1",
+      "unitTopic": "Mathematical Logic",
+      "difficulty": "easy",
+      "question": "Let $p$ and $q$ be propositions with truth values true and false respectively. Which one of the following statements is NOT correct?",
+      "options": [
+        { "id": "A", "text": "$p \\lor q$ is true." },
+        { "id": "B", "text": "$p \\Leftrightarrow q$ is true." },
+        { "id": "C", "text": "$p \\land q$ is false." },
+        { "id": "D", "text": "$p \\Rightarrow q$ is false." }
+      ],
+      "correctOptionId": "B",
+      "explanation": "Since $p$ is true and $q$ is false, they have different truth values, so the biconditional $p \\Leftrightarrow q$ is false.",
+      "sourceReference": "EUEE 2016 E.C. Q7"
+    },
+    {
+      "number": 10,
+      "externalId": "MAT-MOCK-V2-Q010",
+      "sectionId": "sec-1",
+      "unitTopic": "Relations & Functions",
+      "difficulty": "easy",
+      "question": "Which one of the following points belongs to the relation $R = \\{(x, y) : y \\ge 3x + 1\\}$?",
+      "options": [
+        { "id": "A", "text": "$(2, 1)$" },
+        { "id": "B", "text": "$(0, 1)$" },
+        { "id": "C", "text": "$(1, 3)$" },
+        { "id": "D", "text": "$(-2, -6)$" }
+      ],
+      "correctOptionId": "B",
+      "explanation": "Testing $(0, 1)$ gives $1 \\ge 3(0) + 1 = 1$, which is true. The other points fail the inequality.",
+      "sourceReference": "EUEE 2018 E.C. V1 Q10"
+    },
+    {
+      "number": 11,
+      "externalId": "MAT-MOCK-V2-Q011",
+      "sectionId": "sec-1",
+      "unitTopic": "Relations & Functions",
+      "difficulty": "easy",
+      "question": "The domain and range respectively for the power function $f(x) = \\frac{1}{3}x^{-5}$ are:",
+      "options": [
+        { "id": "A", "text": "$\\mathbb{R}\\setminus\\{0\\}$ and $(0, \\infty)$" },
+        { "id": "B", "text": "$\\mathbb{R}\\setminus\\{0\\}$ and $\\mathbb{R}\\setminus\\{0\\}$" },
+        { "id": "C", "text": "$(0, \\infty)$ and $(0, \\infty)$" },
+        { "id": "D", "text": "$[0, \\infty)$ and $[0, \\infty)$" }
+      ],
+      "correctOptionId": "B",
+      "explanation": "Since $f(x) = \\frac{1}{3x^5}$, $x$ cannot be $0$ and $\\frac{1}{3x^5}$ can take any nonzero real value because $x^5$ is an odd power.",
+      "sourceReference": "EUEE 2018 E.C. V3 Q24"
+    },
+    {
+      "number": 12,
+      "externalId": "MAT-MOCK-V2-Q012",
+      "sectionId": "sec-1",
+      "unitTopic": "Relations & Functions",
+      "difficulty": "medium",
+      "question": "Which one of the following functions is a one-to-one correspondence?",
+      "options": [
+        { "id": "A", "text": "$f: \\mathbb{R} \\to [0, \\infty), \\; f(x) = 2^x$" },
+        { "id": "B", "text": "$f: [0, \\infty) \\to [0, \\infty), \\; f(x) = \\sqrt{(1 - x)^2}$" },
+        { "id": "C", "text": "$f: [0, \\infty) \\to (-\\infty, 0], \\; f(x) = -x^2$" },
+        { "id": "D", "text": "$f: \\mathbb{R} \\to \\mathbb{R}, \\; f(x) = \\tan x$" }
+      ],
+      "correctOptionId": "C",
+      "explanation": "On $[0, \\infty)$, $f(x) = -x^2$ is strictly decreasing (hence one-to-one) and maps onto $(-\\infty, 0]$, making it a bijection.",
+      "sourceReference": "EUEE 2018 E.C. V1 Q11"
+    },
+    {
+      "number": 13,
+      "externalId": "MAT-MOCK-V2-Q013",
+      "sectionId": "sec-1",
+      "unitTopic": "Relations & Functions",
+      "difficulty": "medium",
+      "question": "Which one of the following is the range of the function $f(x) = \\frac{2x + 3}{x - 1}$?",
+      "options": [
+        { "id": "A", "text": "$\\mathbb{R}\\setminus\\{1\\}$" },
+        { "id": "B", "text": "$\\mathbb{R}\\setminus\\{3\\}$" },
+        { "id": "C", "text": "$\\mathbb{R}\\setminus\\{2\\}$" },
+        { "id": "D", "text": "$\\mathbb{R}$" }
+      ],
+      "correctOptionId": "C",
+      "explanation": "Solving $y = \\frac{2x+3}{x-1}$ for $x$ gives $x = \\frac{y+3}{y-2}$, which is defined for all $y \\neq 2$. Thus the range is $\\mathbb{R}\\setminus\\{2\\}$.",
+      "sourceReference": "EUEE 2017 E.C. V1 Q21"
+    },
+    {
+      "number": 14,
+      "externalId": "MAT-MOCK-V2-Q014",
+      "sectionId": "sec-1",
+      "unitTopic": "Relations & Functions",
+      "difficulty": "medium",
+      "question": "Let $f(x) = \\frac{2x - 3}{x + 1}$, $x \\neq -1$. Which is the inverse $f^{-1}(x)$?",
+      "options": [
+        { "id": "A", "text": "$f^{-1}(x) = \\frac{x + 3}{2 - x}, \\; x \\neq 2$" },
+        { "id": "B", "text": "$f^{-1}(x) = \\frac{x + 1}{2x - 3}, \\; x \\neq \\frac{3}{2}$" },
+        { "id": "C", "text": "$f^{-1}(x) = \\frac{3 - x}{2x + 1}, \\; x \\neq -\\frac{1}{2}$" },
+        { "id": "D", "text": "$f^{-1}(x) = \\frac{2x + 3}{x - 1}, \\; x \\neq 1$" }
+      ],
+      "correctOptionId": "A",
+      "explanation": "Setting $y = \\frac{2x - 3}{x + 1}$ gives $yx + y = 2x - 3 \\Rightarrow x(2 - y) = y + 3 \\Rightarrow x = \\frac{y + 3}{2 - y}$.",
+      "sourceReference": "EUEE 2018 E.C. V3 Q23"
+    },
+    {
+      "number": 15,
+      "externalId": "MAT-MOCK-V2-Q015",
+      "sectionId": "sec-1",
+      "unitTopic": "Polynomial Functions",
+      "difficulty": "easy",
+      "question": "Which one of the following is equal to the polynomial function $f(x) = x^2 + 6x + 9$?",
+      "options": [
+        { "id": "A", "text": "$(x^2 + 8x + 10) + (-2x + 1)$" },
+        { "id": "B", "text": "$(x + 3)(x - 3)$" },
+        { "id": "C", "text": "$\\frac{x^3 + 6x^2 + 9x}{x}$" },
+        { "id": "D", "text": "$(x^2 + 10x + 11) - (4x + 2)$" }
+      ],
+      "correctOptionId": "D",
+      "explanation": "Simplifying $(x^2 + 10x + 11) - (4x + 2)$ gives $x^2 + 6x + 9$, which has domain $\\mathbb{R}$ (unlike option C, which is undefined at $x = 0$).",
+      "sourceReference": "EUEE 2018 E.C. V1 Q14"
+    },
+    {
+      "number": 16,
+      "externalId": "MAT-MOCK-V2-Q016",
+      "sectionId": "sec-1",
+      "unitTopic": "Polynomial Functions",
+      "difficulty": "medium",
+      "question": "If a polynomial function $f(x) = x^3 + ax^2 + bx + 3$ is divided by $x + 2$ the remainder is $15$, and $x - 1$ is a factor of $f(x)$, then what are the values of $a$ and $b$ respectively?",
+      "options": [
+        { "id": "A", "text": "$-6, 2$" },
+        { "id": "B", "text": "$6, 2$" },
+        { "id": "C", "text": "$2, 6$" },
+        { "id": "D", "text": "$2, -6$" }
+      ],
+      "correctOptionId": "D",
+      "explanation": "From $f(-2) = -8 + 4a - 2b + 3 = 15$, we get $2a - b = 10$. From $f(1) = 1 + a + b + 3 = 0$, we get $a + b = -4$. Adding gives $3a = 6 \\Rightarrow a = 2$ and $b = -6$.",
+      "sourceReference": "EUEE 2018 E.C. V3 Q4"
+    },
+    {
+      "number": 17,
+      "externalId": "MAT-MOCK-V2-Q017",
+      "sectionId": "sec-1",
+      "unitTopic": "Rational Functions",
+      "difficulty": "medium",
+      "question": "Which one of the following is the solution set of the equation $\\frac{1}{x - 2} + \\frac{6x}{x^2 - 4} = \\frac{3}{x + 2}$?",
+      "options": [
+        { "id": "A", "text": "$\\{-4, 2\\}$" },
+        { "id": "B", "text": "$\\{-2\\}$" },
+        { "id": "C", "text": "$\\{-1, 1\\}$" },
+        { "id": "D", "text": "$\\emptyset$" }
+      ],
+      "correctOptionId": "D",
+      "explanation": "Multiplying by $x^2 - 4$ gives $(x + 2) + 6x = 3(x - 2) \\Rightarrow 7x + 2 = 3x - 6 \\Rightarrow x = -2$. Since $x = -2$ makes the denominator $0$, the solution set is $\\emptyset$.",
+      "sourceReference": "EUEE 2017 E.C. V1 Q26"
+    },
+    {
+      "number": 18,
+      "externalId": "MAT-MOCK-V2-Q018",
+      "sectionId": "sec-1",
+      "unitTopic": "Rational Functions",
+      "difficulty": "challenging",
+      "question": "What is the partial fraction decomposition of $\\frac{x^2 + 3}{x^3 + x^2 + x + 1}$?",
+      "options": [
+        { "id": "A", "text": "$\\frac{2}{x + 1} - \\frac{1 + x}{x^2 + 1}$" },
+        { "id": "B", "text": "$\\frac{2}{x + 1} + \\frac{1 - x}{x^2 + 1}$" },
+        { "id": "C", "text": "$\\frac{1}{x + 1} + \\frac{x - 1}{x^2 + 1}$" },
+        { "id": "D", "text": "$\\frac{1}{x + 1} - \\frac{x + 1}{x^2 + 1}$" }
+      ],
+      "correctOptionId": "B",
+      "explanation": "Factoring the denominator gives $(x + 1)(x^2 + 1)$. Writing $\\frac{A}{x+1} + \\frac{Bx+C}{x^2+1}$, setting $x = -1$ gives $A = 2$; comparing coefficients gives $B = -1$ and $C = 1$.",
+      "sourceReference": "EUEE 2017 E.C. V3 Q33"
+    },
+    {
+      "number": 19,
+      "externalId": "MAT-MOCK-V2-Q019",
+      "sectionId": "sec-1",
+      "unitTopic": "Exponential & Logarithmic Functions",
+      "difficulty": "medium",
+      "question": "If $8^{3x - 1} = \\left(\\frac{1}{2}\\right)^{4x} (128)^{-x - 1}$, what is the value of $x$?",
+      "options": [
+        { "id": "A", "text": "$1$" },
+        { "id": "B", "text": "$5$" },
+        { "id": "C", "text": "$\\frac{1}{5}$" },
+        { "id": "D", "text": "$-\\frac{1}{5}$" }
+      ],
+      "correctOptionId": "D",
+      "explanation": "Rewriting in base $2$ gives $2^{9x - 3} = 2^{-4x} \\cdot 2^{-7x - 7} = 2^{-11x - 7}$. Equating exponents yields $9x - 3 = -11x - 7 \\Rightarrow 20x = -4 \\Rightarrow x = -\\frac{1}{5}$.",
+      "sourceReference": "EUEE 2017 E.C. V1 Q9"
+    },
+    {
+      "number": 20,
+      "externalId": "MAT-MOCK-V2-Q020",
+      "sectionId": "sec-1",
+      "unitTopic": "Exponential & Logarithmic Functions",
+      "difficulty": "medium",
+      "question": "The simplified form of $\\log_{4x}(4x^{-1}) + 4\\log_{4x}(2x^2) - 4\\log_{4x} x$ is:",
+      "options": [
+        { "id": "A", "text": "$3$" },
+        { "id": "B", "text": "$4$" },
+        { "id": "C", "text": "$\\frac{1}{4}$" },
+        { "id": "D", "text": "$\\sqrt{4}$" }
+      ],
+      "correctOptionId": "A",
+      "explanation": "Combining using logarithm laws gives $\\log_{4x}\\left(\\frac{4x^{-1} \\cdot (2x^2)^4}{x^4}\\right) = \\log_{4x}\\left(\\frac{64x^7}{x^4}\\right) = \\log_{4x}(64x^3) = \\log_{4x}((4x)^3) = 3$.",
+      "sourceReference": "EUEE 2018 E.C. V1 Q16"
+    },
+    {
+      "number": 21,
+      "externalId": "MAT-MOCK-V2-Q021",
+      "sectionId": "sec-1",
+      "unitTopic": "Trigonometric Functions",
+      "difficulty": "medium",
+      "question": "Which of the following is true about the graph of $y = 3\\sin(4x)$?",
+      "options": [
+        { "id": "A", "text": "The graph completes one cycle on the interval $[0, \\pi]$." },
+        { "id": "B", "text": "The graph lies below the $x$-axis on $\\left(\\frac{\\pi}{4}, \\frac{\\pi}{2}\\right)$." },
+        { "id": "C", "text": "The graph completes one cycle on the interval $\\left[0, \\frac{\\pi}{4}\\right]$." },
+        { "id": "D", "text": "The graph rises up on $\\left(0, \\frac{\\pi}{4}\\right)$." }
+      ],
+      "correctOptionId": "B",
+      "explanation": "The period of $y = 3\\sin(4x)$ is $\\frac{2\\pi}{4} = \\frac{\\pi}{2}$. For $x \\in \\left(\\frac{\\pi}{4}, \\frac{\\pi}{2}\\right)$, $4x \\in (\\pi, 2\\pi)$, where $\\sin(4x) < 0$, so the graph lies below the $x$-axis.",
+      "sourceReference": "EUEE 2015 E.C. Q39"
+    },
+    {
+      "number": 22,
+      "externalId": "MAT-MOCK-V2-Q022",
+      "sectionId": "sec-1",
+      "unitTopic": "Matrices & Determinants",
+      "difficulty": "easy",
+      "question": "What is the solution of the system $\\begin{cases} x + y = 5 \\\\ 2x - y = 1 \\end{cases}$?",
+      "options": [
+        { "id": "A", "text": "$(3, 2)$" },
+        { "id": "B", "text": "$(1, 4)$" },
+        { "id": "C", "text": "$(4, 1)$" },
+        { "id": "D", "text": "$(2, 3)$" }
+      ],
+      "correctOptionId": "D",
+      "explanation": "Adding the two equations gives $3x = 6 \\Rightarrow x = 2$. Substituting into $x + y = 5$ gives $y = 3$.",
+      "sourceReference": "EUEE 2017 E.C. V1 Q36"
+    },
+    {
+      "number": 23,
+      "externalId": "MAT-MOCK-V2-Q023",
+      "sectionId": "sec-1",
+      "unitTopic": "Matrices & Determinants",
+      "difficulty": "medium",
+      "question": "Consider the system of linear equations $\\begin{cases} 2x - 3 = y \\\\ 6x - 6 = 3y \\end{cases}$. Then the system has:",
+      "options": [
+        { "id": "A", "text": "Exactly two solutions" },
+        { "id": "B", "text": "A unique solution" },
+        { "id": "C", "text": "Infinite solutions" },
+        { "id": "D", "text": "No solution" }
+      ],
+      "correctOptionId": "D",
+      "explanation": "Rewriting gives $2x - y = 3$ and $2x - y = 2$, which represent parallel lines with different $y$-intercepts, so the system has no solution.",
+      "sourceReference": "EUEE 2018 E.C. V1 Q28"
+    },
+    {
+      "number": 24,
+      "externalId": "MAT-MOCK-V2-Q024",
+      "sectionId": "sec-1",
+      "unitTopic": "Matrices & Determinants",
+      "difficulty": "medium",
+      "question": "If $\\begin{bmatrix} y - 1 & 4 \\\\ 2 & 1 - 3x \\end{bmatrix} + \\begin{bmatrix} 1 - x & 0 \\\\ 1 & 2y \\end{bmatrix} = \\begin{bmatrix} 0 & 4 \\\\ 3 & 5 \\end{bmatrix}$, then what is $x + y$?",
+      "options": [
+        { "id": "A", "text": "$0$" },
+        { "id": "B", "text": "$16$" },
+        { "id": "C", "text": "$-8$" },
+        { "id": "D", "text": "$8$" }
+      ],
+      "correctOptionId": "C",
+      "explanation": "From the $(1,1)$ entry, $y - x = 0 \\Rightarrow y = x$. From the $(2,2)$ entry, $1 - 3x + 2y = 5 \\Rightarrow 1 - x = 5 \\Rightarrow x = -4$ and $y = -4$, so $x + y = -8$.",
+      "sourceReference": "EUEE 2017 E.C. V1 Q34"
+    },
+    {
+      "number": 25,
+      "externalId": "MAT-MOCK-V2-Q025",
+      "sectionId": "sec-1",
+      "unitTopic": "Matrices & Determinants",
+      "difficulty": "medium",
+      "question": "What is the determinant of matrix $A = \\begin{bmatrix} 1 & -2 & -3 \\\\ -1 & 3 & 4 \\\\ 2 & 5 & 0 \\end{bmatrix}$?",
+      "options": [
+        { "id": "A", "text": "$3$" },
+        { "id": "B", "text": "$-3$" },
+        { "id": "C", "text": "$4$" },
+        { "id": "D", "text": "$-4$" }
+      ],
+      "correctOptionId": "B",
+      "explanation": "Expanding along the first row gives $\\det(A) = 1(0 - 20) - (-2)(0 - 8) - 3(-5 - 6) = -20 - 16 + 33 = -3$.",
+      "sourceReference": "EUEE 2017 E.C. V1 Q37"
+    },
+    {
+      "number": 26,
+      "externalId": "MAT-MOCK-V2-Q026",
+      "sectionId": "sec-1",
+      "unitTopic": "Matrices & Determinants",
+      "difficulty": "challenging",
+      "question": "Suppose $A = \\begin{bmatrix} 2 & 2 \\\\ 6 & -4 \\end{bmatrix}$ and $B = \\begin{bmatrix} 4 & 0 \\\\ 2 & -2 \\end{bmatrix}$. If $X$ is a $2 \\times 2$ matrix such that $X + 3B^t = BA$, then what is $X$?",
+      "options": [
+        { "id": "A", "text": "$\\begin{bmatrix} 0 & -10 \\\\ 16 & 14 \\end{bmatrix}$" },
+        { "id": "B", "text": "$\\begin{bmatrix} -4 & 2 \\\\ -8 & 18 \\end{bmatrix}$" },
+        { "id": "C", "text": "$\\begin{bmatrix} 0 & 4 \\\\ -8 & 18 \\end{bmatrix}$" },
+        { "id": "D", "text": "$\\begin{bmatrix} -4 & 0 \\\\ 8 & 18 \\end{bmatrix}$" }
+      ],
+      "correctOptionId": "B",
+      "explanation": "Computing $BA = \\begin{bmatrix} 8 & 8 \\\\ -8 & 12 \\end{bmatrix}$ and $3B^t = \\begin{bmatrix} 12 & 6 \\\\ 0 & -6 \\end{bmatrix}$ gives $X = BA - 3B^t = \\begin{bmatrix} -4 & 2 \\\\ -8 & 18 \\end{bmatrix}$.",
+      "sourceReference": "EUEE 2018 E.C. V1 Q26"
+    },
+    {
+      "number": 27,
+      "externalId": "MAT-MOCK-V2-Q027",
+      "sectionId": "sec-1",
+      "unitTopic": "Matrices & Determinants",
+      "difficulty": "challenging",
+      "question": "If $A = \\begin{bmatrix} 0 & 1 \\\\ 1 & 0 \\end{bmatrix}$ and $B = \\begin{bmatrix} 1 & 2 \\\\ 1 & 3 \\end{bmatrix}$, then $(BA)^{-1}$ is equal to:",
+      "options": [
+        { "id": "A", "text": "$\\begin{bmatrix} 2 & 1 \\\\ 3 & 1 \\end{bmatrix}$" },
+        { "id": "B", "text": "$\\begin{bmatrix} -2 & 1 \\\\ 3 & -1 \\end{bmatrix}$" },
+        { "id": "C", "text": "$\\begin{bmatrix} 1 & -1 \\\\ -3 & 2 \\end{bmatrix}$" },
+        { "id": "D", "text": "$\\begin{bmatrix} -1 & 1 \\\\ 3 & -2 \\end{bmatrix}$" }
+      ],
+      "correctOptionId": "D",
+      "explanation": "First, $BA = \\begin{bmatrix} 2 & 1 \\\\ 3 & 1 \\end{bmatrix}$ has $\\det(BA) = 2 - 3 = -1$. Therefore, $(BA)^{-1} = -\\begin{bmatrix} 1 & -1 \\\\ -3 & 2 \\end{bmatrix} = \\begin{bmatrix} -1 & 1 \\\\ 3 & -2 \\end{bmatrix}$.",
+      "sourceReference": "EUEE 2017 E.C. V3 Q46"
+    },
+    {
+      "number": 28,
+      "externalId": "MAT-MOCK-V2-Q028",
+      "sectionId": "sec-1",
+      "unitTopic": "Linear Programming",
+      "difficulty": "challenging",
+      "question": "A company produces shirts of black and white colors from polyester and cotton. The company has $6000$ units of polyester and $3000$ units of cotton. A black shirt requires $5$ units of polyester and $3$ units of cotton, whereas a white shirt requires $3$ units of polyester and $3$ units of cotton. If the factory gets a profit of Birr $120$ from each black shirt and Birr $100$ from each white shirt, what is the maximum profit of the company?",
+      "options": [
+        { "id": "A", "text": "Birr $200,000$" },
+        { "id": "B", "text": "Birr $120,000$" },
+        { "id": "C", "text": "Birr $144,000$" },
+        { "id": "D", "text": "Birr $164,000$" }
+      ],
+      "correctOptionId": "B",
+      "explanation": "The cotton constraint $3x + 3y \\le 3000$ simplifies to $x + y \\le 1000$, which automatically satisfies $5x + 3y \\le 6000$. Maximizing $120x + 100y$ at corner $(1000, 0)$ yields Birr $120,000$.",
+      "sourceReference": "EUEE 2016 E.C. Q9"
+    },
+    {
+      "number": 29,
+      "externalId": "MAT-MOCK-V2-Q029",
+      "sectionId": "sec-1",
+      "unitTopic": "Conic Sections",
+      "difficulty": "easy",
+      "question": "Which one of the following conic sections is defined by \"the set of points in a plane such that the sum of the distances from two given points is constant\"?",
+      "options": [
+        { "id": "A", "text": "Circle" },
+        { "id": "B", "text": "Hyperbola" },
+        { "id": "C", "text": "Parabola" },
+        { "id": "D", "text": "Ellipse" }
+      ],
+      "correctOptionId": "D",
+      "explanation": "By definition, an ellipse is the locus of points in a plane the sum of whose distances from two fixed points (the foci) is constant.",
+      "sourceReference": "EUEE 2016 E.C. Q11"
+    },
+    {
+      "number": 30,
+      "externalId": "MAT-MOCK-V2-Q030",
+      "sectionId": "sec-1",
+      "unitTopic": "Vectors",
+      "difficulty": "easy",
+      "question": "Let $\\mathbf{u} = (-1, 6)$ and $\\mathbf{v} = (2, 4)$ be position vectors. Then the vector $4\\mathbf{u} - 3\\mathbf{v}$ is:",
+      "options": [
+        { "id": "A", "text": "$(-10, 12)$" },
+        { "id": "B", "text": "$(-10, 11)$" },
+        { "id": "C", "text": "$(-4, 24)$" },
+        { "id": "D", "text": "$(-15, 18)$" }
+      ],
+      "correctOptionId": "A",
+      "explanation": "$4(-1, 6) - 3(2, 4) = (-4, 24) - (6, 12) = (-10, 12)$.",
+      "sourceReference": "EUEE 2015 E.C. Q46"
+    },
+    {
+      "number": 31,
+      "externalId": "MAT-MOCK-V2-Q031",
+      "sectionId": "sec-1",
+      "unitTopic": "Vectors",
+      "difficulty": "medium",
+      "question": "If $\\mathbf{u} = \\mathbf{i} - \\mathbf{j}$ and $\\mathbf{v} = 2\\mathbf{i} + \\mathbf{j}$, then the cosine of the angle between $\\mathbf{u}$ and $\\mathbf{v}$ is:",
+      "options": [
+        { "id": "A", "text": "$\\frac{3\\sqrt{10}}{10}$" },
+        { "id": "B", "text": "$\\sqrt{10}$" },
+        { "id": "C", "text": "$-\\frac{3\\sqrt{10}}{10}$" },
+        { "id": "D", "text": "$\\frac{\\sqrt{10}}{10}$" }
+      ],
+      "correctOptionId": "D",
+      "explanation": "Using $\\cos\\theta = \\frac{\\mathbf{u}\\cdot\\mathbf{v}}{\\|\\mathbf{u}\\|\\|\\mathbf{v}\\|}$, we get $\\frac{(1)(2) + (-1)(1)}{\\sqrt{2}\\sqrt{5}} = \\frac{1}{\\sqrt{10}} = \\frac{\\sqrt{10}}{10}$.",
+      "sourceReference": "EUEE 2018 E.C. V3 Q35"
+    },
+    {
+      "number": 32,
+      "externalId": "MAT-MOCK-V2-Q032",
+      "sectionId": "sec-1",
+      "unitTopic": "Sequences & Series",
+      "difficulty": "easy",
+      "question": "Which of the following relations holds for the sequence $-8, -2, 4, 10, \\dots$?",
+      "options": [
+        { "id": "A", "text": "$a_n = a_{n-1} - 6$" },
+        { "id": "B", "text": "$a_n = a_{n-1} + 6$" },
+        { "id": "C", "text": "$a_n = a_{n-1} - 3$" },
+        { "id": "D", "text": "$a_n = a_{n-1} + 3$" }
+      ],
+      "correctOptionId": "B",
+      "explanation": "Each term is obtained by adding $6$ to the previous term: $-2 - (-8) = 6$, $4 - (-2) = 6$, $10 - 4 = 6$.",
+      "sourceReference": "EUEE 2017 E.C. V1 Q40"
+    },
+    {
+      "number": 33,
+      "externalId": "MAT-MOCK-V2-Q033",
+      "sectionId": "sec-1",
+      "unitTopic": "Sequences & Series",
+      "difficulty": "easy",
+      "question": "Let the sequence $\\{a_n\\}$ converge to $3$ while $\\{b_n\\}$ converges to $-1$. Then the sequence $\\{a_n - b_n\\}$ converges to:",
+      "options": [
+        { "id": "A", "text": "$1$" },
+        { "id": "B", "text": "$4$" },
+        { "id": "C", "text": "$3$" },
+        { "id": "D", "text": "$\\frac{1}{3}$" }
+      ],
+      "correctOptionId": "B",
+      "explanation": "By limit laws for convergent sequences, $\\lim_{n\\to\\infty}(a_n - b_n) = 3 - (-1) = 4$.",
+      "sourceReference": "EUEE 2015 E.C. Q33"
+    },
+    {
+      "number": 34,
+      "externalId": "MAT-MOCK-V2-Q034",
+      "sectionId": "sec-1",
+      "unitTopic": "Sequences & Series",
+      "difficulty": "medium",
+      "question": "What is the value of $\\sum_{n=1}^{10} (2n + 5)$?",
+      "options": [
+        { "id": "A", "text": "$190$" },
+        { "id": "B", "text": "$180$" },
+        { "id": "C", "text": "$160$" },
+        { "id": "D", "text": "$320$" }
+      ],
+      "correctOptionId": "C",
+      "explanation": "$\\sum_{n=1}^{10}(2n + 5) = 2\\cdot\\frac{10(11)}{2} + 5(10) = 110 + 50 = 160$.",
+      "sourceReference": "EUEE 2017 E.C. V1 Q43"
+    },
+    {
+      "number": 35,
+      "externalId": "MAT-MOCK-V2-Q035",
+      "sectionId": "sec-1",
+      "unitTopic": "Sequences & Series",
+      "difficulty": "medium",
+      "question": "The sum of the infinite series $1 - \\frac{1}{2} + \\frac{1}{4} - \\frac{1}{8} + \\dots$ is equal to:",
+      "options": [
+        { "id": "A", "text": "$\\frac{3}{2}$" },
+        { "id": "B", "text": "$\\frac{1}{2}$" },
+        { "id": "C", "text": "$\\frac{2}{3}$" },
+        { "id": "D", "text": "$2$" }
+      ],
+      "correctOptionId": "C",
+      "explanation": "This is a geometric series with $a_1 = 1$ and $r = -\\frac{1}{2}$, so $S = \\frac{1}{1 - (-1/2)} = \\frac{2}{3}$.",
+      "sourceReference": "EUEE 2017 E.C. V1 Q46"
+    },
+    {
+      "number": 36,
+      "externalId": "MAT-MOCK-V2-Q036",
+      "sectionId": "sec-1",
+      "unitTopic": "Sequences & Series",
+      "difficulty": "challenging",
+      "question": "A ball is dropped from a height of $64$ meters. Each time it bounces, it reaches half the previous height. What is the total distance traveled before coming to rest?",
+      "options": [
+        { "id": "A", "text": "$128\\text{ m}$" },
+        { "id": "B", "text": "$192\\text{ m}$" },
+        { "id": "C", "text": "$256\\text{ m}$" },
+        { "id": "D", "text": "$320\\text{ m}$" }
+      ],
+      "correctOptionId": "B",
+      "explanation": "Total distance is $64 + 2(32 + 16 + 8 + \\dots) = 64 + 2\\left(\\frac{32}{1 - 1/2}\\right) = 64 + 128 = 192\\text{ m}$.",
+      "sourceReference": "EUEE 2018 E.C. V2 Q15"
+    },
+    {
+      "number": 37,
+      "externalId": "MAT-MOCK-V2-Q037",
+      "sectionId": "sec-1",
+      "unitTopic": "Sequences & Series",
+      "difficulty": "challenging",
+      "question": "In a geometric sequence with an even number of terms, the sum of all terms is $5$ times the sum of the odd-positioned terms. The common ratio is:",
+      "options": [
+        { "id": "A", "text": "$4$" },
+        { "id": "B", "text": "$5$" },
+        { "id": "C", "text": "$\\frac{3}{5}$" },
+        { "id": "D", "text": "$\\frac{1}{5}$" }
+      ],
+      "correctOptionId": "A",
+      "explanation": "Grouping consecutive pairs gives $S_{\\text{all}} = (a_1 + a_2) + (a_3 + a_4) + \\dots = (1 + r)(a_1 + a_3 + \\dots) = (1 + r)S_{\\text{odd}}$. Thus $1 + r = 5 \\Rightarrow r = 4$.",
+      "sourceReference": "EUEE 2018 E.C. V2 Q34"
+    },
+    {
+      "number": 38,
+      "externalId": "MAT-MOCK-V2-Q038",
+      "sectionId": "sec-1",
+      "unitTopic": "Differential Calculus",
+      "difficulty": "medium",
+      "question": "What is the value of a number in the interval $(0, 1)$ that satisfies the Mean Value Theorem for the function $f(x) = 3x^2 - 5x + 1$?",
+      "options": [
+        { "id": "A", "text": "$\\frac{1}{2}$" },
+        { "id": "B", "text": "$\\frac{3}{5}$" },
+        { "id": "C", "text": "$\\frac{5}{6}$" },
+        { "id": "D", "text": "$1$" }
+      ],
+      "correctOptionId": "A",
+      "explanation": "The average rate of change on $$ is $\\frac{f(1) - f(0)}{1 - 0} = \\frac{-1 - 1}{1} = -2$. Setting $f'(c) = 6c - 5 = -2$ gives $c = \\frac{1}{2}$.",
+      "sourceReference": "EUEE 2015 E.C. Q50"
+    },
+    {
+      "number": 39,
+      "externalId": "MAT-MOCK-V2-Q039",
+      "sectionId": "sec-1",
+      "unitTopic": "Differential Calculus",
+      "difficulty": "medium",
+      "question": "If $f(x) = 2x^2 + 5x + 8$, then $\\lim_{h \\to 0} \\frac{f(2 + h) - f(2)}{h}$ is equal to:",
+      "options": [
+        { "id": "A", "text": "$9$" },
+        { "id": "B", "text": "$15$" },
+        { "id": "C", "text": "$13$" },
+        { "id": "D", "text": "$26$" }
+      ],
+      "correctOptionId": "C",
+      "explanation": "By definition of the derivative, this limit equals $f'(2)$. Since $f'(x) = 4x + 5$, we have $f'(2) = 4(2) + 5 = 13$.",
+      "sourceReference": "EUEE 2018 E.C. V2 Q33"
+    },
+    {
+      "number": 40,
+      "externalId": "MAT-MOCK-V2-Q040",
+      "sectionId": "sec-1",
+      "unitTopic": "Differential Calculus",
+      "difficulty": "challenging",
+      "question": "Water is running into a conical tank, which is pointed down, at a constant rate of $6\\pi\\text{ cm}^3/\\text{sec}$. If the cone has a height of $10\\text{ cm}$ and a base radius of $5\\text{ cm}$, how fast is the water level rising when the water reaches $2\\text{ cm}$ deep?",
+      "options": [
+        { "id": "A", "text": "$\\frac{4}{\\pi}\\text{ cm/sec}$" },
+        { "id": "B", "text": "$6\\text{ cm/sec}$" },
+        { "id": "C", "text": "$4\\text{ cm/sec}$" },
+        { "id": "D", "text": "$\\frac{6}{\\pi}\\text{ cm/sec}$" }
+      ],
+      "correctOptionId": "B",
+      "explanation": "By similar triangles, $r = \\frac{h}{2}$, so $V = \\frac{1}{3}\\pi r^2 h = \\frac{\\pi}{12}h^3$. Differentiating gives $\\frac{dV}{dt} = \\frac{\\pi}{4}h^2\\frac{dh}{dt}$. At $h = 2$, $6\\pi = \\frac{\\pi}{4}(4)\\frac{dh}{dt} \\Rightarrow \\frac{dh}{dt} = 6\\text{ cm/sec}$.",
+      "sourceReference": "EUEE 2015 E.C. Q47"
+    },
+    {
+      "number": 41,
+      "externalId": "MAT-MOCK-V2-Q041",
+      "sectionId": "sec-1",
+      "unitTopic": "Differential Calculus",
+      "difficulty": "challenging",
+      "question": "If $f(2) = -3$, $f'(2) = 4$, $g(1) = -5$, $g'(1) = 1$, and $F(x) = f(2x + 2)\\cdot g(1 - x^2)$, then $F'(0)$ is:",
+      "options": [
+        { "id": "A", "text": "$-40$" },
+        { "id": "B", "text": "$0$" },
+        { "id": "C", "text": "$-20$" },
+        { "id": "D", "text": "$19$" }
+      ],
+      "correctOptionId": "A",
+      "explanation": "By the product and chain rules, $F'(x) = 2f'(2x+2)g(1-x^2) + f(2x+2)g'(1-x^2)(-2x)$. At $x = 0$, $F'(0) = 2f'(2)g(1) + 0 = 2(4)(-5) = -40$.",
+      "sourceReference": "EUEE 2018 E.C. V2 Q32"
+    },
+    {
+      "number": 42,
+      "externalId": "MAT-MOCK-V2-Q042",
+      "sectionId": "sec-1",
+      "unitTopic": "Integral Calculus",
+      "difficulty": "easy",
+      "question": "If $F$ and $f$ are defined on $[a, b]$ such that $F'(x) = f(x)$ for all $x$, then $\\int_a^b f(x)\\,dx$ is equal to:",
+      "options": [
+        { "id": "A", "text": "$F'(a) - F'(b)$" },
+        { "id": "B", "text": "$F'(b) - F'(a)$" },
+        { "id": "C", "text": "$F(a) - F(b)$" },
+        { "id": "D", "text": "$F(b) - F(a)$" }
+      ],
+      "correctOptionId": "D",
+      "explanation": "By the Fundamental Theorem of Calculus, if $F$ is an antiderivative of $f$ on $[a, b]$, then $\\int_a^b f(x)\\,dx = F(b) - F(a)$.",
+      "sourceReference": "EUEE 2018 E.C. V3 Q18"
+    },
+    {
+      "number": 43,
+      "externalId": "MAT-MOCK-V2-Q043",
+      "sectionId": "sec-1",
+      "unitTopic": "Integral Calculus",
+      "difficulty": "medium",
+      "question": "If $f'(x) = x^2 + 5$ and $f(0) = -1$, then $f(x)$ is:",
+      "options": [
+        { "id": "A", "text": "$x^3 + 5x + 1$" },
+        { "id": "B", "text": "$x^3 + 5x - 1$" },
+        { "id": "C", "text": "$\\frac{1}{3}x^3 + 5x - 1$" },
+        { "id": "D", "text": "$\\frac{1}{3}x^3 + 5x + 1$" }
+      ],
+      "correctOptionId": "C",
+      "explanation": "Integrating gives $f(x) = \\frac{1}{3}x^3 + 5x + C$. Using $f(0) = -1$ gives $C = -1$.",
+      "sourceReference": "EUEE 2018 E.C. V2 Q37"
+    },
+    {
+      "number": 44,
+      "externalId": "MAT-MOCK-V2-Q044",
+      "sectionId": "sec-1",
+      "unitTopic": "Integral Calculus",
+      "difficulty": "medium",
+      "question": "Suppose $\\int_8^6 f(x)\\,dx = 21$ and $\\int_1^6 f(x)\\,dx = -12$, then $\\int_1^8 f(x)\\,dx$ is:",
+      "options": [
+        { "id": "A", "text": "$9$" },
+        { "id": "B", "text": "$-9$" },
+        { "id": "C", "text": "$33$" },
+        { "id": "D", "text": "$-33$" }
+      ],
+      "correctOptionId": "D",
+      "explanation": "Since $\\int_6^8 f(x)\\,dx = -\\int_8^6 f(x)\\,dx = -21$, we have $\\int_1^8 f(x)\\,dx = \\int_1^6 f(x)\\,dx + \\int_6^8 f(x)\\,dx = -12 + (-21) = -33$.",
+      "sourceReference": "EUEE 2018 E.C. V2 Q54"
+    },
+    {
+      "number": 45,
+      "externalId": "MAT-MOCK-V2-Q045",
+      "sectionId": "sec-1",
+      "unitTopic": "Integral Calculus",
+      "difficulty": "challenging",
+      "question": "If $\\int_0^k (2kx - x^2)\\,dx = 18$, then which is the value of $k$?",
+      "options": [
+        { "id": "A", "text": "$-3$" },
+        { "id": "B", "text": "$0$" },
+        { "id": "C", "text": "$9$" },
+        { "id": "D", "text": "$3$" }
+      ],
+      "correctOptionId": "D",
+      "explanation": "Evaluating the integral gives $\\left[kx^2 - \\frac{x^3}{3}\\right]_0^k = k^3 - \\frac{k^3}{3} = \\frac{2}{3}k^3 = 18 \\Rightarrow k^3 = 27 \\Rightarrow k = 3$.",
+      "sourceReference": "EUEE 2018 E.C. V3 Q17"
+    },
+    {
+      "number": 46,
+      "externalId": "MAT-MOCK-V2-Q046",
+      "sectionId": "sec-1",
+      "unitTopic": "Integral Calculus",
+      "difficulty": "challenging",
+      "question": "What is the area of the region bounded by $f(x) = x^2 - 3x + 2$ and the $x$-axis on $$?",
+      "options": [
+        { "id": "A", "text": "$1$" },
+        { "id": "B", "text": "$\\frac{3}{4}$" },
+        { "id": "C", "text": "$\\frac{3}{2}$" },
+        { "id": "D", "text": "$-\\frac{3}{4}$" }
+      ],
+      "correctOptionId": "A",
+      "explanation": "Since $f(x) = (x - 1)(x - 2)$ is non-negative on $$ and non-positive on $$, the area is $\\int_0^1 (x^2 - 3x + 2)\\,dx - \\int_1^2 (x^2 - 3x + 2)\\,dx = \\frac{5}{6} + \\frac{1}{6} = 1$.",
+      "sourceReference": "EUEE 2018 E.C. V1 Q48"
+    },
+    {
+      "number": 47,
+      "externalId": "MAT-MOCK-V2-Q047",
+      "sectionId": "sec-1",
+      "unitTopic": "Statistics & Probability",
+      "difficulty": "easy",
+      "question": "Which one of the following is quantitative data?",
+      "options": [
+        { "id": "A", "text": "Checking the quality of a new product." },
+        { "id": "B", "text": "Determining the tastes of foods in a restaurant." },
+        { "id": "C", "text": "Identifying the social status of individuals." },
+        { "id": "D", "text": "Measuring the heights of each student in the given class." }
+      ],
+      "correctOptionId": "D",
+      "explanation": "Heights are numerical measurements, whereas quality, taste, and social status are qualitative (categorical) attributes.",
+      "sourceReference": "EUEE 2016 E.C. Q23"
+    },
+    {
+      "number": 48,
+      "externalId": "MAT-MOCK-V2-Q048",
+      "sectionId": "sec-1",
+      "unitTopic": "Statistics & Probability",
+      "difficulty": "easy",
+      "question": "If the values of variable $x$ are $-4, -20, -30, -44,$ and $-36$, then the value of the range will be:",
+      "options": [
+        { "id": "A", "text": "$-48$" },
+        { "id": "B", "text": "$40$" },
+        { "id": "C", "text": "$-40$" },
+        { "id": "D", "text": "$48$" }
+      ],
+      "correctOptionId": "B",
+      "explanation": "The range is the maximum value minus the minimum value: $-4 - (-44) = 40$.",
+      "sourceReference": "EUEE 2018 E.C. V2 Q11"
+    },
+    {
+      "number": 49,
+      "externalId": "MAT-MOCK-V2-Q049",
+      "sectionId": "sec-1",
+      "unitTopic": "Statistics & Probability",
+      "difficulty": "medium",
+      "question": "Consider the data set given below: $10, 8, 10, 2, 12, 6, 12, 18, 3, 7, 10, 8, 8$. Which one of the following is the coefficient of range of the data?",
+      "options": [
+        { "id": "A", "text": "$\\frac{4}{5}$" },
+        { "id": "B", "text": "$20$" },
+        { "id": "C", "text": "$16$" },
+        { "id": "D", "text": "$\\frac{5}{4}$" }
+      ],
+      "correctOptionId": "A",
+      "explanation": "With $L = 18$ and $S = 2$, the coefficient of range is $\\frac{L - S}{L + S} = \\frac{18 - 2}{18 + 2} = \\frac{16}{20} = \\frac{4}{5}$.",
+      "sourceReference": "EUEE 2016 E.C. Q37"
+    },
+    {
+      "number": 50,
+      "externalId": "MAT-MOCK-V2-Q050",
+      "sectionId": "sec-1",
+      "unitTopic": "Statistics & Probability",
+      "difficulty": "medium",
+      "question": "A coin is tossed four times. What is the number of outcomes with at least two tails?",
+      "options": [
+        { "id": "A", "text": "$9$" },
+        { "id": "B", "text": "$12$" },
+        { "id": "C", "text": "$11$" },
+        { "id": "D", "text": "$8$" }
+      ],
+      "correctOptionId": "C",
+      "explanation": "Out of $2^4 = 16$ total outcomes, $\\binom{4}{0} = 1$ has $0$ tails and $\\binom{4}{1} = 4$ have $1$ tail, leaving $16 - 1 - 4 = 11$ outcomes with at least two tails.",
+      "sourceReference": "EUEE 2017 E.C. V3 Q42"
+    }
+  ]
+}

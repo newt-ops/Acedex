@@ -1,0 +1,879 @@
+{
+  "examCode": "MAT-MOCK-V3",
+  "subjectCode": "MAT",
+  "subjectName": "Mathematics",
+  "streamCategory": "common",
+  "title": "Mathematics Mock Exam — Version 3",
+  "versionNumber": 3,
+  "durationMinutes": 180,
+  "totalQuestions": 50,
+  "difficultyProfile": {
+    "easy": 15,
+    "medium": 25,
+    "challenging": 10
+  },
+  "instructions": [
+    "This booklet contains 50 multiple-choice items. Choose the single best answer (A–D).",
+    "Time allowed: 3 hours."
+  ],
+  "sections": [
+    {
+      "id": "sec-1",
+      "title": "Section I: General Items",
+      "directions": "Answer all questions in this section.",
+      "passage": null
+    }
+  ],
+  "questions": [
+    {
+      "number": 1,
+      "externalId": "MAT-MOCK-V3-Q001",
+      "sectionId": "sec-1",
+      "unitTopic": "Number System & Arithmetic",
+      "difficulty": "easy",
+      "question": "If $\\text{GCF}(a, 169) = 13$ and $\\text{LCM}(a, 169) = 338$, what is the value of $a$?",
+      "options": [
+        { "id": "A", "text": "$26$" },
+        { "id": "B", "text": "$394$" },
+        { "id": "C", "text": "$52$" },
+        { "id": "D", "text": "$20$" }
+      ],
+      "correctOptionId": "A",
+      "explanation": "Using $\\text{GCF}(a, b) \\times \\text{LCM}(a, b) = a \\times b$, we have $13 \\times 338 = 169a \\Rightarrow a = \\frac{13 \\times 338}{169} = 26$.",
+      "sourceReference": "EUEE 2017 E.C. V3 Q2"
+    },
+    {
+      "number": 2,
+      "externalId": "MAT-MOCK-V3-Q002",
+      "sectionId": "sec-1",
+      "unitTopic": "Number System & Arithmetic",
+      "difficulty": "easy",
+      "question": "Which one of the following defines a prime number?",
+      "options": [
+        { "id": "A", "text": "It is a natural number that has an odd number of factors." },
+        { "id": "B", "text": "It is an odd natural number that has only two factors." },
+        { "id": "C", "text": "It is a natural number that has exactly two distinct factors." },
+        { "id": "D", "text": "It is a natural number where one of its factors is $3$." }
+      ],
+      "correctOptionId": "C",
+      "explanation": "A prime number is a natural number greater than $1$ that has exactly two distinct positive factors: $1$ and itself.",
+      "sourceReference": "EUEE 2017 E.C. V1 Q1"
+    },
+    {
+      "number": 3,
+      "externalId": "MAT-MOCK-V3-Q003",
+      "sectionId": "sec-1",
+      "unitTopic": "Radicals & Real Numbers",
+      "difficulty": "easy",
+      "question": "The simplified form of the expression $\\frac{\\sqrt{32} + \\sqrt{48}}{\\sqrt{8} + \\sqrt{12}}$ is equal to:",
+      "options": [
+        { "id": "A", "text": "$\\sqrt{2}$" },
+        { "id": "B", "text": "$4$" },
+        { "id": "C", "text": "$1$" },
+        { "id": "D", "text": "$2$" }
+      ],
+      "correctOptionId": "D",
+      "explanation": "Factoring out $\\sqrt{4} = 2$ from the numerator gives $\\frac{4\\sqrt{2} + 4\\sqrt{3}}{2\\sqrt{2} + 2\\sqrt{3}} = \\frac{2(2\\sqrt{2} + 2\\sqrt{3})}{2\\sqrt{2} + 2\\sqrt{3}} = 2$.",
+      "sourceReference": "EUEE 2018 E.C. V3 Q2"
+    },
+    {
+      "number": 4,
+      "externalId": "MAT-MOCK-V3-Q004",
+      "sectionId": "sec-1",
+      "unitTopic": "Radicals & Real Numbers",
+      "difficulty": "easy",
+      "question": "Let $a$ and $b$ be positive integers and let $p$ and $q$ be real numbers. Which of the following is true?",
+      "options": [
+        { "id": "A", "text": "$(a + b)^p = a^p + b^p$" },
+        { "id": "B", "text": "$\\frac{a^{-p}}{b^{-q}} = \\frac{b^q}{a^p}$" },
+        { "id": "C", "text": "$\\frac{a^{-p}}{b^{-q}} = \\frac{a^p}{b^q}$" },
+        { "id": "D", "text": "$\\frac{a^p}{a^{-q}} = a^{p - q}$" }
+      ],
+      "correctOptionId": "B",
+      "explanation": "By the laws of negative exponents, $a^{-p} = \\frac{1}{a^p}$ and $\\frac{1}{b^{-q}} = b^q$, so $\\frac{a^{-p}}{b^{-q}} = \\frac{b^q}{a^p}$.",
+      "sourceReference": "EUEE 2017 E.C. V1 Q6"
+    },
+    {
+      "number": 5,
+      "externalId": "MAT-MOCK-V3-Q005",
+      "sectionId": "sec-1",
+      "unitTopic": "Radicals & Real Numbers",
+      "difficulty": "easy",
+      "question": "Which one of the following is the rationalizing factor to rationalize the denominator of $\\frac{7}{3 + \\sqrt{5}}$?",
+      "options": [
+        { "id": "A", "text": "$\\frac{\\sqrt{3} + \\sqrt{5}}{\\sqrt{3} + \\sqrt{5}}$" },
+        { "id": "B", "text": "$\\frac{\\sqrt{3} - 5}{\\sqrt{3} - 5}$" },
+        { "id": "C", "text": "$\\frac{\\sqrt{3} - \\sqrt{5}}{\\sqrt{3} - \\sqrt{5}}$" },
+        { "id": "D", "text": "$\\frac{3 - \\sqrt{5}}{3 - \\sqrt{5}}$" }
+      ],
+      "correctOptionId": "D",
+      "explanation": "Multiplying by the conjugate factor $\\frac{3 - \\sqrt{5}}{3 - \\sqrt{5}}$ eliminates the radical in the denominator via $(3 + \\sqrt{5})(3 - \\sqrt{5}) = 9 - 5 = 4$.",
+      "sourceReference": "EUEE 2017 E.C. V1 Q7"
+    },
+    {
+      "number": 6,
+      "externalId": "MAT-MOCK-V3-Q006",
+      "sectionId": "sec-1",
+      "unitTopic": "Radicals & Real Numbers",
+      "difficulty": "medium",
+      "question": "Which one of the following pairs of numbers are irrational numbers between $11$ and $13$?",
+      "options": [
+        { "id": "A", "text": "$\\sqrt{120}$ and $\\sqrt{168}$" },
+        { "id": "B", "text": "$3 + \\sqrt{81}$ and $2\\sqrt{37}$" },
+        { "id": "C", "text": "$2 + \\sqrt{112}$ and $3\\sqrt{17}$" },
+        { "id": "D", "text": "$\\sqrt{125}$ and $\\sqrt{175}$" }
+      ],
+      "correctOptionId": "C",
+      "explanation": "Since $10 < \\sqrt{112} < 11$, we have $12 < 2 + \\sqrt{112} < 13$, and $3\\sqrt{17} = \\sqrt{153}$ lies between $\\sqrt{121} = 11$ and $\\sqrt{169} = 13$. Both are irrational.",
+      "sourceReference": "EUEE 2018 E.C. V3 Q3"
+    },
+    {
+      "number": 7,
+      "externalId": "MAT-MOCK-V3-Q007",
+      "sectionId": "sec-1",
+      "unitTopic": "Equations & Inequalities",
+      "difficulty": "medium",
+      "question": "The solution set of $|2x + 1| = x - 7$ is:",
+      "options": [
+        { "id": "A", "text": "$\\{-8, -2\\}$" },
+        { "id": "B", "text": "$\\{-8, 2\\}$" },
+        { "id": "C", "text": "$\\{8, 2\\}$" },
+        { "id": "D", "text": "$\\emptyset$" }
+      ],
+      "correctOptionId": "D",
+      "explanation": "For a solution to exist, we must have $x - 7 \\ge 0 \\Rightarrow x \\ge 7$. Solving $2x + 1 = \\pm(x - 7)$ gives $x = -8$ and $x = 2$, neither of which satisfies $x \\ge 7$.",
+      "sourceReference": "EUEE 2018 E.C. V1 Q4"
+    },
+    {
+      "number": 8,
+      "externalId": "MAT-MOCK-V3-Q008",
+      "sectionId": "sec-1",
+      "unitTopic": "Equations & Inequalities",
+      "difficulty": "medium",
+      "question": "Which one of the following intervals is the solution set of the inequality $\\left|3 - \\frac{1}{2}x\\right| < 5$?",
+      "options": [
+        { "id": "A", "text": "$(-2, 8)$" },
+        { "id": "B", "text": "$(-4, 16)$" },
+        { "id": "C", "text": "$(-8, 2)$" },
+        { "id": "D", "text": "$(-16, 4)$" }
+      ],
+      "correctOptionId": "B",
+      "explanation": "Rewriting gives $-5 < 3 - \\frac{1}{2}x < 5 \\Rightarrow -8 < -\\frac{1}{2}x < 2$. Multiplying by $-2$ reverses the inequalities to give $-4 < x < 16$.",
+      "sourceReference": "EUEE 2016 E.C. Q4"
+    },
+    {
+      "number": 9,
+      "externalId": "MAT-MOCK-V3-Q009",
+      "sectionId": "sec-1",
+      "unitTopic": "Equations & Inequalities",
+      "difficulty": "challenging",
+      "question": "The solution set of the equation $|7 - (x + 2)| + |3x - 3| = 0$ is equal to:",
+      "options": [
+        { "id": "A", "text": "$\\{-1, 2\\}$" },
+        { "id": "B", "text": "$\\emptyset$" },
+        { "id": "C", "text": "$\\left\\{-\\frac{7}{4}, \\frac{1}{2}\\right\\}$" },
+        { "id": "D", "text": "$\\left\\{\\frac{1}{2}, \\frac{7}{4}\\right\\}$" }
+      ],
+      "correctOptionId": "B",
+      "explanation": "Since absolute values are non-negative, their sum is $0$ only if both $5 - x = 0$ (\\(x = 5\\)) and $3x - 3 = 0$ (\\(x = 1\\)) simultaneously, which is impossible. Thus the solution set is $\\emptyset$.",
+      "sourceReference": "EUEE 2017 E.C. V3 Q5"
+    },
+    {
+      "number": 10,
+      "externalId": "MAT-MOCK-V3-Q010",
+      "sectionId": "sec-1",
+      "unitTopic": "Sets & Set Operations",
+      "difficulty": "easy",
+      "question": "Suppose $\\mathbb{N}$ is the set of natural numbers and $A = \\{1, 2, \\{3\\}\\}$. Which of the following is true?",
+      "options": [
+        { "id": "A", "text": "$\\{3\\} \\subseteq A$" },
+        { "id": "B", "text": "$\\mathbb{N} \\cup A = \\mathbb{N}$" },
+        { "id": "C", "text": "$A \\setminus \\{3\\} = A$" },
+        { "id": "D", "text": "$A \\subseteq \\mathbb{N}$" }
+      ],
+      "correctOptionId": "C",
+      "explanation": "The elements of $A$ are $1$, $2$, and $\\{3\\}$. Since $3$ is not an element of $A$, removing $3$ leaves $A$ unchanged: $A \\setminus \\{3\\} = A$.",
+      "sourceReference": "EUEE 2018 E.C. V1 Q5"
+    },
+    {
+      "number": 11,
+      "externalId": "MAT-MOCK-V3-Q011",
+      "sectionId": "sec-1",
+      "unitTopic": "Sets & Set Operations",
+      "difficulty": "medium",
+      "question": "For any two non-empty sets $A$ and $B$, if $A \\subset B$, then which one of the following is always true?",
+      "options": [
+        { "id": "A", "text": "$A \\cap B = B$" },
+        { "id": "B", "text": "$A \\cup B = A$" },
+        { "id": "C", "text": "$A \\Delta B = A \\cup B$" },
+        { "id": "D", "text": "$(A \\cup B) \\cap A = A$" }
+      ],
+      "correctOptionId": "D",
+      "explanation": "If $A \\subset B$, then $A \\cup B = B$, and therefore $(A \\cup B) \\cap A = B \\cap A = A$.",
+      "sourceReference": "EUEE 2017 E.C. V1 Q17"
+    },
+    {
+      "number": 12,
+      "externalId": "MAT-MOCK-V3-Q012",
+      "sectionId": "sec-1",
+      "unitTopic": "Sets & Set Operations",
+      "difficulty": "medium",
+      "question": "Let $A = \\{\\text{natural numbers less than } 5\\}$, $B = \\{x : x \\in \\mathbb{N} \\text{ and } x \\text{ is a factor of } 6\\}$, and $C = \\{3, 4, 5, 6\\}$. Which of the following is true?",
+      "options": [
+        { "id": "A", "text": "$A \\cap B = A$" },
+        { "id": "B", "text": "$A \\cup (B \\cap C) = B$" },
+        { "id": "C", "text": "$A \\cup B = B$" },
+        { "id": "D", "text": "$A \\cap (B \\cup C) = A$" }
+      ],
+      "correctOptionId": "D",
+      "explanation": "We have $A = \\{1, 2, 3, 4\\}$, $B = \\{1, 2, 3, 6\\}$, and $C = \\{3, 4, 5, 6\\}$. Thus $B \\cup C = \\{1, 2, 3, 4, 5, 6\\} \\supseteq A$, so $A \\cap (B \\cup C) = A$.",
+      "sourceReference": "EUEE 2017 E.C. V3 Q6"
+    },
+    {
+      "number": 13,
+      "externalId": "MAT-MOCK-V3-Q013",
+      "sectionId": "sec-1",
+      "unitTopic": "Relations & Functions",
+      "difficulty": "easy",
+      "question": "Let $A = \\{0, 1, 2, 3, 4\\}$ and $R$ be a relation from $A$ to $A$ given by $R = \\{(x, y) : y = x + 2 \\text{ for } x, y \\in A\\}$. Which one is true about $R$?",
+      "options": [
+        { "id": "A", "text": "$(2, 3)$ is an element of $R$" },
+        { "id": "B", "text": "$(3, 5)$ is an element of $R$" },
+        { "id": "C", "text": "The domain of $R$ is $\\{1, 2, 3, 4\\}$" },
+        { "id": "D", "text": "The range of $R$ is $\\{2, 3, 4\\}$" }
+      ],
+      "correctOptionId": "D",
+      "explanation": "The pairs in $R$ with both coordinates in $A$ are $(0, 2)$, $(1, 3)$, and $(2, 4)$, so the range of $R$ is $\\{2, 3, 4\\}$.",
+      "sourceReference": "EUEE 2018 E.C. V1 Q7"
+    },
+    {
+      "number": 14,
+      "externalId": "MAT-MOCK-V3-Q014",
+      "sectionId": "sec-1",
+      "unitTopic": "Relations & Functions",
+      "difficulty": "medium",
+      "question": "Let $A = \\{1, 2, \\dots, 20\\}$ and let the relation $R$ from $A$ to $A$ be defined by $R = \\{(x, y) : 3x - y = 0\\}$ where $x, y \\in A$. Find the range of $R$.",
+      "options": [
+        { "id": "A", "text": "$\\{1, 2, 3, 4, 5, 6\\}$" },
+        { "id": "B", "text": "$\\{3, 6, 9, 12, 15, 18\\}$" },
+        { "id": "C", "text": "$\\{6, 9, 12, 15, 18, 21\\}$" },
+        { "id": "D", "text": "$\\mathbb{R}$" }
+      ],
+      "correctOptionId": "B",
+      "explanation": "Since $y = 3x$ and $y \\in \\{1, 2, \\dots, 20\\}$, valid values of $x$ are $1, 2, 3, 4, 5, 6$, giving the range $\\{3, 6, 9, 12, 15, 18\\}$.",
+      "sourceReference": "EUEE 2017 E.C. V3 Q16"
+    },
+    {
+      "number": 15,
+      "externalId": "MAT-MOCK-V3-Q015",
+      "sectionId": "sec-1",
+      "unitTopic": "Relations & Functions",
+      "difficulty": "medium",
+      "question": "What is the domain of the relation $R$ given by $R = \\{(x, y) : y \\ge x^2 - 1 \\text{ and } y < 3\\}$?",
+      "options": [
+        { "id": "A", "text": "$[-2, 2]$" },
+        { "id": "B", "text": "$[-1, 3)$" },
+        { "id": "C", "text": "$[-1, 3]$" },
+        { "id": "D", "text": "$(-2, 2)$" }
+      ],
+      "correctOptionId": "D",
+      "explanation": "For a $y$ to exist, we need $x^2 - 1 \\le y < 3$, which requires $x^2 - 1 < 3 \\Rightarrow x^2 < 4 \\Rightarrow x \\in (-2, 2)$.",
+      "sourceReference": "EUEE 2017 E.C. V1 Q19"
+    },
+    {
+      "number": 16,
+      "externalId": "MAT-MOCK-V3-Q016",
+      "sectionId": "sec-1",
+      "unitTopic": "Relations & Functions",
+      "difficulty": "medium",
+      "question": "If $f(x) = ax - b$ and $f^{-1}(x + 1) = \\frac{1}{2}x + 2$, then what are $a$ and $b$?",
+      "options": [
+        { "id": "A", "text": "$a = 2, \\; b = 3$" },
+        { "id": "B", "text": "$a = \\frac{1}{2}, \\; b = -2$" },
+        { "id": "C", "text": "$a = 2, \\; b = 2$" },
+        { "id": "D", "text": "$a = 1, \\; b = 1$" }
+      ],
+      "correctOptionId": "A",
+      "explanation": "Setting $u = x + 1$ gives $f^{-1}(u) = \\frac{1}{2}(u - 1) + 2 = \\frac{u + 3}{2}$. Inverting gives $f(x) = 2x - 3$, so $a = 2$ and $b = 3$.",
+      "sourceReference": "EUEE 2017 E.C. V1 Q25"
+    },
+    {
+      "number": 17,
+      "externalId": "MAT-MOCK-V3-Q017",
+      "sectionId": "sec-1",
+      "unitTopic": "Relations & Functions",
+      "difficulty": "medium",
+      "question": "What is the solution set of the equation $\\text{sgn}(x^2 - 1) = -1$?",
+      "options": [
+        { "id": "A", "text": "$[-1, 1]$" },
+        { "id": "B", "text": "$(-1, 1)$" },
+        { "id": "C", "text": "$(-\\infty, -1] \\cup [1, \\infty)$" },
+        { "id": "D", "text": "$(-\\infty, -1) \\cup (1, \\infty)$" }
+      ],
+      "correctOptionId": "B",
+      "explanation": "By definition of the signum function, $\\text{sgn}(x^2 - 1) = -1$ if and only if $x^2 - 1 < 0$, which holds for $x \\in (-1, 1)$.",
+      "sourceReference": "EUEE 2017 E.C. V1 Q24"
+    },
+    {
+      "number": 18,
+      "externalId": "MAT-MOCK-V3-Q018",
+      "sectionId": "sec-1",
+      "unitTopic": "Polynomial Functions",
+      "difficulty": "easy",
+      "question": "Which one of the following is always true about a polynomial function of degree $3$?",
+      "options": [
+        { "id": "A", "text": "It has three zeros." },
+        { "id": "B", "text": "Its range is $\\mathbb{R}$." },
+        { "id": "C", "text": "It may not cross the $x$-axis." },
+        { "id": "D", "text": "It crosses the $x$-axis three times." }
+      ],
+      "correctOptionId": "B",
+      "explanation": "Any polynomial of odd degree (such as degree $3$) has opposite end behaviors as $x \\to \\pm\\infty$ and is continuous everywhere, so its range is $\\mathbb{R}$.",
+      "sourceReference": "EUEE 2018 E.C. V1 Q15"
+    },
+    {
+      "number": 19,
+      "externalId": "MAT-MOCK-V3-Q019",
+      "sectionId": "sec-1",
+      "unitTopic": "Polynomial Functions",
+      "difficulty": "medium",
+      "question": "Which one of the following statements is the polynomial division theorem?",
+      "options": [
+        { "id": "A", "text": "If $f$ is a non-constant polynomial and $c$ is a real number, then $x - c$ is a factor of $f(x)$ if and only if $f(c) = 0$." },
+        { "id": "B", "text": "If $f(x)$ and $d(x)$ are polynomials such that $d(x) \\neq 0$ and $\\deg(d(x)) \\le \\deg(f(x))$, then there exist unique polynomials $q(x)$ and $r(x)$ such that $f(x) = d(x)q(x) + r(x)$, where $r(x) = 0$ or $\\deg(r(x)) < \\deg(d(x))$." },
+        { "id": "C", "text": "If $f$ is a non-constant polynomial and $c$ is a real number, then the remainder when $f(x)$ is divided by $x - c$ is $f(c)$." },
+        { "id": "D", "text": "If $f$ is a non-constant polynomial with integer coefficients and $\\frac{c}{d}$ in lowest terms is a root of $f$, then $c$ divides the constant term and $d$ divides the leading coefficient." }
+      ],
+      "correctOptionId": "B",
+      "explanation": "Option B states the Polynomial Division Theorem, whereas A, C, and D state the Factor Theorem, Remainder Theorem, and Rational Root Theorem respectively.",
+      "sourceReference": "EUEE 2016 E.C. Q6"
+    },
+    {
+      "number": 20,
+      "externalId": "MAT-MOCK-V3-Q020",
+      "sectionId": "sec-1",
+      "unitTopic": "Rational Functions",
+      "difficulty": "easy",
+      "question": "The simplified form of $\\frac{x}{5 - x} + \\frac{2x - 5}{x - 5}$ is:",
+      "options": [
+        { "id": "A", "text": "$-2$" },
+        { "id": "B", "text": "$1$" },
+        { "id": "C", "text": "$-1$" },
+        { "id": "D", "text": "$2$" }
+      ],
+      "correctOptionId": "B",
+      "explanation": "Rewriting $\\frac{x}{5 - x} = \\frac{-x}{x - 5}$ gives $\\frac{-x + 2x - 5}{x - 5} = \\frac{x - 5}{x - 5} = 1$ for $x \\neq 5$.",
+      "sourceReference": "EUEE 2018 E.C. V1 Q23"
+    },
+    {
+      "number": 21,
+      "externalId": "MAT-MOCK-V3-Q021",
+      "sectionId": "sec-1",
+      "unitTopic": "Rational Functions",
+      "difficulty": "medium",
+      "question": "Which one of the following is NOT true about the graph of $f(x) = \\frac{x^3 + 8}{x^2 - 4}$?",
+      "options": [
+        { "id": "A", "text": "Its $y$-intercept is $(0, -2)$." },
+        { "id": "B", "text": "The vertical asymptote of the graph is $x = 2$." },
+        { "id": "C", "text": "Its $x$-intercept is $(-2, 0)$." },
+        { "id": "D", "text": "Its oblique asymptote is $y = x$." }
+      ],
+      "correctOptionId": "C",
+      "explanation": "Factoring gives $f(x) = \\frac{(x+2)(x^2-2x+4)}{(x+2)(x-2)}$. At $x = -2$ the denominator is $0$, so the graph has a hole at $x = -2$ rather than an $x$-intercept.",
+      "sourceReference": "EUEE 2018 E.C. V1 Q25"
+    },
+    {
+      "number": 22,
+      "externalId": "MAT-MOCK-V3-Q022",
+      "sectionId": "sec-1",
+      "unitTopic": "Rational Functions",
+      "difficulty": "medium",
+      "question": "Which one is NOT true about the graph of $f(x) = \\frac{x + 3}{x^2 + 5x + 6}$?",
+      "options": [
+        { "id": "A", "text": "The graph has a hole at $(-3, -1)$." },
+        { "id": "B", "text": "The horizontal asymptote is the $x$-axis." },
+        { "id": "C", "text": "The vertical asymptotes are at $x = -3$ and $x = -2$." },
+        { "id": "D", "text": "The graph has no $x$-intercept." }
+      ],
+      "correctOptionId": "C",
+      "explanation": "Since $f(x) = \\frac{x+3}{(x+3)(x+2)} = \\frac{1}{x+2}$ for $x \\neq -3$, $x = -3$ is a removable discontinuity (hole), so only $x = -2$ is a vertical asymptote.",
+      "sourceReference": "EUEE 2017 E.C. V3 Q35"
+    },
+    {
+      "number": 23,
+      "externalId": "MAT-MOCK-V3-Q023",
+      "sectionId": "sec-1",
+      "unitTopic": "Rational Functions",
+      "difficulty": "challenging",
+      "question": "What is the solution set of $\\frac{3x}{x + 4} + \\frac{2}{x^2 + 6x + 8} = \\frac{1}{x + 2}$?",
+      "options": [
+        { "id": "A", "text": "$\\{-2\\}$" },
+        { "id": "B", "text": "$\\left\\{-2, \\frac{1}{3}\\right\\}$" },
+        { "id": "C", "text": "$\\emptyset$" },
+        { "id": "D", "text": "$\\left\\{\\frac{1}{3}\\right\\}$" }
+      ],
+      "correctOptionId": "D",
+      "explanation": "Multiplying by $(x+4)(x+2)$ gives $3x(x+2) + 2 = x + 4 \\Rightarrow 3x^2 + 5x - 2 = 0 \\Rightarrow (3x - 1)(x + 2) = 0$. Since $x = -2$ is excluded, the solution set is $\\left\\{\\frac{1}{3}\\right\\}$.",
+      "sourceReference": "EUEE 2017 E.C. V3 Q34"
+    },
+    {
+      "number": 24,
+      "externalId": "MAT-MOCK-V3-Q024",
+      "sectionId": "sec-1",
+      "unitTopic": "Exponential & Logarithmic Functions",
+      "difficulty": "medium",
+      "question": "Which one of the following is true about the graph of $f(x) = 1 + \\left(\\frac{1}{2}\\right)^x$?",
+      "options": [
+        { "id": "A", "text": "It is increasing on $[0, \\infty)$." },
+        { "id": "B", "text": "The $x$-axis is its asymptote." },
+        { "id": "C", "text": "It intersects the $y$-axis at $(0, 1)$." },
+        { "id": "D", "text": "For $x > 0$, it lies between the lines $y = 1$ and $y = 2$." }
+      ],
+      "correctOptionId": "D",
+      "explanation": "Since $0 < \\left(\\frac{1}{2}\\right)^x < 1$ for all $x > 0$, adding $1$ yields $1 < f(x) < 2$.",
+      "sourceReference": "EUEE 2018 E.C. V1 Q18"
+    },
+    {
+      "number": 25,
+      "externalId": "MAT-MOCK-V3-Q025",
+      "sectionId": "sec-1",
+      "unitTopic": "Exponential & Logarithmic Functions",
+      "difficulty": "medium",
+      "question": "Let $f(x) = \\log_{1/9} x$. Which one is true about $f(x)$?",
+      "options": [
+        { "id": "A", "text": "$f$ is an increasing function." },
+        { "id": "B", "text": "$y = 0$ is an asymptote of $f$." },
+        { "id": "C", "text": "For each $x \\in (0, 1)$, $f(x) > 0$." },
+        { "id": "D", "text": "It has a $y$-intercept." }
+      ],
+      "correctOptionId": "C",
+      "explanation": "Because the base $\\frac{1}{9} \\in (0, 1)$, $f(x)$ is strictly decreasing with $f(1) = 0$, so $f(x) > 0$ for all $x \\in (0, 1)$.",
+      "sourceReference": "EUEE 2018 E.C. V1 Q19"
+    },
+    {
+      "number": 26,
+      "externalId": "MAT-MOCK-V3-Q026",
+      "sectionId": "sec-1",
+      "unitTopic": "Trigonometric Functions",
+      "difficulty": "easy",
+      "question": "If $\\sin\\theta = -\\frac{3}{5}$ and $\\theta$ is a 4th quadrant angle, then what is the value of $\\sec\\theta$?",
+      "options": [
+        { "id": "A", "text": "$-\\frac{5}{3}$" },
+        { "id": "B", "text": "$\\frac{5}{4}$" },
+        { "id": "C", "text": "$\\frac{5}{3}$" },
+        { "id": "D", "text": "$-\\frac{5}{4}$" }
+      ],
+      "correctOptionId": "B",
+      "explanation": "In Quadrant IV, $\\cos\\theta > 0$, so $\\cos\\theta = \\sqrt{1 - (-3/5)^2} = \\frac{4}{5}$, and hence $\\sec\\theta = \\frac{1}{\\cos\\theta} = \\frac{5}{4}$.",
+      "sourceReference": "EUEE 2015 E.C. Q12"
+    },
+    {
+      "number": 27,
+      "externalId": "MAT-MOCK-V3-Q027",
+      "sectionId": "sec-1",
+      "unitTopic": "Trigonometric Functions",
+      "difficulty": "medium",
+      "question": "If $\\tan 31^\\circ = 0.81$, then what is the value of $\\tan 509^\\circ$?",
+      "options": [
+        { "id": "A", "text": "$0.19$" },
+        { "id": "B", "text": "$-0.81$" },
+        { "id": "C", "text": "$0.81$" },
+        { "id": "D", "text": "$-0.91$" }
+      ],
+      "correctOptionId": "B",
+      "explanation": "Since $509^\\circ = 360^\\circ + 149^\\circ = 360^\\circ + (180^\\circ - 31^\\circ)$, we have $\\tan 509^\\circ = \\tan(180^\\circ - 31^\\circ) = -\\tan 31^\\circ = -0.81$.",
+      "sourceReference": "EUEE 2015 E.C. Q11"
+    },
+    {
+      "number": 28,
+      "externalId": "MAT-MOCK-V3-Q028",
+      "sectionId": "sec-1",
+      "unitTopic": "Matrices & Determinants",
+      "difficulty": "medium",
+      "question": "Which one of the following numbers is the determinant of the matrix $M = \\begin{bmatrix} 1 & 2 & 3 \\\\ 4 & 5 & 6 \\\\ 7 & 8 & 10 \\end{bmatrix}$?",
+      "options": [
+        { "id": "A", "text": "$3$" },
+        { "id": "B", "text": "$6$" },
+        { "id": "C", "text": "$-6$" },
+        { "id": "D", "text": "$-3$" }
+      ],
+      "correctOptionId": "D",
+      "explanation": "Expanding along the first row gives $\\det(M) = 1(50 - 48) - 2(40 - 42) + 3(32 - 35) = 2 + 4 - 9 = -3$.",
+      "sourceReference": "EUEE 2016 E.C. Q16"
+    },
+    {
+      "number": 29,
+      "externalId": "MAT-MOCK-V3-Q029",
+      "sectionId": "sec-1",
+      "unitTopic": "Matrices & Determinants",
+      "difficulty": "medium",
+      "question": "Let $A$ be a $3 \\times 3$ matrix and $k$ be a scalar. Which one of the following is true?",
+      "options": [
+        { "id": "A", "text": "If $B$ is obtained by multiplying one row of $A$ by $k$, then $|B| = |A|$." },
+        { "id": "B", "text": "If $B$ is obtained by interchanging two rows of $A$, then $|B| = |A|$." },
+        { "id": "C", "text": "If $B = kA$, then $|B| = k^3|A|$." },
+        { "id": "D", "text": "If $B$ is obtained by adding $k$ times one row to another, then $|B| = k|A|$." }
+      ],
+      "correctOptionId": "C",
+      "explanation": "For an $n \\times n$ matrix $A$, multiplying the entire matrix by $k$ multiplies each of the $n$ rows by $k$, so $|kA| = k^n |A|$. For $n = 3$, $|kA| = k^3 |A|$.",
+      "sourceReference": "EUEE 2018 E.C. V3 Q42"
+    },
+    {
+      "number": 30,
+      "externalId": "MAT-MOCK-V3-Q030",
+      "sectionId": "sec-1",
+      "unitTopic": "Matrices & Determinants",
+      "difficulty": "medium",
+      "question": "The solution set of the system $\\begin{cases} 3x - y = 5 \\\\ 3y + 15 = 9x \\end{cases}$ is:",
+      "options": [
+        { "id": "A", "text": "$\\{(0, -5), (1, -2), (2, -1), \\dots\\}$" },
+        { "id": "B", "text": "$\\mathbb{R}$" },
+        { "id": "C", "text": "$\\emptyset$" },
+        { "id": "D", "text": "$\\{(t, 3t - 5) : t \\in \\mathbb{R}\\}$" }
+      ],
+      "correctOptionId": "D",
+      "explanation": "Dividing the second equation by $3$ gives $y + 5 = 3x$, which is identical to $3x - y = 5$. Setting $x = t \\in \\mathbb{R}$ yields $y = 3t - 5$.",
+      "sourceReference": "EUEE 2018 E.C. V1 Q3"
+    },
+    {
+      "number": 31,
+      "externalId": "MAT-MOCK-V3-Q031",
+      "sectionId": "sec-1",
+      "unitTopic": "Linear Programming",
+      "difficulty": "easy",
+      "question": "Which one of the following statements is necessarily true?",
+      "options": [
+        { "id": "A", "text": "If a feasible region of a linear programming problem is unbounded, then there is no optimal value." },
+        { "id": "B", "text": "If a feasible region of a linear programming problem is bounded, then the objective function has either a maximum value or a minimum value, but not both." },
+        { "id": "C", "text": "If a feasible region of a linear programming problem is bounded, then the objective function must have optimal value(s)." },
+        { "id": "D", "text": "At corner points of a feasible region of any linear programming problem there are always optimal values." }
+      ],
+      "correctOptionId": "C",
+      "explanation": "By the Fundamental Theorem of Linear Programming, if the feasible region is non-empty and bounded, the linear objective function attains both a maximum and a minimum at corner points.",
+      "sourceReference": "EUEE 2018 E.C. V3 Q7"
+    },
+    {
+      "number": 32,
+      "externalId": "MAT-MOCK-V3-Q032",
+      "sectionId": "sec-1",
+      "unitTopic": "Coordinate Geometry & Transformations",
+      "difficulty": "easy",
+      "question": "The slope of the line that makes an angle of $135^\\circ$ with the positive $x$-axis is equal to:",
+      "options": [
+        { "id": "A", "text": "$2$" },
+        { "id": "B", "text": "$-1$" },
+        { "id": "C", "text": "$1$" },
+        { "id": "D", "text": "$3$" }
+      ],
+      "correctOptionId": "B",
+      "explanation": "The slope of a line with inclination angle $\\alpha$ is $m = \\tan\\alpha = \\tan 135^\\circ = -1$.",
+      "sourceReference": "EUEE 2015 E.C. Q10"
+    },
+    {
+      "number": 33,
+      "externalId": "MAT-MOCK-V3-Q033",
+      "sectionId": "sec-1",
+      "unitTopic": "Coordinate Geometry & Transformations",
+      "difficulty": "medium",
+      "question": "Which of the following ordered pairs gives the coordinates of the point that divides the line segment with endpoints $A(-1, 5)$ and $B(5, 2)$ in the ratio $1 : 2$?",
+      "options": [
+        { "id": "A", "text": "$(3, 3)$" },
+        { "id": "B", "text": "$(-3, -3)$" },
+        { "id": "C", "text": "$(-4, -1)$" },
+        { "id": "D", "text": "$(1, 4)$" }
+      ],
+      "correctOptionId": "D",
+      "explanation": "Using the section formula $\\left(\\frac{2(-1) + 1(5)}{1+2}, \\frac{2(5) + 1(2)}{1+2}\\right) = \\left(\\frac{3}{3}, \\frac{12}{3}\\right) = (1, 4)$.",
+      "sourceReference": "EUEE 2018 E.C. V3 Q5"
+    },
+    {
+      "number": 34,
+      "externalId": "MAT-MOCK-V3-Q034",
+      "sectionId": "sec-1",
+      "unitTopic": "Conic Sections",
+      "difficulty": "medium",
+      "question": "The equation of the tangent line to the circle $x^2 + y^2 + 2x - 4y = 0$ at the point $(-2, 4)$ is:",
+      "options": [
+        { "id": "A", "text": "$2x - y + 8 = 0$" },
+        { "id": "B", "text": "$x + 2y - 6 = 0$" },
+        { "id": "C", "text": "$x - 2y - 10 = 0$" },
+        { "id": "D", "text": "$x - 2y + 10 = 0$" }
+      ],
+      "correctOptionId": "D",
+      "explanation": "The circle has center $(-1, 2)$. The radius to $(-2, 4)$ has slope $\\frac{4 - 2}{-2 - (-1)} = -2$, so the tangent has slope $\\frac{1}{2}$: $y - 4 = \\frac{1}{2}(x + 2) \\Rightarrow x - 2y + 10 = 0$.",
+      "sourceReference": "EUEE 2018 E.C. V3 Q44"
+    },
+    {
+      "number": 35,
+      "externalId": "MAT-MOCK-V3-Q035",
+      "sectionId": "sec-1",
+      "unitTopic": "Coordinate Geometry & Transformations",
+      "difficulty": "medium",
+      "question": "The image of the circle $(x - 1)^2 + (y + 2)^2 = 4$ when rotated by $\\frac{3\\pi}{2}$ about the origin is:",
+      "options": [
+        { "id": "A", "text": "$(x + 2)^2 + (y - 1)^2 = 4$" },
+        { "id": "B", "text": "$(x - 2)^2 + (y + 1)^2 = 4$" },
+        { "id": "C", "text": "$(x + 1)^2 + (y + 2)^2 = 4$" },
+        { "id": "D", "text": "$(x + 2)^2 + (y + 1)^2 = 4$" }
+      ],
+      "correctOptionId": "D",
+      "explanation": "A counterclockwise rotation by $\\frac{3\\pi}{2}$ about the origin maps $(x, y) \\mapsto (y, -x)$. Thus the center $(1, -2)$ maps to $(-2, -1)$, giving $(x + 2)^2 + (y + 1)^2 = 4$.",
+      "sourceReference": "EUEE 2018 E.C. V3 Q46"
+    },
+    {
+      "number": 36,
+      "externalId": "MAT-MOCK-V3-Q036",
+      "sectionId": "sec-1",
+      "unitTopic": "Vectors",
+      "difficulty": "medium",
+      "question": "Given vectors $\\mathbf{u}$ with initial point $(2, -3)$ and terminal point $(-3, 2)$, and $\\mathbf{v}$ with initial point $(4, 7)$ and terminal point $(-1, -1)$, then $\\mathbf{v} - \\mathbf{u}$ is equal to:",
+      "options": [
+        { "id": "A", "text": "$(0, 13)$" },
+        { "id": "B", "text": "$(0, -13)$" },
+        { "id": "C", "text": "$(10, -3)$" },
+        { "id": "D", "text": "$(10, -13)$" }
+      ],
+      "correctOptionId": "B",
+      "explanation": "We have $\\mathbf{u} = (-3 - 2, 2 - (-3)) = (-5, 5)$ and $\\mathbf{v} = (-1 - 4, -1 - 7) = (-5, -8)$, so $\\mathbf{v} - \\mathbf{u} = (0, -13)$.",
+      "sourceReference": "EUEE 2017 E.C. V3 Q8"
+    },
+    {
+      "number": 37,
+      "externalId": "MAT-MOCK-V3-Q037",
+      "sectionId": "sec-1",
+      "unitTopic": "Vectors",
+      "difficulty": "challenging",
+      "question": "Let $\\mathbf{u} = \\mathbf{i} + 3\\mathbf{j} + 2\\mathbf{k}$ and $\\mathbf{v} = \\mathbf{i} - 3\\mathbf{k}$. Then $\\|\\mathbf{u} \\times \\mathbf{v}\\|$ is:",
+      "options": [
+        { "id": "A", "text": "$115$" },
+        { "id": "B", "text": "$\\sqrt{115}$" },
+        { "id": "C", "text": "$125$" },
+        { "id": "D", "text": "$\\sqrt{125}$" }
+      ],
+      "correctOptionId": "B",
+      "explanation": "$\\mathbf{u} \\times \\mathbf{v} = (-9 - 0)\\mathbf{i} - (-3 - 2)\\mathbf{j} + (0 - 3)\\mathbf{k} = -9\\mathbf{i} + 5\\mathbf{j} - 3\\mathbf{k}$, so $\\|\\mathbf{u} \\times \\mathbf{v}\\| = \\sqrt{(-9)^2 + 5^2 + (-3)^2} = \\sqrt{115}$.",
+      "sourceReference": "EUEE 2018 E.C. V3 Q43"
+    },
+    {
+      "number": 38,
+      "externalId": "MAT-MOCK-V3-Q038",
+      "sectionId": "sec-1",
+      "unitTopic": "Sequences & Series",
+      "difficulty": "easy",
+      "question": "Which of the following statements defines an arithmetic progression?",
+      "options": [
+        { "id": "A", "text": "It is a sequence in which the ratio between consecutive terms is a positive constant." },
+        { "id": "B", "text": "It is a sequence in which the difference between consecutive terms is a non-zero constant." },
+        { "id": "C", "text": "It is a sequence in which the difference between consecutive terms is a constant." },
+        { "id": "D", "text": "It is a sequence in which the ratio between consecutive terms is a non-zero constant." }
+      ],
+      "correctOptionId": "C",
+      "explanation": "An arithmetic progression is a sequence in which the difference between any two consecutive terms is a constant (which may be zero, positive, or negative).",
+      "sourceReference": "EUEE 2018 E.C. V3 Q1"
+    },
+    {
+      "number": 39,
+      "externalId": "MAT-MOCK-V3-Q039",
+      "sectionId": "sec-1",
+      "unitTopic": "Sequences & Series",
+      "difficulty": "medium",
+      "question": "If the fifth and the tenth terms of a geometric sequence are $640$ and $20$ respectively, then which of the following numbers are the first term and the common ratio of the given geometric sequence respectively?",
+      "options": [
+        { "id": "A", "text": "$10240$ and $\\frac{1}{2}$" },
+        { "id": "B", "text": "$1024$ and $\\frac{1}{2}$" },
+        { "id": "C", "text": "$10240$ and $2$" },
+        { "id": "D", "text": "$1024$ and $2$" }
+      ],
+      "correctOptionId": "A",
+      "explanation": "Since $\\frac{a_{10}}{a_5} = r^5 = \\frac{20}{640} = \\frac{1}{32}$, we have $r = \\frac{1}{2}$. Then $a_1 = \\frac{a_5}{r^4} = \\frac{640}{1/16} = 10240$.",
+      "sourceReference": "EUEE 2016 E.C. Q10"
+    },
+    {
+      "number": 40,
+      "externalId": "MAT-MOCK-V3-Q040",
+      "sectionId": "sec-1",
+      "unitTopic": "Sequences & Series",
+      "difficulty": "challenging",
+      "question": "If the sum of the first $n$ terms of an arithmetic progression is $2n + 3n^2$, then $a_n$ is equal to:",
+      "options": [
+        { "id": "A", "text": "$4n + 3$" },
+        { "id": "B", "text": "$6n + 5$" },
+        { "id": "C", "text": "$6n - 1$" },
+        { "id": "D", "text": "$4n - 1$" }
+      ],
+      "correctOptionId": "C",
+      "explanation": "Using $a_n = S_n - S_{n-1}$, we obtain $(2n + 3n^2) - (2(n - 1) + 3(n - 1)^2) = 2n + 3n^2 - (3n^2 - 4n + 1) = 6n - 1$.",
+      "sourceReference": "EUEE 2018 E.C. V2 Q18"
+    },
+    {
+      "number": 41,
+      "externalId": "MAT-MOCK-V3-Q041",
+      "sectionId": "sec-1",
+      "unitTopic": "Sequences & Series",
+      "difficulty": "challenging",
+      "question": "The third term of a geometric progression is $3$. What is the product of the first five terms?",
+      "options": [
+        { "id": "A", "text": "$216$" },
+        { "id": "B", "text": "$226$" },
+        { "id": "C", "text": "$243$" },
+        { "id": "D", "text": "$729$" }
+      ],
+      "correctOptionId": "C",
+      "explanation": "Writing the first five terms as $\\frac{a_3}{r^2}, \\frac{a_3}{r}, a_3, a_3 r, a_3 r^2$, their product is $a_3^5 = 3^5 = 243$.",
+      "sourceReference": "EUEE 2018 E.C. V2 Q44"
+    },
+    {
+      "number": 42,
+      "externalId": "MAT-MOCK-V3-Q042",
+      "sectionId": "sec-1",
+      "unitTopic": "Differential Calculus",
+      "difficulty": "easy",
+      "question": "Which of the following describes the mechanical meaning of the derivative?",
+      "options": [
+        { "id": "A", "text": "Gradient of graphs of functions" },
+        { "id": "B", "text": "Area under the curve" },
+        { "id": "C", "text": "Instantaneous rate of change" },
+        { "id": "D", "text": "Slope of tangent line" }
+      ],
+      "correctOptionId": "C",
+      "explanation": "While the geometric meaning is the slope of the tangent line, the mechanical (physical) meaning of the derivative is the instantaneous rate of change (such as velocity).",
+      "sourceReference": "EUEE 2015 E.C. Q53"
+    },
+    {
+      "number": 43,
+      "externalId": "MAT-MOCK-V3-Q043",
+      "sectionId": "sec-1",
+      "unitTopic": "Differential Calculus",
+      "difficulty": "medium",
+      "question": "What is the largest interval on which $f(x) = 2x^3 - 3x^2 - 36x + 7$ is increasing?",
+      "options": [
+        { "id": "A", "text": "$(-\\infty, 2] \\cup [3, \\infty)$" },
+        { "id": "B", "text": "$(-\\infty, -3] \\cup [2, \\infty)$" },
+        { "id": "C", "text": "$(-\\infty, -2] \\cup [3, \\infty)$" },
+        { "id": "D", "text": "$[-2, 3]$" }
+      ],
+      "correctOptionId": "C",
+      "explanation": "Differentiating gives $f'(x) = 6x^2 - 6x - 36 = 6(x - 3)(x + 2)$. Since $f'(x) \\ge 0$ for $x \\le -2$ or $x \\ge 3$, $f$ is increasing on $(-\\infty, -2] \\cup [3, \\infty)$.",
+      "sourceReference": "EUEE 2017 E.C. V3 Q28"
+    },
+    {
+      "number": 44,
+      "externalId": "MAT-MOCK-V3-Q044",
+      "sectionId": "sec-1",
+      "unitTopic": "Differential Calculus",
+      "difficulty": "challenging",
+      "question": "The time rate of change of the radius of a sphere is $\\frac{1}{2\\pi}\\text{ cm/sec}$ when the radius is $5\\text{ cm}$. What is the rate of change of its surface area?",
+      "options": [
+        { "id": "A", "text": "$10\\text{ cm}^2/\\text{sec}$" },
+        { "id": "B", "text": "$20\\text{ cm}^2/\\text{sec}$" },
+        { "id": "C", "text": "$30\\text{ cm}^2/\\text{sec}$" },
+        { "id": "D", "text": "$40\\text{ cm}^2/\\text{sec}$" }
+      ],
+      "correctOptionId": "B",
+      "explanation": "Since $S = 4\\pi r^2$, differentiating gives $\\frac{dS}{dt} = 8\\pi r \\frac{dr}{dt} = 8\\pi(5)\\left(\\frac{1}{2\\pi}\\right) = 20\\text{ cm}^2/\\text{sec}$.",
+      "sourceReference": "EUEE 2018 E.C. V1 Q46"
+    },
+    {
+      "number": 45,
+      "externalId": "MAT-MOCK-V3-Q045",
+      "sectionId": "sec-1",
+      "unitTopic": "Differential Calculus",
+      "difficulty": "challenging",
+      "question": "Let $f(x) = \\frac{6x}{a - x}$. For what value of $a$ is $f'(-2a) = \\frac{1}{4}$?",
+      "options": [
+        { "id": "A", "text": "$\\frac{3}{8}$" },
+        { "id": "B", "text": "$\\frac{8}{3}$" },
+        { "id": "C", "text": "$\\frac{5}{4}$" },
+        { "id": "D", "text": "$\\frac{4}{5}$" }
+      ],
+      "correctOptionId": "B",
+      "explanation": "By the quotient rule, $f'(x) = \\frac{6(a - x) - 6x(-1)}{(a - x)^2} = \\frac{6a}{(a - x)^2}$. Evaluating at $x = -2a$ gives $\\frac{6a}{9a^2} = \\frac{2}{3a} = \\frac{1}{4} \\Rightarrow a = \\frac{8}{3}$.",
+      "sourceReference": "EUEE 2018 E.C. V1 Q45"
+    },
+    {
+      "number": 46,
+      "externalId": "MAT-MOCK-V3-Q046",
+      "sectionId": "sec-1",
+      "unitTopic": "Integral Calculus",
+      "difficulty": "easy",
+      "question": "Which of the following is equal to $\\int 3\\cos(3x)\\,dx$?",
+      "options": [
+        { "id": "A", "text": "$\\frac{1}{3}\\sin(3x) + c$" },
+        { "id": "B", "text": "$\\sin(3x) + c$" },
+        { "id": "C", "text": "$\\sin x + c$" },
+        { "id": "D", "text": "$-\\sin x + c$" }
+      ],
+      "correctOptionId": "B",
+      "explanation": "Since $\\frac{d}{dx}(\\sin(3x)) = 3\\cos(3x)$, we have $\\int 3\\cos(3x)\\,dx = \\sin(3x) + c$.",
+      "sourceReference": "EUEE 2015 E.C. Q36"
+    },
+    {
+      "number": 47,
+      "externalId": "MAT-MOCK-V3-Q047",
+      "sectionId": "sec-1",
+      "unitTopic": "Integral Calculus",
+      "difficulty": "challenging",
+      "question": "What is the area of the region bounded by the graph of $f(x) = x^2 - 4$ and the $x$-axis in square units?",
+      "options": [
+        { "id": "A", "text": "$16$" },
+        { "id": "B", "text": "$32$" },
+        { "id": "C", "text": "$\\frac{16}{3}$" },
+        { "id": "D", "text": "$\\frac{32}{3}$" }
+      ],
+      "correctOptionId": "D",
+      "explanation": "The curve meets the $x$-axis at $x = \\pm 2$ and lies below it on $[-2, 2]$. Thus $A = \\int_{-2}^2 (4 - x^2)\\,dx = \\left[4x - \\frac{x^3}{3}\\right]_{-2}^2 = \\frac{32}{3}$.",
+      "sourceReference": "EUEE 2015 E.C. Q37"
+    },
+    {
+      "number": 48,
+      "externalId": "MAT-MOCK-V3-Q048",
+      "sectionId": "sec-1",
+      "unitTopic": "Integral Calculus",
+      "difficulty": "challenging",
+      "question": "If $f(x) = \\begin{cases} x & \\text{for } x < 1 \\\\ x - 1 & \\text{for } x \\ge 1 \\end{cases}$, then $\\int_0^2 x^2 f(x)\\,dx$ is:",
+      "options": [
+        { "id": "A", "text": "$1$" },
+        { "id": "B", "text": "$\\frac{4}{3}$" },
+        { "id": "C", "text": "$\\frac{5}{3}$" },
+        { "id": "D", "text": "$\\frac{5}{2}$" }
+      ],
+      "correctOptionId": "C",
+      "explanation": "Splitting the integral at $x = 1$ gives $\\int_0^1 x^3\\,dx + \\int_1^2 (x^3 - x^2)\\,dx = \\frac{1}{4} + \\left[\\frac{x^4}{4} - \\frac{x^3}{3}\\right]_1^2 = \\frac{1}{4} + \\left(\\frac{4}{3} + \\frac{1}{12}\\right) = \\frac{5}{3}$.",
+      "sourceReference": "EUEE 2018 E.C. V2 Q38"
+    },
+    {
+      "number": 49,
+      "externalId": "MAT-MOCK-V3-Q049",
+      "sectionId": "sec-1",
+      "unitTopic": "Combinatorics & Binomial Theorem",
+      "difficulty": "challenging",
+      "question": "A question paper has $12$ questions divided into Part I ($5$ questions) and Part II ($7$ questions). A student must attempt $8$ questions, choosing at least $3$ from each part. In how many ways can the student select the questions?",
+      "options": [
+        { "id": "A", "text": "$210$" },
+        { "id": "B", "text": "$175$" },
+        { "id": "C", "text": "$385$" },
+        { "id": "D", "text": "$420$" }
+      ],
+      "correctOptionId": "D",
+      "explanation": "The valid splits (Part I, Part II) are $(3, 5)$, $(4, 4)$, and $(5, 3)$, giving $\\binom{5}{3}\\binom{7}{5} + \\binom{5}{4}\\binom{7}{4} + \\binom{5}{5}\\binom{7}{3} = 10(21) + 5(35) + 1(35) = 420$ ways.",
+      "sourceReference": "EUEE 2017 E.C. V3 Q17"
+    },
+    {
+      "number": 50,
+      "externalId": "MAT-MOCK-V3-Q050",
+      "sectionId": "sec-1",
+      "unitTopic": "Statistics & Probability",
+      "difficulty": "medium",
+      "question": "If two dice are rolled, what is the probability of getting a sum greater than $10$ or doubles?",
+      "options": [
+        { "id": "A", "text": "$\\frac{4}{9}$" },
+        { "id": "B", "text": "$\\frac{2}{9}$" },
+        { "id": "C", "text": "$\\frac{1}{4}$" },
+        { "id": "D", "text": "$\\frac{1}{9}$" }
+      ],
+      "correctOptionId": "B",
+      "explanation": "There are $6$ doubles and $3$ outcomes with sum $> 10$ ($(5,6), (6,5), (6,6)$), with $(6,6)$ counted in both. By inclusion-exclusion, $P = \\frac{6 + 3 - 1}{36} = \\frac{8}{36} = \\frac{2}{9}$.",
+      "sourceReference": "EUEE 2018 E.C. V3 Q50"
+    }
+  ]
+}

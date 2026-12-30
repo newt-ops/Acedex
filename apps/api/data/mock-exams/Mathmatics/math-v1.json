@@ -1,0 +1,879 @@
+{
+  "examCode": "MAT-MOCK-V1",
+  "subjectCode": "MAT",
+  "subjectName": "Mathematics",
+  "streamCategory": "common",
+  "title": "Mathematics Mock Exam — Version 1",
+  "versionNumber": 1,
+  "durationMinutes": 180,
+  "totalQuestions": 50,
+  "difficultyProfile": {
+    "easy": 15,
+    "medium": 25,
+    "challenging": 10
+  },
+  "instructions": [
+    "This booklet contains 50 multiple-choice items. Choose the single best answer (A–D).",
+    "Time allowed: 3 hours."
+  ],
+  "sections": [
+    {
+      "id": "sec-1",
+      "title": "Section I: General Items",
+      "directions": "Answer all questions in this section.",
+      "passage": null
+    }
+  ],
+  "questions": [
+    {
+      "number": 1,
+      "externalId": "MAT-MOCK-V1-Q001",
+      "sectionId": "sec-1",
+      "unitTopic": "Number System & Arithmetic",
+      "difficulty": "easy",
+      "question": "The GCF of two numbers is $9$ and their LCM is $54$. If one of the numbers is $18$, what is the other number?",
+      "options": [
+        { "id": "A", "text": "$36$" },
+        { "id": "B", "text": "$54$" },
+        { "id": "C", "text": "$27$" },
+        { "id": "D", "text": "$72$" }
+      ],
+      "correctOptionId": "C",
+      "explanation": "Using $\\text{GCF}(a,b) \\times \\text{LCM}(a,b) = a \\times b$, we have $9 \\times 54 = 18 \\times b \\Rightarrow b = \\frac{486}{18} = 27$.",
+      "sourceReference": "EUEE 2017 E.C. V1 Q2"
+    },
+    {
+      "number": 2,
+      "externalId": "MAT-MOCK-V1-Q002",
+      "sectionId": "sec-1",
+      "unitTopic": "Radicals & Real Numbers",
+      "difficulty": "easy",
+      "question": "What is the simplified form of $\\sqrt{98} - \\sqrt{18}$?",
+      "options": [
+        { "id": "A", "text": "$\\sqrt{80}$" },
+        { "id": "B", "text": "$3\\sqrt{2}$" },
+        { "id": "C", "text": "$\\sqrt{32}$" },
+        { "id": "D", "text": "It is impossible to subtract" }
+      ],
+      "correctOptionId": "C",
+      "explanation": "$\\sqrt{98} - \\sqrt{18} = 7\\sqrt{2} - 3\\sqrt{2} = 4\\sqrt{2} = \\sqrt{16 \\times 2} = \\sqrt{32}$.",
+      "sourceReference": "EUEE 2018 E.C. V1 Q1"
+    },
+    {
+      "number": 3,
+      "externalId": "MAT-MOCK-V1-Q003",
+      "sectionId": "sec-1",
+      "unitTopic": "Radicals & Real Numbers",
+      "difficulty": "medium",
+      "question": "If $a = 5 + 2\\sqrt{6}$ and $b = \\frac{1}{a}$, then which one of the following is the value of $a^2 + b^2$?",
+      "options": [
+        { "id": "A", "text": "$98 - 40\\sqrt{6}$" },
+        { "id": "B", "text": "$98$" },
+        { "id": "C", "text": "$1$" },
+        { "id": "D", "text": "$40\\sqrt{6}$" }
+      ],
+      "correctOptionId": "B",
+      "explanation": "Rationalizing gives $b = \\frac{1}{5 + 2\\sqrt{6}} = 5 - 2\\sqrt{6}$. Then $a + b = 10$ and $ab = 1$, so $a^2 + b^2 = (a + b)^2 - 2ab = 100 - 2 = 98$.",
+      "sourceReference": "EUEE 2017 E.C. V3 Q3"
+    },
+    {
+      "number": 4,
+      "externalId": "MAT-MOCK-V1-Q004",
+      "sectionId": "sec-1",
+      "unitTopic": "Sets & Set Operations",
+      "difficulty": "easy",
+      "question": "Let $A$ and $B$ be two sets that contain $15$ and $17$ elements respectively. If $A \\cap B$ contains $10$ elements, what is the number of elements in $A \\cup B$?",
+      "options": [
+        { "id": "A", "text": "$32$" },
+        { "id": "B", "text": "$12$" },
+        { "id": "C", "text": "$42$" },
+        { "id": "D", "text": "$22$" }
+      ],
+      "correctOptionId": "D",
+      "explanation": "$n(A \\cup B) = n(A) + n(B) - n(A \\cap B) = 15 + 17 - 10 = 22$.",
+      "sourceReference": "EUEE 2016 E.C. Q14"
+    },
+    {
+      "number": 5,
+      "externalId": "MAT-MOCK-V1-Q005",
+      "sectionId": "sec-1",
+      "unitTopic": "Sets & Set Operations",
+      "difficulty": "medium",
+      "question": "Let $U$ be a universal set and $A, B \\subseteq U$ such that $n(U) = 16$, $n(A) = 7$, $n(B) = 9$, and $n(A \\cup B) = 13$. Then which one is $n(A' \\cup B')$?",
+      "options": [
+        { "id": "A", "text": "$3$" },
+        { "id": "B", "text": "$13$" },
+        { "id": "C", "text": "$14$" },
+        { "id": "D", "text": "$16$" }
+      ],
+      "correctOptionId": "B",
+      "explanation": "First, $n(A \\cap B) = 7 + 9 - 13 = 3$. By De Morgan's law, $A' \\cup B' = (A \\cap B)'$, so $n(A' \\cup B') = n(U) - n(A \\cap B) = 16 - 3 = 13$.",
+      "sourceReference": "EUEE 2018 E.C. V1 Q6"
+    },
+    {
+      "number": 6,
+      "externalId": "MAT-MOCK-V1-Q006",
+      "sectionId": "sec-1",
+      "unitTopic": "Mathematical Logic",
+      "difficulty": "medium",
+      "question": "If the truth value of $p$ is $T$, then which of the following compound propositions has a truth value $T$ for any proposition $q$?",
+      "options": [
+        { "id": "A", "text": "$\\neg p \\Leftrightarrow (p \\lor \\neg q)$" },
+        { "id": "B", "text": "$(\\neg p \\land q) \\Rightarrow q$" },
+        { "id": "C", "text": "$(p \\Rightarrow \\neg p) \\land q$" },
+        { "id": "D", "text": "$(p \\Rightarrow q) \\land \\neg p$" }
+      ],
+      "correctOptionId": "B",
+      "explanation": "Since $p$ is $T$, $\\neg p$ is $F$, making $\\neg p \\land q$ always $F$. An implication with a false antecedent, $F \\Rightarrow q$, is always $T$.",
+      "sourceReference": "EUEE 2015 E.C. Q22"
+    },
+    {
+      "number": 7,
+      "externalId": "MAT-MOCK-V1-Q007",
+      "sectionId": "sec-1",
+      "unitTopic": "Mathematical Logic",
+      "difficulty": "challenging",
+      "question": "Which of the following arguments is valid?",
+      "options": [
+        { "id": "A", "text": "$p \\lor q, p \\Rightarrow q \\vdash \\neg q$" },
+        { "id": "B", "text": "$p \\Rightarrow q, q, r \\Rightarrow p \\vdash r$" },
+        { "id": "C", "text": "$p, p \\Rightarrow q, r \\lor \\neg q \\vdash p \\land r$" },
+        { "id": "D", "text": "$p \\Rightarrow q, \\neg r \\land q \\vdash p \\lor r$" }
+      ],
+      "correctOptionId": "C",
+      "explanation": "From $p$ and $p \\Rightarrow q$, Modus Ponens yields $q$. From $r \\lor \\neg q$ and $q$, Disjunctive Syllogism yields $r$. Combining $p$ and $r$ gives $p \\land r$.",
+      "sourceReference": "EUEE 2015 E.C. Q34"
+    },
+    {
+      "number": 8,
+      "externalId": "MAT-MOCK-V1-Q008",
+      "sectionId": "sec-1",
+      "unitTopic": "Relations & Functions",
+      "difficulty": "easy",
+      "question": "Let $R = \\{(10, 5), (2x, -8), (x+4, 3)\\}$ be a relation. What is the set of all values of $x$ for which the relation $R$ will NOT be a function?",
+      "options": [
+        { "id": "A", "text": "$\\{-4, 2, 6\\}$" },
+        { "id": "B", "text": "$\\{-1, 4, 5\\}$" },
+        { "id": "C", "text": "$\\{4, 5, 6\\}$" },
+        { "id": "D", "text": "$\\{-4, 5, 6\\}$" }
+      ],
+      "correctOptionId": "C",
+      "explanation": "$R$ fails to be a function when two distinct ordered pairs share the same first coordinate: $2x = 10 \\Rightarrow x = 5$, $x + 4 = 10 \\Rightarrow x = 6$, and $2x = x + 4 \\Rightarrow x = 4$.",
+      "sourceReference": "EUEE 2018 E.C. V1 Q8"
+    },
+    {
+      "number": 9,
+      "externalId": "MAT-MOCK-V1-Q009",
+      "sectionId": "sec-1",
+      "unitTopic": "Relations & Functions",
+      "difficulty": "medium",
+      "question": "The graph of $f(x) = x^2 + 6x + 7$ is obtained from the graph of $g(x) = x^2$ by shifting:",
+      "options": [
+        { "id": "A", "text": "$6$ units to the right and $9$ units upward" },
+        { "id": "B", "text": "$3$ units to the right and $2$ units downward" },
+        { "id": "C", "text": "$3$ units to the left and $2$ units downward" },
+        { "id": "D", "text": "$3$ units to the left and $2$ units upward" }
+      ],
+      "correctOptionId": "C",
+      "explanation": "Completing the square gives $f(x) = (x + 3)^2 - 2$, which shifts $g(x) = x^2$ by $3$ units to the left and $2$ units downward.",
+      "sourceReference": "EUEE 2018 E.C. V1 Q9"
+    },
+    {
+      "number": 10,
+      "externalId": "MAT-MOCK-V1-Q010",
+      "sectionId": "sec-1",
+      "unitTopic": "Relations & Functions",
+      "difficulty": "medium",
+      "question": "The domain of the function $f$ defined by $f(x) = \\sqrt{4 - x} + \\frac{1}{\\sqrt{x^2 - 1}}$ is:",
+      "options": [
+        { "id": "A", "text": "$(-\\infty, -1) \\cup$" },
+        { "id": "B", "text": "$(-\\infty, -1) \\cup (1, 4]$" },
+        { "id": "C", "text": "$(-\\infty, -1) \\cup [1, 4)$" },
+        { "id": "D", "text": "$(-\\infty, -1) \\cup (1, 4)$" }
+      ],
+      "correctOptionId": "B",
+      "explanation": "We require $4 - x \\ge 0 \\Rightarrow x \\le 4$ and $x^2 - 1 > 0 \\Rightarrow x < -1$ or $x > 1$. The intersection is $(-\\infty, -1) \\cup (1, 4]$.",
+      "sourceReference": "EUEE 2018 E.C. V3 Q15"
+    },
+    {
+      "number": 11,
+      "externalId": "MAT-MOCK-V1-Q011",
+      "sectionId": "sec-1",
+      "unitTopic": "Relations & Functions",
+      "difficulty": "medium",
+      "question": "The inverse of the function defined by $f(x) = \\frac{3x}{x+2}$ is:",
+      "options": [
+        { "id": "A", "text": "$f^{-1}(x) = \\frac{-2x}{x-3}$" },
+        { "id": "B", "text": "$f^{-1}(x) = \\frac{2x}{x-3}$" },
+        { "id": "C", "text": "$f^{-1}(x) = \\frac{-2x}{x+3}$" },
+        { "id": "D", "text": "$f^{-1}(x) = \\frac{2x}{x+3}$" }
+      ],
+      "correctOptionId": "A",
+      "explanation": "Setting $y = \\frac{3x}{x+2}$ gives $xy + 2y = 3x \\Rightarrow x(y - 3) = -2y \\Rightarrow x = \\frac{-2y}{y - 3}$, so $f^{-1}(x) = \\frac{-2x}{x - 3}$.",
+      "sourceReference": "EUEE 2018 E.C. V1 Q22"
+    },
+    {
+      "number": 12,
+      "externalId": "MAT-MOCK-V1-Q012",
+      "sectionId": "sec-1",
+      "unitTopic": "Relations & Functions",
+      "difficulty": "medium",
+      "question": "For $f: \\mathbb{R} \\to A$ given by $f(x) = -x^2 - 6x + 5$ to be onto, what must $A$ be?",
+      "options": [
+        { "id": "A", "text": "$(-\\infty, 14]$" },
+        { "id": "B", "text": "$(-\\infty, -22]$" },
+        { "id": "C", "text": "$[-22, \\infty)$" },
+        { "id": "D", "text": "$(-\\infty, 0]$" }
+      ],
+      "correctOptionId": "A",
+      "explanation": "Rewriting as $f(x) = -(x + 3)^2 + 14$ shows the maximum value is $14$ and the range is $(-\\infty, 14]$. For $f$ to be onto, $A$ must equal the range.",
+      "sourceReference": "EUEE 2018 E.C. V1 Q12"
+    },
+    {
+      "number": 13,
+      "externalId": "MAT-MOCK-V1-Q013",
+      "sectionId": "sec-1",
+      "unitTopic": "Polynomial Functions",
+      "difficulty": "medium",
+      "question": "When the polynomial $P(x) = 3x^6 + 5x^4 - 7x^3 + 2kx^2 + 3$ is divided by $(x + 1)$, the remainder is $4$. What is the value of $k$?",
+      "options": [
+        { "id": "A", "text": "$-5$" },
+        { "id": "B", "text": "$-7$" },
+        { "id": "C", "text": "$3$" },
+        { "id": "D", "text": "$6$" }
+      ],
+      "correctOptionId": "B",
+      "explanation": "By the Remainder Theorem, $P(-1) = 3(1) + 5(1) - 7(-1) + 2k(1) + 3 = 18 + 2k = 4 \\Rightarrow 2k = -14 \\Rightarrow k = -7$.",
+      "sourceReference": "EUEE 2015 E.C. Q3"
+    },
+    {
+      "number": 14,
+      "externalId": "MAT-MOCK-V1-Q014",
+      "sectionId": "sec-1",
+      "unitTopic": "Polynomial Functions",
+      "difficulty": "easy",
+      "question": "What must be added to $x^3 + 5x^2 - 3x - 8$ so that $x + 2$ is a factor?",
+      "options": [
+        { "id": "A", "text": "$-10$" },
+        { "id": "B", "text": "$10$" },
+        { "id": "C", "text": "$-14$" },
+        { "id": "D", "text": "$14$" }
+      ],
+      "correctOptionId": "A",
+      "explanation": "Evaluating $P(x) = x^3 + 5x^2 - 3x - 8$ at $x = -2$ gives $P(-2) = -8 + 20 + 6 - 8 = 10$. Adding $-10$ makes the value at $x = -2$ equal to $0$.",
+      "sourceReference": "EUEE 2018 E.C. V1 Q13"
+    },
+    {
+      "number": 15,
+      "externalId": "MAT-MOCK-V1-Q015",
+      "sectionId": "sec-1",
+      "unitTopic": "Rational Functions",
+      "difficulty": "medium",
+      "question": "What is the solution set of the equation $\\frac{3}{x+1} - \\frac{1}{x-1} = \\frac{2}{x}$?",
+      "options": [
+        { "id": "A", "text": "$\\{-\\frac{1}{2}\\}$" },
+        { "id": "B", "text": "$\\{\\frac{1}{2}\\}$" },
+        { "id": "C", "text": "$\\{-1\\}$" },
+        { "id": "D", "text": "$\\emptyset$" }
+      ],
+      "correctOptionId": "B",
+      "explanation": "Multiplying by $x(x+1)(x-1)$ yields $3x(x-1) - x(x+1) = 2(x^2 - 1) \\Rightarrow 2x^2 - 4x = 2x^2 - 2 \\Rightarrow x = \\frac{1}{2}$, which satisfies all domain restrictions.",
+      "sourceReference": "EUEE 2018 E.C. V1 Q24"
+    },
+    {
+      "number": 16,
+      "externalId": "MAT-MOCK-V1-Q016",
+      "sectionId": "sec-1",
+      "unitTopic": "Rational Functions",
+      "difficulty": "challenging",
+      "question": "If $\\frac{x^2 + 14}{(x+2)(x-1)^2} = \\frac{A}{x+2} + \\frac{B}{x-1} + \\frac{C}{(x-1)^2}$, then what are the values of $A$, $B$, and $C$ respectively?",
+      "options": [
+        { "id": "A", "text": "$1, -1, 3$" },
+        { "id": "B", "text": "$3, -2, 6$" },
+        { "id": "C", "text": "$2, -2, -5$" },
+        { "id": "D", "text": "$2, -1, 5$" }
+      ],
+      "correctOptionId": "D",
+      "explanation": "Clearing denominators gives $x^2 + 14 = A(x-1)^2 + B(x+2)(x-1) + C(x+2)$. Setting $x = -2$ gives $18 = 9A \\Rightarrow A = 2$; $x = 1$ gives $15 = 3C \\Rightarrow C = 5$; comparing $x^2$ coefficients gives $1 = A + B \\Rightarrow B = -1$.",
+      "sourceReference": "EUEE 2015 E.C. Q24"
+    },
+    {
+      "number": 17,
+      "externalId": "MAT-MOCK-V1-Q017",
+      "sectionId": "sec-1",
+      "unitTopic": "Exponential & Logarithmic Functions",
+      "difficulty": "medium",
+      "question": "What is the simplified form of $\\frac{2^{\\sqrt{5}} \\times 2^{\\sqrt{20}}}{8^{\\sqrt{5}}}$?",
+      "options": [
+        { "id": "A", "text": "$1$" },
+        { "id": "B", "text": "$2$" },
+        { "id": "C", "text": "$2^{\\sqrt{5}}$" },
+        { "id": "D", "text": "$\\sqrt{2}$" }
+      ],
+      "correctOptionId": "A",
+      "explanation": "Since $\\sqrt{20} = 2\\sqrt{5}$ and $8^{\\sqrt{5}} = 2^{3\\sqrt{5}}$, the expression simplifies to $\\frac{2^{\\sqrt{5} + 2\\sqrt{5}}}{2^{3\\sqrt{5}}} = \\frac{2^{3\\sqrt{5}}}{2^{3\\sqrt{5}}} = 1$.",
+      "sourceReference": "EUEE 2018 E.C. V1 Q17"
+    },
+    {
+      "number": 18,
+      "externalId": "MAT-MOCK-V1-Q018",
+      "sectionId": "sec-1",
+      "unitTopic": "Exponential & Logarithmic Functions",
+      "difficulty": "medium",
+      "question": "If $\\log_x 64 + \\log_x \\left(\\frac{1}{8}\\right) = \\frac{3}{5}$, then $x$ is equal to:",
+      "options": [
+        { "id": "A", "text": "$32$" },
+        { "id": "B", "text": "$16$" },
+        { "id": "C", "text": "$8$" },
+        { "id": "D", "text": "$4$" }
+      ],
+      "correctOptionId": "A",
+      "explanation": "$\\log_x \\left(64 \\cdot \\frac{1}{8}\\right) = \\log_x 8 = \\frac{3}{5}$, so $x^{3/5} = 8 = 2^3 \\Rightarrow x = 2^5 = 32$.",
+      "sourceReference": "EUEE 2018 E.C. V1 Q20"
+    },
+    {
+      "number": 19,
+      "externalId": "MAT-MOCK-V1-Q019",
+      "sectionId": "sec-1",
+      "unitTopic": "Exponential & Logarithmic Functions",
+      "difficulty": "medium",
+      "question": "The solution set of $\\log(x + 4) + \\log 4 = \\log 48 - \\log x$ is:",
+      "options": [
+        { "id": "A", "text": "$\\{2\\}$" },
+        { "id": "B", "text": "$\\{-6, 2\\}$" },
+        { "id": "C", "text": "$\\{-6\\}$" },
+        { "id": "D", "text": "$\\{-2, 6\\}$" }
+      ],
+      "correctOptionId": "A",
+      "explanation": "Combining logarithms gives $\\log(4(x+4)) = \\log\\left(\\frac{48}{x}\\right) \\Rightarrow 4x^2 + 16x - 48 = 0 \\Rightarrow (x+6)(x-2) = 0$. Since $x > 0$ is required for $\\log x$, the solution is $x = 2$.",
+      "sourceReference": "EUEE 2018 E.C. V3 Q21"
+    },
+    {
+      "number": 20,
+      "externalId": "MAT-MOCK-V1-Q020",
+      "sectionId": "sec-1",
+      "unitTopic": "Trigonometric Functions",
+      "difficulty": "easy",
+      "question": "Let $\\theta$ be an angle in standard position and $P(-3, 4)$ be a point on the terminal side of $\\theta$. Which one of the following is true about the corresponding trigonometric functions?",
+      "options": [
+        { "id": "A", "text": "$\\cos\\theta = \\frac{4}{5}$" },
+        { "id": "B", "text": "$\\sin\\theta = -\\frac{4}{5}$" },
+        { "id": "C", "text": "$\\sin\\theta = \\frac{3}{5}$" },
+        { "id": "D", "text": "$\\cos\\theta = -\\frac{3}{5}$" }
+      ],
+      "correctOptionId": "D",
+      "explanation": "The distance from the origin is $r = \\sqrt{(-3)^2 + 4^2} = 5$. Thus $\\cos\\theta = \\frac{x}{r} = -\\frac{3}{5}$ and $\\sin\\theta = \\frac{4}{5}$.",
+      "sourceReference": "EUEE 2016 E.C. Q12"
+    },
+    {
+      "number": 21,
+      "externalId": "MAT-MOCK-V1-Q021",
+      "sectionId": "sec-1",
+      "unitTopic": "Trigonometric Functions",
+      "difficulty": "medium",
+      "question": "On the interval $[0, 2\\pi]$, which values of $\\theta$ satisfy $2\\cos\\theta + \\sqrt{3} = 0$?",
+      "options": [
+        { "id": "A", "text": "$\\frac{4\\pi}{3}, \\frac{5\\pi}{3}$" },
+        { "id": "B", "text": "$\\frac{2\\pi}{3}, \\frac{4\\pi}{3}$" },
+        { "id": "C", "text": "$\\frac{5\\pi}{6}, \\frac{7\\pi}{6}$" },
+        { "id": "D", "text": "$\\frac{8\\pi}{6}, \\frac{11\\pi}{6}$" }
+      ],
+      "correctOptionId": "C",
+      "explanation": "$\\cos\\theta = -\\frac{\\sqrt{3}}{2}$ holds in Quadrants II and III with reference angle $\\frac{\\pi}{6}$, giving $\\theta = \\frac{5\\pi}{6}$ and $\\theta = \\frac{7\\pi}{6}$.",
+      "sourceReference": "EUEE 2018 E.C. V3 Q20"
+    },
+    {
+      "number": 22,
+      "externalId": "MAT-MOCK-V1-Q022",
+      "sectionId": "sec-1",
+      "unitTopic": "Trigonometric Functions",
+      "difficulty": "easy",
+      "question": "If $f(x) = \\sin x$ and $g(x) = \\cos x$, which one of the following is NOT true?",
+      "options": [
+        { "id": "A", "text": "Both functions have the same range." },
+        { "id": "B", "text": "The domain of both functions is $\\mathbb{R}$." },
+        { "id": "C", "text": "The value of both functions can be less than $-1$." },
+        { "id": "D", "text": "They have the same period." }
+      ],
+      "correctOptionId": "C",
+      "explanation": "Both $\\sin x$ and $\\cos x$ have range $[-1, 1]$, so neither function can take a value less than $-1$.",
+      "sourceReference": "EUEE 2018 E.C. V3 Q22"
+    },
+    {
+      "number": 23,
+      "externalId": "MAT-MOCK-V1-Q023",
+      "sectionId": "sec-1",
+      "unitTopic": "Matrices & Determinants",
+      "difficulty": "easy",
+      "question": "Which one of the following matrices does not have an equal number of rows and columns?",
+      "options": [
+        { "id": "A", "text": "Square matrix" },
+        { "id": "B", "text": "Rectangular matrix" },
+        { "id": "C", "text": "Diagonal matrix" },
+        { "id": "D", "text": "Identity matrix" }
+      ],
+      "correctOptionId": "B",
+      "explanation": "Square, diagonal, and identity matrices all have $n \\times n$ dimensions, whereas a rectangular matrix can have $m \\neq n$ rows and columns.",
+      "sourceReference": "EUEE 2017 E.C. V1 Q35"
+    },
+    {
+      "number": 24,
+      "externalId": "MAT-MOCK-V1-Q024",
+      "sectionId": "sec-1",
+      "unitTopic": "Matrices & Determinants",
+      "difficulty": "medium",
+      "question": "What is the value of $x$ so that the matrix $A = \\begin{bmatrix} 2 & -3 \\\\ x & 2 \\end{bmatrix}$ does not have an inverse?",
+      "options": [
+        { "id": "A", "text": "$\\frac{4}{3}$" },
+        { "id": "B", "text": "$-\\frac{3}{4}$" },
+        { "id": "C", "text": "$-\\frac{4}{3}$" },
+        { "id": "D", "text": "$\\frac{3}{4}$" }
+      ],
+      "correctOptionId": "C",
+      "explanation": "A matrix has no inverse when $\\det(A) = 0$. Here $(2)(2) - (-3)(x) = 4 + 3x = 0 \\Rightarrow x = -\\frac{4}{3}$.",
+      "sourceReference": "EUEE 2017 E.C. V1 Q39"
+    },
+    {
+      "number": 25,
+      "externalId": "MAT-MOCK-V1-Q025",
+      "sectionId": "sec-1",
+      "unitTopic": "Matrices & Determinants",
+      "difficulty": "medium",
+      "question": "Let $A$ and $B$ be two invertible matrices of order $3$. Suppose $\\det(A) = 8$ and $\\det(B) = 16$. What is $\\det(A^{-1}B)$?",
+      "options": [
+        { "id": "A", "text": "$2$" },
+        { "id": "B", "text": "$\\frac{1}{2}$" },
+        { "id": "C", "text": "$4$" },
+        { "id": "D", "text": "$\\frac{1}{4}$" }
+      ],
+      "correctOptionId": "A",
+      "explanation": "Using determinant properties, $\\det(A^{-1}B) = \\det(A^{-1})\\det(B) = \\frac{\\det(B)}{\\det(A)} = \\frac{16}{8} = 2$.",
+      "sourceReference": "EUEE 2017 E.C. V1 Q38"
+    },
+    {
+      "number": 26,
+      "externalId": "MAT-MOCK-V1-Q026",
+      "sectionId": "sec-1",
+      "unitTopic": "Matrices & Determinants",
+      "difficulty": "medium",
+      "question": "Consider the matrix $A = \\begin{bmatrix} 1 & 2 & 3 \\\\ 6 & 1 & 9 \\\\ 4 & 0 & 5 \\end{bmatrix}$. Which one gives $\\det(A)$ and the cofactor of entry $a_{32}$ respectively?",
+      "options": [
+        { "id": "A", "text": "$5, 0$" },
+        { "id": "B", "text": "$-19, -9$" },
+        { "id": "C", "text": "$-19, 7$" },
+        { "id": "D", "text": "$5, 9$" }
+      ],
+      "correctOptionId": "D",
+      "explanation": "$\\det(A) = 1(5 - 0) - 2(30 - 36) + 3(0 - 4) = 5 + 12 - 12 = 5$. The cofactor $C_{32} = (-1)^{3+2}\\det\\begin{bmatrix} 1 & 3 \\\\ 6 & 9 \\end{bmatrix} = -(9 - 18) = 9$.",
+      "sourceReference": "EUEE 2018 E.C. V3 Q34"
+    },
+    {
+      "number": 27,
+      "externalId": "MAT-MOCK-V1-Q027",
+      "sectionId": "sec-1",
+      "unitTopic": "Linear Programming",
+      "difficulty": "medium",
+      "question": "What is the maximum value of $z = 2x + 3y$ subject to the constraints $x + y \\le 6$, $2x - y \\le 6$, $x \\ge 0$, and $y \\ge 0$?",
+      "options": [
+        { "id": "A", "text": "$14$" },
+        { "id": "B", "text": "$22$" },
+        { "id": "C", "text": "$12$" },
+        { "id": "D", "text": "$18$" }
+      ],
+      "correctOptionId": "D",
+      "explanation": "The corner points of the feasible region are $(0,0)$, $(3,0)$, $(4,2)$, and $(0,6)$. Evaluating $z = 2x + 3y$ at $(0,6)$ gives the maximum value $2(0) + 3(6) = 18$.",
+      "sourceReference": "EUEE 2016 E.C. Q26"
+    },
+    {
+      "number": 28,
+      "externalId": "MAT-MOCK-V1-Q028",
+      "sectionId": "sec-1",
+      "unitTopic": "Vectors",
+      "difficulty": "easy",
+      "question": "Which one of the following is the position vector of the vector with initial point $A(1, -1)$ and terminal point $B(2, -3)$?",
+      "options": [
+        { "id": "A", "text": "$\\mathbf{i} - 2\\mathbf{j}$" },
+        { "id": "B", "text": "$\\mathbf{i} - 4\\mathbf{j}$" },
+        { "id": "C", "text": "$3\\mathbf{i} - 4\\mathbf{j}$" },
+        { "id": "D", "text": "$3\\mathbf{i} + 4\\mathbf{j}$" }
+      ],
+      "correctOptionId": "A",
+      "explanation": "The position vector is $\\overrightarrow{AB} = (2 - 1)\\mathbf{i} + (-3 - (-1))\\mathbf{j} = \\mathbf{i} - 2\\mathbf{j}$.",
+      "sourceReference": "EUEE 2016 E.C. Q13"
+    },
+    {
+      "number": 29,
+      "externalId": "MAT-MOCK-V1-Q029",
+      "sectionId": "sec-1",
+      "unitTopic": "Conic Sections",
+      "difficulty": "easy",
+      "question": "Which one of the following is an equation of the parabola with vertex $V(0, 0)$ and focus $F(2, 0)$?",
+      "options": [
+        { "id": "A", "text": "$y^2 = \\frac{1}{8}x$" },
+        { "id": "B", "text": "$x^2 = \\frac{1}{8}y$" },
+        { "id": "C", "text": "$y^2 = 8x$" },
+        { "id": "D", "text": "$x^2 = 8y$" }
+      ],
+      "correctOptionId": "C",
+      "explanation": "The parabola opens to the right with focal distance $p = 2$, so its equation is $y^2 = 4px = 8x$.",
+      "sourceReference": "EUEE 2016 E.C. Q28"
+    },
+    {
+      "number": 30,
+      "externalId": "MAT-MOCK-V1-Q030",
+      "sectionId": "sec-1",
+      "unitTopic": "Conic Sections",
+      "difficulty": "medium",
+      "question": "The equation of the parabola with vertex $V(2, -1)$ and focus $F(-1, -1)$ is:",
+      "options": [
+        { "id": "A", "text": "$(x + 1)^2 = -12(y + 1)$" },
+        { "id": "B", "text": "$(y + 1)^2 = -12(x - 2)$" },
+        { "id": "C", "text": "$(y + 1)^2 = 12(x - 2)$" },
+        { "id": "D", "text": "$(x - 2)^2 = -12(y + 1)$" }
+      ],
+      "correctOptionId": "B",
+      "explanation": "Since the focus $(-1, -1)$ is $3$ units to the left of the vertex $(2, -1)$, the parabola opens left with $p = 3$, giving $(y + 1)^2 = -4(3)(x - 2) = -12(x - 2)$.",
+      "sourceReference": "EUEE 2015 E.C. Q27"
+    },
+    {
+      "number": 31,
+      "externalId": "MAT-MOCK-V1-Q031",
+      "sectionId": "sec-1",
+      "unitTopic": "Coordinate Geometry & Transformations",
+      "difficulty": "challenging",
+      "question": "If a translation $T$ takes the point $(-1, 1)$ to $(3, 2)$, then the image of the circle $x^2 + y^2 - 2x + 4y + 1 = 0$ under $T$ is:",
+      "options": [
+        { "id": "A", "text": "$(x - 3)^2 + (y - 3)^2 = 4$" },
+        { "id": "B", "text": "$(x - 2)^2 + (y + 3)^2 = 4$" },
+        { "id": "C", "text": "$(x - 5)^2 + (y + 1)^2 = 4$" },
+        { "id": "D", "text": "$(x + 3)^2 + (y + 3)^2 = 4$" }
+      ],
+      "correctOptionId": "C",
+      "explanation": "The translation vector is $(3 - (-1), 2 - 1) = (4, 1)$. Completing the square for the circle gives $(x - 1)^2 + (y + 2)^2 = 4$ with center $(1, -2)$. Translating the center by $(4, 1)$ yields $(5, -1)$, so the image is $(x - 5)^2 + (y + 1)^2 = 4$.",
+      "sourceReference": "EUEE 2015 E.C. Q45"
+    },
+    {
+      "number": 32,
+      "externalId": "MAT-MOCK-V1-Q032",
+      "sectionId": "sec-1",
+      "unitTopic": "Vectors",
+      "difficulty": "challenging",
+      "question": "What is the area of the parallelogram with adjacent sides $\\mathbf{i} + \\mathbf{k}$ and $2\\mathbf{i} + \\mathbf{j} + \\mathbf{k}$?",
+      "options": [
+        { "id": "A", "text": "$\\sqrt{2}$" },
+        { "id": "B", "text": "$\\sqrt{3}$" },
+        { "id": "C", "text": "$2$" },
+        { "id": "D", "text": "$3$" }
+      ],
+      "correctOptionId": "B",
+      "explanation": "The cross product is $(\\mathbf{i} + \\mathbf{k}) \\times (2\\mathbf{i} + \\mathbf{j} + \\mathbf{k}) = -\\mathbf{i} + \\mathbf{j} + \\mathbf{k}$. Its magnitude gives the area: $\\sqrt{(-1)^2 + 1^2 + 1^2} = \\sqrt{3}$.",
+      "sourceReference": "EUEE 2017 E.C. V3 Q31"
+    },
+    {
+      "number": 33,
+      "externalId": "MAT-MOCK-V1-Q033",
+      "sectionId": "sec-1",
+      "unitTopic": "Sequences & Series",
+      "difficulty": "easy",
+      "question": "Which of the following is neither an arithmetic nor a geometric sequence?",
+      "options": [
+        { "id": "A", "text": "$2, 6, 8, 12, \\dots$" },
+        { "id": "B", "text": "$5, 2, -1, -4, \\dots$" },
+        { "id": "C", "text": "$27, 9, 3, 1, \\dots$" },
+        { "id": "D", "text": "$0.1, 0.01, 0.001, \\dots$" }
+      ],
+      "correctOptionId": "A",
+      "explanation": "In $2, 6, 8, 12, \\dots$, the consecutive differences (\\(4, 2, 4\\)) are not constant and the consecutive ratios (\\(3, \\frac{4}{3}, \\frac{3}{2}\\)) are not constant.",
+      "sourceReference": "EUEE 2017 E.C. V1 Q41"
+    },
+    {
+      "number": 34,
+      "externalId": "MAT-MOCK-V1-Q034",
+      "sectionId": "sec-1",
+      "unitTopic": "Sequences & Series",
+      "difficulty": "easy",
+      "question": "What is the general term of the arithmetic sequence $A_n$, if the 3rd term is $11$ and the common difference is $4$?",
+      "options": [
+        { "id": "A", "text": "$A_n = 2n - 3$" },
+        { "id": "B", "text": "$A_n = 4n - 1$" },
+        { "id": "C", "text": "$A_n = 6n - 3$" },
+        { "id": "D", "text": "$A_n = 3n + 1$" }
+      ],
+      "correctOptionId": "B",
+      "explanation": "$A_1 = A_3 - 2d = 11 - 8 = 3$, so $A_n = 3 + 4(n - 1) = 4n - 1$.",
+      "sourceReference": "EUEE 2017 E.C. V1 Q42"
+    },
+    {
+      "number": 35,
+      "externalId": "MAT-MOCK-V1-Q035",
+      "sectionId": "sec-1",
+      "unitTopic": "Sequences & Series",
+      "difficulty": "medium",
+      "question": "Which one of the following is equal to the sum $\\sum_{k=1}^{7} 729\\left(3^{1-k}\\right)$?",
+      "options": [
+        { "id": "A", "text": "$1092$" },
+        { "id": "B", "text": "$1079$" },
+        { "id": "C", "text": "$1093$" },
+        { "id": "D", "text": "$1088$" }
+      ],
+      "correctOptionId": "C",
+      "explanation": "This is a geometric series with first term $729$ and common ratio $\\frac{1}{3}$: $729 + 243 + 81 + 27 + 9 + 3 + 1 = 1093$.",
+      "sourceReference": "EUEE 2016 E.C. Q27"
+    },
+    {
+      "number": 36,
+      "externalId": "MAT-MOCK-V1-Q036",
+      "sectionId": "sec-1",
+      "unitTopic": "Sequences & Series",
+      "difficulty": "medium",
+      "question": "The sum of $\\sum_{n=1}^{\\infty} 5\\left(\\frac{2}{3}\\right)^n$ is:",
+      "options": [
+        { "id": "A", "text": "$\\frac{10}{3}$" },
+        { "id": "B", "text": "$15$" },
+        { "id": "C", "text": "$5$" },
+        { "id": "D", "text": "$10$" }
+      ],
+      "correctOptionId": "D",
+      "explanation": "The first term is $a_1 = 5\\left(\\frac{2}{3}\\right) = \\frac{10}{3}$ and the common ratio is $r = \\frac{2}{3}$. Thus $S = \\frac{10/3}{1 - 2/3} = 10$.",
+      "sourceReference": "EUEE 2018 E.C. V2 Q52"
+    },
+    {
+      "number": 37,
+      "externalId": "MAT-MOCK-V1-Q037",
+      "sectionId": "sec-1",
+      "unitTopic": "Sequences & Series",
+      "difficulty": "challenging",
+      "question": "If the first term of an arithmetic sequence is $3$ and the sum of its first four terms is equal to one-fifth of the sum of the next four terms, then the sum of the first $20$ terms is:",
+      "options": [
+        { "id": "A", "text": "$-1040$" },
+        { "id": "B", "text": "$-1080$" },
+        { "id": "C", "text": "$-1200$" },
+        { "id": "D", "text": "$-2160$" }
+      ],
+      "correctOptionId": "B",
+      "explanation": "With $a_1 = 3$, $S_4 = 12 + 6d$ and the sum of the next four terms is $12 + 22d$. Thus $5(12 + 6d) = 12 + 22d \\Rightarrow d = -6$. Then $S_{20} = \\frac{20}{2}(6 + 19(-6)) = -1080$.",
+      "sourceReference": "EUEE 2018 E.C. V3 Q14"
+    },
+    {
+      "number": 38,
+      "externalId": "MAT-MOCK-V1-Q038",
+      "sectionId": "sec-1",
+      "unitTopic": "Limits & Continuity",
+      "difficulty": "easy",
+      "question": "What is the value of $\\lim_{x \\to 1} \\frac{x^2 - 1}{x^2 + 1}$?",
+      "options": [
+        { "id": "A", "text": "$3$" },
+        { "id": "B", "text": "$1$" },
+        { "id": "C", "text": "$2$" },
+        { "id": "D", "text": "$0$" }
+      ],
+      "correctOptionId": "D",
+      "explanation": "By direct substitution, $\\frac{1^2 - 1}{1^2 + 1} = \\frac{0}{2} = 0$.",
+      "sourceReference": "EUEE 2015 E.C. Q28"
+    },
+    {
+      "number": 39,
+      "externalId": "MAT-MOCK-V1-Q039",
+      "sectionId": "sec-1",
+      "unitTopic": "Limits & Continuity",
+      "difficulty": "medium",
+      "question": "Which one of the following is the value of $a$ so that the function $f(x) = \\begin{cases} ax + 1 & \\text{for } x \\ge 1 \\\\ x^2 - 4 & \\text{for } x < 1 \\end{cases}$ is continuous at $x = 1$?",
+      "options": [
+        { "id": "A", "text": "$4$" },
+        { "id": "B", "text": "$-4$" },
+        { "id": "C", "text": "$-1$" },
+        { "id": "D", "text": "$1$" }
+      ],
+      "correctOptionId": "B",
+      "explanation": "Continuity at $x = 1$ requires $\\lim_{x \\to 1^+} f(x) = \\lim_{x \\to 1^-} f(x)$, so $a(1) + 1 = 1^2 - 4 \\Rightarrow a + 1 = -3 \\Rightarrow a = -4$.",
+      "sourceReference": "EUEE 2015 E.C. Q29"
+    },
+    {
+      "number": 40,
+      "externalId": "MAT-MOCK-V1-Q040",
+      "sectionId": "sec-1",
+      "unitTopic": "Differential Calculus",
+      "difficulty": "medium",
+      "question": "What is the local minimum value of $f(x) = x^3 - 12x + 1$?",
+      "options": [
+        { "id": "A", "text": "$-24$" },
+        { "id": "B", "text": "$-20$" },
+        { "id": "C", "text": "$-15$" },
+        { "id": "D", "text": "$-14$" }
+      ],
+      "correctOptionId": "C",
+      "explanation": "$f'(x) = 3x^2 - 12 = 0 \\Rightarrow x = \\pm 2$. Since $f''(2) = 12 > 0$, the local minimum occurs at $x = 2$, giving $f(2) = 8 - 24 + 1 = -15$.",
+      "sourceReference": "EUEE 2018 E.C. V1 Q43"
+    },
+    {
+      "number": 41,
+      "externalId": "MAT-MOCK-V1-Q041",
+      "sectionId": "sec-1",
+      "unitTopic": "Differential Calculus",
+      "difficulty": "medium",
+      "question": "In the $xy$-plane, the line $y + 4x = k$ is tangent to the graph of $y = x^2 + 2x + 1$. What is $k$?",
+      "options": [
+        { "id": "A", "text": "$-4$" },
+        { "id": "B", "text": "$-5$" },
+        { "id": "C", "text": "$-7$" },
+        { "id": "D", "text": "$-8$" }
+      ],
+      "correctOptionId": "D",
+      "explanation": "The tangent line $y = -4x + k$ has slope $-4$. Setting $y' = 2x + 2 = -4$ gives $x = -3$, at which $y = (-3)^2 + 2(-3) + 1 = 4$. Thus $k = 4 + 4(-3) = -8$.",
+      "sourceReference": "EUEE 2018 E.C. V1 Q42"
+    },
+    {
+      "number": 42,
+      "externalId": "MAT-MOCK-V1-Q042",
+      "sectionId": "sec-1",
+      "unitTopic": "Differential Calculus",
+      "difficulty": "challenging",
+      "question": "Let $f(x) = \\sqrt{x^3 + 1}$ and $g'(3) = \\frac{1}{2}$, then $(g \\circ f)'(2)$ is equal to:",
+      "options": [
+        { "id": "A", "text": "$1$" },
+        { "id": "B", "text": "$\\frac{1}{2}$" },
+        { "id": "C", "text": "$\\frac{1}{3}$" },
+        { "id": "D", "text": "$\\frac{2}{3}$" }
+      ],
+      "correctOptionId": "A",
+      "explanation": "$f(2) = \\sqrt{2^3 + 1} = 3$ and $f'(x) = \\frac{3x^2}{2\\sqrt{x^3 + 1}}$, so $f'(2) = \\frac{12}{6} = 2$. By the chain rule, $(g \\circ f)'(2) = g'(f(2))f'(2) = \\frac{1}{2} \\cdot 2 = 1$.",
+      "sourceReference": "EUEE 2018 E.C. V1 Q44"
+    },
+    {
+      "number": 43,
+      "externalId": "MAT-MOCK-V1-Q043",
+      "sectionId": "sec-1",
+      "unitTopic": "Differential Calculus",
+      "difficulty": "challenging",
+      "question": "The sides of an equilateral triangle are increasing at the rate of $2\\text{ cm/sec}$. The rate at which the area increases when the side is $10\\text{ cm}$ is:",
+      "options": [
+        { "id": "A", "text": "$10\\text{ cm}^2/\\text{sec}$" },
+        { "id": "B", "text": "$\\sqrt{3}\\text{ cm}^2/\\text{sec}$" },
+        { "id": "C", "text": "$10\\sqrt{3}\\text{ cm}^2/\\text{sec}$" },
+        { "id": "D", "text": "$\\frac{10}{3}\\text{ cm}^2/\\text{sec}$" }
+      ],
+      "correctOptionId": "C",
+      "explanation": "Since $A = \\frac{\\sqrt{3}}{4}s^2$, differentiating with respect to $t$ gives $\\frac{dA}{dt} = \\frac{\\sqrt{3}}{2}s\\frac{ds}{dt} = \\frac{\\sqrt{3}}{2}(10)(2) = 10\\sqrt{3}\\text{ cm}^2/\\text{sec}$.",
+      "sourceReference": "EUEE 2018 E.C. V2 Q4"
+    },
+    {
+      "number": 44,
+      "externalId": "MAT-MOCK-V1-Q044",
+      "sectionId": "sec-1",
+      "unitTopic": "Integral Calculus",
+      "difficulty": "easy",
+      "question": "Evaluate $\\int_0^2 (3x^2 + 2x)\\,dx$.",
+      "options": [
+        { "id": "A", "text": "$20$" },
+        { "id": "B", "text": "$10$" },
+        { "id": "C", "text": "$12$" },
+        { "id": "D", "text": "$8$" }
+      ],
+      "correctOptionId": "C",
+      "explanation": "$\\int_0^2 (3x^2 + 2x)\\,dx = \\left[x^3 + x^2\\right]_0^2 = (2^3 + 2^2) - 0 = 12$.",
+      "sourceReference": "EUEE 2018 E.C. V3 Q41"
+    },
+    {
+      "number": 45,
+      "externalId": "MAT-MOCK-V1-Q045",
+      "sectionId": "sec-1",
+      "unitTopic": "Integral Calculus",
+      "difficulty": "medium",
+      "question": "$\\int_1^3 \\left(3x + \\frac{1}{x^2}\\right)\\,dx$ is equal to:",
+      "options": [
+        { "id": "A", "text": "$\\frac{34}{3}$" },
+        { "id": "B", "text": "$\\frac{35}{3}$" },
+        { "id": "C", "text": "$\\frac{37}{3}$" },
+        { "id": "D", "text": "$\\frac{38}{3}$" }
+      ],
+      "correctOptionId": "D",
+      "explanation": "$\\left[\\frac{3}{2}x^2 - \\frac{1}{x}\\right]_1^3 = \\left(\\frac{27}{2} - \\frac{1}{3}\\right) - \\left(\\frac{3}{2} - 1\\right) = 12 + \\frac{2}{3} = \\frac{38}{3}$.",
+      "sourceReference": "EUEE 2018 E.C. V1 Q47"
+    },
+    {
+      "number": 46,
+      "externalId": "MAT-MOCK-V1-Q046",
+      "sectionId": "sec-1",
+      "unitTopic": "Integral Calculus",
+      "difficulty": "challenging",
+      "question": "Which is the area enclosed by $f(x) = 4x^3$ and the $x$-axis between $x = -2$ and $x = 3$?",
+      "options": [
+        { "id": "A", "text": "$65$" },
+        { "id": "B", "text": "$81$" },
+        { "id": "C", "text": "$97$" },
+        { "id": "D", "text": "$107$" }
+      ],
+      "correctOptionId": "C",
+      "explanation": "Since $4x^3 \\le 0$ on $[-2, 0]$ and $4x^3 \\ge 0$ on $$, the total area is $\\int_{-2}^0 (-4x^3)\\,dx + \\int_0^3 4x^3\\,dx = 16 + 81 = 97$.",
+      "sourceReference": "EUEE 2018 E.C. V3 Q19"
+    },
+    {
+      "number": 47,
+      "externalId": "MAT-MOCK-V1-Q047",
+      "sectionId": "sec-1",
+      "unitTopic": "Statistics & Probability",
+      "difficulty": "easy",
+      "question": "The sum of the deviations of all data points from the mean is always:",
+      "options": [
+        { "id": "A", "text": "Positive" },
+        { "id": "B", "text": "Zero" },
+        { "id": "C", "text": "Negative" },
+        { "id": "D", "text": "Equal to range" }
+      ],
+      "correctOptionId": "B",
+      "explanation": "By definition of the arithmetic mean $\\bar{x} = \\frac{1}{n}\\sum x_i$, we have $\\sum (x_i - \\bar{x}) = \\sum x_i - n\\bar{x} = 0$.",
+      "sourceReference": "EUEE 2018 E.C. V2 Q28"
+    },
+    {
+      "number": 48,
+      "externalId": "MAT-MOCK-V1-Q048",
+      "sectionId": "sec-1",
+      "unitTopic": "Combinatorics & Binomial Theorem",
+      "difficulty": "medium",
+      "question": "Which one of the following numbers is the coefficient of $x^6 y^4$ in the expansion of $(x + y)^{10}$?",
+      "options": [
+        { "id": "A", "text": "$240$" },
+        { "id": "B", "text": "$1260$" },
+        { "id": "C", "text": "$210$" },
+        { "id": "D", "text": "$4860$" }
+      ],
+      "correctOptionId": "C",
+      "explanation": "The coefficient of $x^6 y^4$ in $(x + y)^{10}$ is $\\binom{10}{4} = \\frac{10 \\times 9 \\times 8 \\times 7}{4 \\times 3 \\times 2 \\times 1} = 210$.",
+      "sourceReference": "EUEE 2016 E.C. Q2"
+    },
+    {
+      "number": 49,
+      "externalId": "MAT-MOCK-V1-Q049",
+      "sectionId": "sec-1",
+      "unitTopic": "Statistics & Probability",
+      "difficulty": "challenging",
+      "question": "A box contains $8$ items of which $6$ are defective. If $3$ items are selected at random, what is the probability that two are defective and one is non-defective?",
+      "options": [
+        { "id": "A", "text": "$\\frac{3}{14}$" },
+        { "id": "B", "text": "$\\frac{15}{56}$" },
+        { "id": "C", "text": "$\\frac{5}{56}$" },
+        { "id": "D", "text": "$\\frac{15}{28}$" }
+      ],
+      "correctOptionId": "D",
+      "explanation": "The probability is $\\frac{\\binom{6}{2}\\binom{2}{1}}{\\binom{8}{3}} = \\frac{15 \\times 2}{56} = \\frac{30}{56} = \\frac{15}{28}$.",
+      "sourceReference": "EUEE 2017 E.C. V3 Q45"
+    },
+    {
+      "number": 50,
+      "externalId": "MAT-MOCK-V1-Q050",
+      "sectionId": "sec-1",
+      "unitTopic": "Statistics & Probability",
+      "difficulty": "challenging",
+      "question": "The interquartile range of the data $7, 3, 5, 1, 6, 1, 6, 8$ is:",
+      "options": [
+        { "id": "A", "text": "$4.5$" },
+        { "id": "B", "text": "$4$" },
+        { "id": "C", "text": "$3.5$" },
+        { "id": "D", "text": "$3$" }
+      ],
+      "correctOptionId": "A",
+      "explanation": "Ordering the data gives $1, 1, 3, 5, 6, 6, 7, 8$. Thus $Q_1 = \\frac{1 + 3}{2} = 2$ and $Q_3 = \\frac{6 + 7}{2} = 6.5$, so $\\text{IQR} = Q_3 - Q_1 = 6.5 - 2 = 4.5$.",
+      "sourceReference": "EUEE 2018 E.C. V1 Q49"
+    }
+  ]
+}

@@ -33,6 +33,8 @@ export const ACE_COINS_CONFIG = {
   DEFAULT_COINS_PER_AD: 10,
   DEFAULT_DAILY_COIN_ADS_LIMIT: 0,
   UNIT_ASSESSMENT_COST: 15,
+  MOCK_EXAM_COST: 50,
+  MOCK_EXAM_PASS_REWARD: 15,
 } as const;
 
 const BASE_STORE_CATALOG: EconomyStoreItem[] = [
@@ -512,6 +514,69 @@ export class EconomyService {
   }
 
   /**
+   * Unlocks a Mock Exam version permanently for 50 Ace Coins.
+   * Subsequent retakes and print-ready PDF exports for that version cost 0 AC.
+   */
+  public static async unlockMockExam(
+    userId: string | Types.ObjectId,
+    examCode: string,
+    title?: string
+  ): Promise<{ alreadyUnlocked: boolean; coinsSpent: number; newBalance: number }> {
+    const userObjectId = new Types.ObjectId(userId);
+    const normalizedCode = examCode.toUpperCase().trim();
+    const progress = await this.ensureWalletInitialized(userObjectId);
+
+    const unlockedList = (progress.wallet?.unlockedMockExamCodes || []).map((c) =>
+      c.toUpperCase().trim()
+    );
+    if (unlockedList.includes(normalizedCode)) {
+      return {
+        alreadyUnlocked: true,
+        coinsSpent: 0,
+        newBalance: progress.wallet?.balance ?? 0,
+      };
+    }
+
+    const cost = ACE_COINS_CONFIG.MOCK_EXAM_COST;
+    const charged = await StudentProgressModel.findOneAndUpdate(
+      { userId: userObjectId, 'wallet.balance': { $gte: cost } },
+      {
+        $inc: {
+          'wallet.balance': -cost,
+          'wallet.lifetimeSpent': cost,
+        },
+        $addToSet: { 'wallet.unlockedMockExamCodes': normalizedCode },
+      },
+      { new: true }
+    );
+
+    if (!charged) {
+      const currentBal = progress.wallet?.balance ?? 0;
+      throw new ForbiddenError(
+        `Unlocking ${title || normalizedCode} costs ${cost} Ace Coins once (current balance: ${currentBal} AC).`,
+        'INSUFFICIENT_COINS',
+        { requiredCoins: cost, currentBalance: currentBal }
+      );
+    }
+
+    await this.recordTransactionSafe({
+      userId: userObjectId,
+      type: 'spend',
+      amount: -cost,
+      balanceAfter: charged.wallet.balance,
+      reason: `Unlocked Mock Exam (${normalizedCode})`,
+      itemKey: 'mock_exam',
+      metadata: { examCode: normalizedCode },
+    });
+
+    return {
+      alreadyUnlocked: false,
+      coinsSpent: cost,
+      newBalance: charged.wallet.balance,
+    };
+  }
+
+  /**
    * Consumes 1 purchased AI Plan Pass when recalibrating/generating via Ace Coins.
    */
   public static async consumeAiPlanPass(
@@ -573,6 +638,9 @@ export class EconomyService {
       aiPlanPasses: progress.wallet?.aiPlanPasses ?? 0,
       assessmentPasses: progress.wallet?.assessmentPasses ?? 0,
       unlockedAssessmentUnits,
+      unlockedMockExams: (progress.wallet?.unlockedMockExamCodes || []).map((c) =>
+        c.toUpperCase().trim()
+      ),
       unlockedBadges,
       storeCatalog: catalog,
       recentTransactions: txs.map((t) => ({

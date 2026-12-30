@@ -15,6 +15,7 @@ import { verifyRoutes } from '../modules/verify/verify.routes';
 import { mediaRoutes } from '../modules/media/media.routes';
 import { storeRoutes } from '../modules/store/store.routes';
 import challengeRoutes from '../modules/challenges/challenge.routes';
+import mockExamsRoutes from '../modules/mock-exams/mock-exams.routes';
 
 const router = Router();
 
@@ -65,5 +66,8 @@ router.use('/store', storeRoutes);
 
 // 30/60/90/Custom-Day Study Challenges & Calendar
 router.use('/challenges', challengeRoutes);
+
+// Mock Exams & Print-Ready EUEE Booklets
+router.use('/mock-exams', mockExamsRoutes);
 
 export const v1Routes = router;

@@ -63,6 +63,7 @@ export interface IStudentWalletSubdoc {
   aiPlanPasses: number;
   assessmentPasses: number;
   unlockedAssessmentUnitCodes?: string[];
+  unlockedMockExamCodes?: string[];
   unlockedBadges: string[];
 }
 
@@ -214,6 +215,7 @@ const StudentProgressSchema = new Schema<IStudentProgressDocument>(
       aiPlanPasses: { type: Number, default: 0 },
       assessmentPasses: { type: Number, default: 0 },
       unlockedAssessmentUnitCodes: { type: [String], default: [] },
+      unlockedMockExamCodes: { type: [String], default: [] },
       unlockedBadges: { type: [String], default: [] },
     },
   },

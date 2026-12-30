@@ -15,6 +15,7 @@ import '../../../core/offline/offline_vault_service.dart';
 import '../../../core/storage/auth_storage.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/ui/ui.dart';
+import '../../mock_exams/screens/mock_exams_hub_screen.dart';
 import '../models/study_models.dart';
 import '../services/study_curriculum_helper.dart';
 import '../widgets/curriculum_hero_card.dart';
@@ -1066,6 +1067,84 @@ class _StudyScreenState extends State<StudyScreen> {
                 await _handleTakeUnitAssessment(targetUnit);
               }
             },
+          ),
+
+          const SizedBox(height: 12),
+
+          // 3.5 Mock Exams Entry Card
+          AcedexBounceable(
+            key: const Key('study_mock_exams_entry_card'),
+            scaleFactor: 0.98,
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => MockExamsHubScreen(user: widget.user),
+                ),
+              );
+            },
+            child: Container(
+              decoration: BoxDecoration(
+                color: AppColors.cardBackground(context),
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: AppColors.border(context)),
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(17),
+                child: Stack(
+                  children: [
+                    Positioned(
+                      left: 0,
+                      top: 0,
+                      bottom: 0,
+                      width: 3.5,
+                      child: ColoredBox(color: primaryColor),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 14, 12),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 38,
+                            height: 38,
+                            decoration: BoxDecoration(
+                              color: isDark
+                                  ? AppColors.accentSoftDark
+                                  : AppColors.accentSoftLight,
+                              borderRadius: BorderRadius.circular(11),
+                            ),
+                            alignment: Alignment.center,
+                            child: HugeIcon(
+                              icon: HugeIcons.strokeRoundedFile02,
+                              color: primaryColor,
+                              size: 18,
+                            ),
+                          ),
+                          const SizedBox(width: 11),
+                          Expanded(
+                            child: Text(
+                              'Mock Exams',
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -0.2,
+                                color: theme.colorScheme.onSurface,
+                              ),
+                            ),
+                          ),
+                          HugeIcon(
+                            icon: HugeIcons.strokeRoundedArrowRight01,
+                            color: isDark
+                                ? AppColors.darkSubtext
+                                : AppColors.lightSubtext,
+                            size: 16,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
 
           const SizedBox(height: 14),
