@@ -35,10 +35,10 @@ export class MockExamsService {
     const clean = examCodeOrId.trim();
     let exam = null;
     if (Types.ObjectId.isValid(clean)) {
-      exam = await MockExamModel.findById(clean);
+      exam = await MockExamModel.findById(clean).lean();
     }
     if (!exam) {
-      exam = await MockExamModel.findOne({ examCode: clean.toUpperCase() });
+      exam = await MockExamModel.findOne({ examCode: clean.toUpperCase() }).lean();
     }
     if (!exam || !exam.isPublished) {
       throw new NotFoundError(`Mock exam '${examCodeOrId}' not found`);
@@ -197,12 +197,27 @@ export class MockExamsService {
       durationMinutes: exam.durationMinutes,
       totalQuestions: exam.totalQuestions,
       difficultyProfile: exam.difficultyProfile || { easy: 0, medium: 0, challenging: 0 },
-      instructions: exam.instructions || [],
-      sections: exam.sections || [],
-      questions: exam.questions.map((q) => {
+      instructions: (exam.instructions || []).map((i) => String(i)),
+      sections: (exam.sections || []).map((s) => ({
+        id: s.id,
+        title: s.title,
+        directions: s.directions ?? '',
+        passage: s.passage ?? null,
+      })),
+      questions: (exam.questions || []).map((q, idx) => {
         const key = keyMap.get(q.externalId);
         return {
-          ...q,
+          number: typeof q.number === 'number' && q.number > 0 ? q.number : idx + 1,
+          externalId: q.externalId,
+          sectionId: q.sectionId ?? null,
+          unitTopic: q.unitTopic ?? '',
+          difficulty: q.difficulty,
+          question: q.question,
+          options: (q.options || []).map((o) => ({
+            id: o.id,
+            text: o.text,
+          })),
+          sourceReference: q.sourceReference ?? '',
           correctOptionId: key?.correctOptionId ?? 'A',
           explanation: key?.explanation ?? '',
         };

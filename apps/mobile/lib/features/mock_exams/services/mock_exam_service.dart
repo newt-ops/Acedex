@@ -47,7 +47,10 @@ class MockExamService {
       final bytes = await file.readAsBytes();
       final decoded = jsonDecode(utf8.decode(gzip.decode(bytes)));
       if (decoded is Map<String, dynamic>) {
-        return MockExamPaper.fromJson(decoded);
+        final paper = MockExamPaper.fromJson(decoded);
+        final allBlank = paper.questions.isNotEmpty &&
+            paper.questions.every((q) => q.question.trim().isEmpty);
+        if (!allBlank) return paper;
       }
     } catch (_) {}
     return null;
