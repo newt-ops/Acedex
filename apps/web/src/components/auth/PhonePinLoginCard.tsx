@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useWebAuth } from '../../context/WebAuthContext';
 import { normalizePhoneDisplay } from '../../lib/format-store';
 import { BrandLogo } from '../ui/BrandLogo';
+import { markAdminSplashPending } from '../admin/motion/LiquidFillLoader';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
   ArrowRight01Icon,
@@ -57,6 +58,9 @@ export function PhonePinLoginCard({
         await logout();
         setError('Admin access required.');
         return;
+      }
+      if (redirectTo.startsWith('/admin')) {
+        markAdminSplashPending();
       }
       router.push(redirectTo);
     } catch (err: any) {

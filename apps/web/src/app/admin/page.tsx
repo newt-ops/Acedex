@@ -18,6 +18,11 @@ import {
 import { ErpBreakdownCard } from '../../components/admin/erp/ErpBreakdownCard';
 import { ErpTimelineCard } from '../../components/admin/erp/ErpTimelineCard';
 import { ErpSkeleton } from '../../components/admin/erp/ErpSkeleton';
+import {
+  ButtonMorph,
+  SkeletonHandoff,
+  TabPillGlide,
+} from '../../components/admin/motion';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
   Add01Icon,
@@ -128,29 +133,23 @@ export default function AdminOverviewPage() {
 
         <div className="flex flex-wrap items-center gap-2">
           {/* Date Range Segmented Pill */}
-          <div className="inline-flex rounded-xl border border-border bg-card p-0.5 text-[12px] font-semibold">
-            {([7, 30, 90] as const).map((d) => (
-              <button
-                key={d}
-                type="button"
-                onClick={() => setDays(d)}
-                className={`px-3 py-1.5 rounded-lg tabular-nums transition-colors ${
-                  days === d
-                    ? 'bg-[#036D3D] dark:bg-[#0A874E] text-white'
-                    : 'text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                {d}d
-              </button>
-            ))}
-          </div>
+          <TabPillGlide
+            value={days}
+            onChange={(d) => setDays(d)}
+            size="md"
+            options={[
+              { value: 7, label: '7d' },
+              { value: 30, label: '30d' },
+              { value: 90, label: '90d' },
+            ]}
+          />
 
           <button
             type="button"
             aria-label="Refresh analytics"
             title="Refresh"
             onClick={() => void loadOverview(days, true)}
-            className="h-[36px] w-[36px] rounded-xl border border-border bg-card hover:bg-secondary flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
+            className="h-[36px] w-[36px] rounded-xl border border-border bg-card hover:bg-secondary flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors active:scale-95"
           >
             <HugeiconsIcon
               icon={RefreshIcon}
@@ -166,19 +165,19 @@ export default function AdminOverviewPage() {
             View Store ↗
           </Link>
 
-          <Link
-            href="/admin/store/new"
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#036D3D] dark:bg-[#0A874E] hover:bg-[#02532E] text-white text-[13px] font-semibold transition-colors"
-          >
-            <HugeiconsIcon icon={Add01Icon} size={15} strokeWidth={2.2} />
-            <span>New App</span>
+          <Link href="/admin/store/new">
+            <ButtonMorph
+              type="button"
+              variant="primary"
+              icon={<HugeiconsIcon icon={Add01Icon} size={15} strokeWidth={2.2} />}
+            >
+              New App
+            </ButtonMorph>
           </Link>
         </div>
       </div>
 
-      {loading && !data ? (
-        <ErpSkeleton />
-      ) : error && !data ? (
+      {error && !data ? (
         <div className="rounded-2xl border border-border bg-card p-10 text-center space-y-3">
           <p className="text-[14px] font-semibold text-foreground">{error}</p>
           <button
@@ -189,7 +188,9 @@ export default function AdminOverviewPage() {
             Retry
           </button>
         </div>
-      ) : data ? (
+      ) : (
+        <SkeletonHandoff loading={loading && !data} skeleton={<ErpSkeleton />} className="space-y-5">
+          {data && (
         <>
           {/* Row 1: 4 Hero KPI Cards (Emerald · Obsidian · Surface · Surface) */}
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
@@ -658,7 +659,9 @@ export default function AdminOverviewPage() {
             </section>
           </div>
         </>
-      ) : null}
+          )}
+        </SkeletonHandoff>
+      )}
     </div>
   );
 }

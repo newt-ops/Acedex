@@ -1,11 +1,11 @@
 'use client';
 
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { webApi } from '../../../lib/web-api';
 import { HugeiconsIcon } from '@hugeicons/react';
+import { OriginAwareMenu } from '../motion/OriginAwareMenu';
 import {
   Notification01Icon,
   Refresh01Icon,
@@ -177,20 +177,10 @@ function describeEvent(ev: AuditEvent): {
 
 export function AdminNotificationsMenu() {
   const router = useRouter();
-  const triggerRef = useRef<HTMLButtonElement | null>(null);
-  const [mounted, setMounted] = useState(false);
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [events, setEvents] = useState<AuditEvent[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
-  const [anchorPos, setAnchorPos] = useState<{ top: number; right: number }>({
-    top: 60,
-    right: 16,
-  });
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   const fetchEvents = useCallback(async (markAllSeen = false) => {
     setLoading(true);
@@ -238,160 +228,136 @@ export function AdminNotificationsMenu() {
     fetchEvents(false);
   }, [fetchEvents]);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open]);
-
-  const handleToggle = () => {
-    if (!open) {
-      const rect = triggerRef.current?.getBoundingClientRect();
-      if (rect) {
-        setAnchorPos({
-          top: rect.bottom + 8,
-          right: Math.max(12, window.innerWidth - rect.right),
-        });
-      }
-      setOpen(true);
+  const handleOpenChange = (next: boolean) => {
+    setOpen(next);
+    if (next) {
       setUnreadCount(0);
       fetchEvents(true);
-    } else {
-      setOpen(false);
     }
   };
 
   return (
-    <>
-      <button
-        ref={triggerRef}
-        type="button"
-        onClick={handleToggle}
-        aria-label="Recent activity"
-        title="Recent activity"
-        className={`relative p-1.5 rounded-lg border transition-colors ${
-          open
-            ? 'border-[#036D3D] dark:border-[#0A874E] bg-secondary text-foreground'
-            : 'border-border bg-background hover:bg-secondary text-muted-foreground hover:text-foreground'
-        }`}
-      >
-        <HugeiconsIcon icon={Notification01Icon} size={16} />
-        {unreadCount > 0 && (
-          <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-[#036D3D] dark:bg-[#0A874E] text-white text-[10px] font-bold flex items-center justify-center tabular-nums">
-            {unreadCount > 9 ? '9+' : unreadCount}
-          </span>
-        )}
-      </button>
-
-      {mounted &&
-        open &&
-        createPortal(
-          <div className="fixed inset-0 z-[100]">
-            <div
-              className="fixed inset-0 bg-black/20"
-              onClick={() => setOpen(false)}
-            />
-            <div
-              role="dialog"
-              aria-label="Recent activity"
-              style={{ top: anchorPos.top, right: anchorPos.right }}
-              className="fixed w-[340px] max-w-[calc(100vw-24px)] rounded-2xl border border-border bg-card shadow-[0_12px_32px_rgba(15,23,42,0.18)] overflow-hidden"
-            >
-              <div className="px-4 py-3 border-b border-border flex items-center justify-between">
-                <h2 className="text-[13.5px] font-bold text-foreground">Activity</h2>
-                <div className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    aria-label="Refresh activity"
-                    title="Refresh"
-                    onClick={() => fetchEvents(true)}
-                    className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
-                  >
-                    <HugeiconsIcon
-                      icon={Refresh01Icon}
-                      size={14}
-                      className={loading ? 'animate-spin' : ''}
-                    />
-                  </button>
-                  <button
-                    type="button"
-                    aria-label="Close"
-                    onClick={() => setOpen(false)}
-                    className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
-                  >
-                    <HugeiconsIcon icon={Cancel01Icon} size={14} />
-                  </button>
-                </div>
-              </div>
-
-              <div className="max-h-[360px] overflow-y-auto divide-y divide-border">
-                {loading && events.length === 0 ? (
-                  <div className="px-4 py-8 text-center text-[12.5px] text-muted-foreground">
-                    Loading...
-                  </div>
-                ) : events.length === 0 ? (
-                  <div className="px-4 py-8 text-center text-[12.5px] text-muted-foreground">
-                    No activity yet
-                  </div>
-                ) : (
-                  events.map((ev, i) => {
-                    const meta = describeEvent(ev);
-                    const timeLabel = formatRelativeTime(ev.timestamp || ev.createdAt);
-                    const actor = ev.userEmail || ev.resource || '';
-                    return (
-                      <button
-                        key={ev.id || ev._id || i}
-                        type="button"
-                        onClick={() => {
-                          setOpen(false);
-                          router.push(meta.href);
-                        }}
-                        className="w-full text-left px-4 py-3 flex items-start gap-3 hover:bg-secondary/50 transition-colors"
-                      >
-                        <span
-                          className={`w-8 h-8 rounded-lg border border-border/60 flex items-center justify-center shrink-0 mt-0.5 ${meta.tone}`}
-                        >
-                          <HugeiconsIcon icon={meta.icon} size={15} strokeWidth={1.9} />
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="flex items-center justify-between gap-2">
-                            <span className="text-[12.5px] font-semibold text-foreground truncate">
-                              {meta.label}
-                            </span>
-                            {timeLabel && (
-                              <span className="text-[11px] text-muted-foreground tabular-nums shrink-0">
-                                {timeLabel}
-                              </span>
-                            )}
-                          </span>
-                          {actor && (
-                            <span className="block text-[11.5px] font-mono text-muted-foreground truncate mt-0.5">
-                              {actor}
-                            </span>
-                          )}
-                        </span>
-                      </button>
-                    );
-                  })
-                )}
-              </div>
-
-              <div className="px-4 py-2.5 border-t border-border bg-secondary/20">
-                <Link
-                  href="/admin/audit"
-                  onClick={() => setOpen(false)}
-                  className="block text-center text-[12px] font-semibold text-[#036D3D] dark:text-[#34D399] hover:underline"
-                >
-                  View all logs
-                </Link>
-              </div>
+    <OriginAwareMenu
+      open={open}
+      onOpenChange={handleOpenChange}
+      widthClass="w-[340px] max-w-[calc(100vw-24px)]"
+      ariaLabel="Recent activity"
+      trigger={({ ref, onClick, 'aria-expanded': expanded, 'aria-haspopup': hasPopup }) => (
+        <button
+          ref={ref}
+          type="button"
+          onClick={onClick}
+          aria-expanded={expanded}
+          aria-haspopup={hasPopup}
+          aria-label="Recent activity"
+          title="Recent activity"
+          className={`relative w-9 h-9 rounded-[10px] border inline-flex items-center justify-center transition-all active:scale-[0.94] shrink-0 ${
+            open
+              ? 'border-[#036D3D] dark:border-[#10B981] bg-secondary text-foreground'
+              : 'border-border bg-card hover:bg-secondary hover:border-foreground/20 text-muted-foreground hover:text-foreground'
+          }`}
+        >
+          <HugeiconsIcon icon={Notification01Icon} size={17} />
+          {unreadCount > 0 && (
+            <span className="absolute top-[4px] right-[4px] min-w-[15px] h-[15px] px-1 rounded-full bg-red-600 dark:bg-red-500 text-white text-[9.5px] font-bold leading-[15px] text-center border-[1.5px] border-card tabular-nums">
+              {unreadCount > 9 ? '9+' : unreadCount}
+            </span>
+          )}
+        </button>
+      )}
+    >
+      {(close) => (
+        <>
+          <div className="px-4 py-3 border-b border-border flex items-center justify-between">
+            <h2 className="text-[13.5px] font-bold text-foreground">Activity</h2>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                aria-label="Refresh activity"
+                title="Refresh"
+                onClick={() => fetchEvents(true)}
+                className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
+              >
+                <HugeiconsIcon
+                  icon={Refresh01Icon}
+                  size={14}
+                  className={loading ? 'animate-spin' : ''}
+                />
+              </button>
+              <button
+                type="button"
+                aria-label="Close"
+                onClick={close}
+                className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
+              >
+                <HugeiconsIcon icon={Cancel01Icon} size={14} />
+              </button>
             </div>
-          </div>,
-          document.body,
-        )}
-    </>
+          </div>
+
+          <div className="max-h-[360px] overflow-y-auto divide-y divide-border">
+            {loading && events.length === 0 ? (
+              <div className="px-4 py-8 text-center text-[12.5px] text-muted-foreground">
+                Loading...
+              </div>
+            ) : events.length === 0 ? (
+              <div className="px-4 py-8 text-center text-[12.5px] text-muted-foreground">
+                No activity yet
+              </div>
+            ) : (
+              events.map((ev, i) => {
+                const meta = describeEvent(ev);
+                const timeLabel = formatRelativeTime(ev.timestamp || ev.createdAt);
+                const actor = ev.userEmail || ev.resource || '';
+                return (
+                  <button
+                    key={ev.id || ev._id || i}
+                    type="button"
+                    onClick={() => {
+                      close();
+                      router.push(meta.href);
+                    }}
+                    className="w-full text-left px-4 py-3 flex items-start gap-3 hover:bg-secondary/50 transition-colors"
+                  >
+                    <span
+                      className={`w-8 h-8 rounded-lg border border-border/60 flex items-center justify-center shrink-0 mt-0.5 ${meta.tone}`}
+                    >
+                      <HugeiconsIcon icon={meta.icon} size={15} strokeWidth={1.9} />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center justify-between gap-2">
+                        <span className="text-[12.5px] font-semibold text-foreground truncate">
+                          {meta.label}
+                        </span>
+                        {timeLabel && (
+                          <span className="text-[11px] text-muted-foreground tabular-nums shrink-0">
+                            {timeLabel}
+                          </span>
+                        )}
+                      </span>
+                      {actor && (
+                        <span className="block text-[11.5px] font-mono text-muted-foreground truncate mt-0.5">
+                          {actor}
+                        </span>
+                      )}
+                    </span>
+                  </button>
+                );
+              })
+            )}
+          </div>
+
+          <div className="px-4 py-2.5 border-t border-border bg-secondary/20">
+            <Link
+              href="/admin/audit"
+              onClick={close}
+              className="block text-center text-[12px] font-semibold text-[#036D3D] dark:text-[#34D399] hover:underline"
+            >
+              View all logs
+            </Link>
+          </div>
+        </>
+      )}
+    </OriginAwareMenu>
   );
 }

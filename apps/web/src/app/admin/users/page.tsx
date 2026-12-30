@@ -1,7 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { webApi, WebUserRole } from '../../../lib/web-api';
 import { useWebAuth } from '../../../context/WebAuthContext';
 import { ConfirmDialog } from '../../../components/admin/console/ConfirmDialog';
@@ -16,6 +15,10 @@ import { AcedexCheckbox } from '../../../components/admin/console/AcedexCheckbox
 import { useAdminToast } from '../../../components/admin/console/AdminToast';
 import { ErpKpiCard } from '../../../components/admin/erp/ErpKpiCard';
 import { ErpUsersSkeleton } from '../../../components/admin/erp/ErpUsersSkeleton';
+import {
+  OriginAwareMenu,
+  SearchExpand,
+} from '../../../components/admin/motion';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
   Alert02Icon,
@@ -24,7 +27,6 @@ import {
   Edit02Icon,
   MoreVerticalIcon,
   RefreshIcon,
-  Search01Icon,
   Shield01Icon,
   UserBlock01Icon,
   UserMultipleIcon,
@@ -169,27 +171,6 @@ export default function AdminUsersPage() {
   const [confirmTarget, setConfirmTarget] = useState<UserRow | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const [menuState, setMenuState] = useState<{
-    user: UserRow;
-    top: number;
-    right: number;
-  } | null>(null);
-  const [mounted, setMounted] = useState(false);
-  const menuTriggerRef = useRef<HTMLButtonElement | null>(null);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  useEffect(() => {
-    if (!menuState) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setMenuState(null);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [menuState]);
-
   const load = useCallback(async () => {
     setLoading(true);
     try {
@@ -266,7 +247,6 @@ export default function AdminUsersPage() {
     setSelected(u);
     setStagedRoles(getRowRoles(u));
     setEditingRoles(false);
-    setMenuState(null);
   };
 
   const handleCopy = async (value: string, label: string) => {
@@ -432,22 +412,16 @@ export default function AdminUsersPage() {
           {/* Row 2: Unified ERP Toolbar */}
           <div className="rounded-2xl border border-border bg-card p-3 flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
-              <div className="relative flex-1 min-w-[200px] max-w-xs">
-                <HugeiconsIcon
-                  icon={Search01Icon}
-                  size={15}
-                  className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none"
-                />
-                <input
-                  placeholder="Search name, phone, ID..."
-                  value={search}
-                  onChange={(e) => {
-                    setSearch(e.target.value);
-                    setPage(1);
-                  }}
-                  className="w-full rounded-xl border border-border bg-background pl-9 pr-4 py-1.5 text-[13px] focus:outline-none focus:border-[#036D3D]"
-                />
-              </div>
+              <SearchExpand
+                value={search}
+                onChange={(val) => {
+                  setSearch(val);
+                  setPage(1);
+                }}
+                placeholder="Search name, phone, ID..."
+                collapsedWidth={206}
+                expandedWidth={300}
+              />
 
               <select
                 aria-label="Filter by role"
@@ -633,26 +607,49 @@ export default function AdminUsersPage() {
                         >
                           Manage
                         </button>
-                        <button
-                          ref={menuState?.user.id === u.id ? menuTriggerRef : null}
-                          type="button"
-                          aria-label={`More actions for ${u.displayName}`}
-                          onClick={(e) => {
-                            const rect = e.currentTarget.getBoundingClientRect();
-                            setMenuState((prev) =>
-                              prev?.user.id === u.id
-                                ? null
-                                : {
-                                    user: u,
-                                    top: rect.bottom + 6,
-                                    right: Math.max(12, window.innerWidth - rect.right),
-                                  }
-                            );
-                          }}
-                          className="p-1.5 rounded-lg border border-transparent hover:border-border hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors"
-                        >
-                          <HugeiconsIcon icon={MoreVerticalIcon} size={15} />
-                        </button>
+                        <OriginAwareMenu
+                          widthClass="w-[172px]"
+                          ariaLabel={`More actions for ${u.displayName}`}
+                          items={[
+                            {
+                              id: 'view',
+                              label: 'View details',
+                              onSelect: () => openDrawer(u),
+                            },
+                            {
+                              id: 'copy',
+                              label: 'Copy ID',
+                              icon: <HugeiconsIcon icon={Copy01Icon} size={14} />,
+                              onSelect: () => void handleCopy(u.acedexId, 'ID'),
+                            },
+                            (() => {
+                              const prot = isProtectedUser(u);
+                              const isSusp = u.status === 'suspended';
+                              return {
+                                id: 'toggle-status',
+                                label: isSusp ? 'Reactivate' : 'Suspend',
+                                danger: !isSusp,
+                                separatorBefore: true,
+                                disabled: prot.blocked,
+                                title: prot.blocked ? prot.reason : undefined,
+                                onSelect: () => setConfirmTarget(u),
+                              };
+                            })(),
+                          ]}
+                          trigger={({ ref, onClick, 'aria-expanded': expanded, 'aria-haspopup': hasPopup }) => (
+                            <button
+                              ref={ref}
+                              type="button"
+                              aria-label={`More actions for ${u.displayName}`}
+                              aria-expanded={expanded}
+                              aria-haspopup={hasPopup}
+                              onClick={onClick}
+                              className="p-1.5 rounded-lg border border-transparent hover:border-border hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors active:scale-95"
+                            >
+                              <HugeiconsIcon icon={MoreVerticalIcon} size={15} />
+                            </button>
+                          )}
+                        />
                       </div>
                     </td>
                   </tr>
@@ -691,66 +688,6 @@ export default function AdminUsersPage() {
       )}
         </>
       )}
-
-      {/* Row Overflow Menu (Root Portaled) */}
-      {mounted &&
-        menuState &&
-        createPortal(
-          <div className="fixed inset-0 z-[100]">
-            <div className="fixed inset-0" onClick={() => setMenuState(null)} />
-            <div
-              role="menu"
-              style={{ top: menuState.top, right: menuState.right }}
-              className="fixed w-44 rounded-xl border border-border bg-card shadow-[0_10px_28px_rgba(15,23,42,0.16)] py-1.5 text-[12.5px] font-semibold"
-            >
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => openDrawer(menuState.user)}
-                className="w-full text-left px-3.5 py-2 hover:bg-secondary text-foreground"
-              >
-                View details
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  handleCopy(menuState.user.acedexId, 'ID');
-                  setMenuState(null);
-                }}
-                className="w-full text-left px-3.5 py-2 hover:bg-secondary text-foreground"
-              >
-                Copy ID
-              </button>
-              <div className="my-1 border-t border-border" />
-              {(() => {
-                const prot = isProtectedUser(menuState.user);
-                const isSusp = menuState.user.status === 'suspended';
-                return (
-                  <button
-                    type="button"
-                    role="menuitem"
-                    disabled={prot.blocked}
-                    title={prot.blocked ? prot.reason : undefined}
-                    onClick={() => {
-                      const target = menuState.user;
-                      setMenuState(null);
-                      setConfirmTarget(target);
-                    }}
-                    className={`w-full text-left px-3.5 py-2 disabled:opacity-45 disabled:cursor-not-allowed ${
-                      isSusp
-                        ? 'text-[#036D3D] dark:text-[#34D399] hover:bg-secondary'
-                        : 'text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30'
-                    }`}
-                  >
-                    {isSusp ? 'Reactivate' : 'Suspend'}
-                  </button>
-                );
-              })()}
-            </div>
-          </div>,
-          document.body
-        )}
 
       {/* Root-Portaled Account Details Drawer */}
       <PortalDrawer
@@ -995,8 +932,11 @@ export default function AdminUsersPage() {
             ? 'They will regain access to the app immediately.'
             : 'They will be signed out and blocked until reactivated.'
         }
-        confirmLabel={confirmTarget?.status === 'suspended' ? 'Reactivate' : 'Suspend'}
+        confirmLabel={
+          confirmTarget?.status === 'suspended' ? 'Reactivate' : 'Hold to suspend'
+        }
         variant={confirmTarget?.status === 'suspended' ? 'default' : 'danger'}
+        holdToConfirm={confirmTarget?.status !== 'suspended'}
         loading={busy}
         onConfirm={handleConfirmStatusToggle}
         onClose={() => setConfirmTarget(null)}

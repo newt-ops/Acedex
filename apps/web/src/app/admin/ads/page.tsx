@@ -12,8 +12,12 @@ import {
 } from 'recharts';
 import { webApi } from '../../../lib/web-api';
 import { useAdminToast } from '../../../components/admin/console/AdminToast';
-import { AcedexCheckbox } from '../../../components/admin/console/AcedexCheckbox';
 import { StatusBadge } from '../../../components/admin/console/StatusBadge';
+import {
+  ButtonToProgress,
+  ToggleSquash,
+  type ButtonProgressStatus,
+} from '../../../components/admin/motion';
 import { ErpKpiCard } from '../../../components/admin/erp/ErpKpiCard';
 import { ErpBreakdownCard } from '../../../components/admin/erp/ErpBreakdownCard';
 import { ErpAdsSkeleton } from '../../../components/admin/erp/ErpAdsSkeleton';
@@ -78,6 +82,8 @@ export default function AdminAdsPage() {
   const [initialLoaded, setInitialLoaded] = useState(false);
   const [sessionsLoading, setSessionsLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [saveStatus, setSaveStatus] = useState<ButtonProgressStatus>('idle');
+  const [saveProgress, setSaveProgress] = useState(0);
 
   const loadConfigAndStats = useCallback(async () => {
     setLoading(true);
@@ -129,6 +135,11 @@ export default function AdminAdsPage() {
     e.preventDefault();
     if (!form) return;
     setSaving(true);
+    setSaveStatus('progress');
+    setSaveProgress(18);
+    const tick = window.setInterval(() => {
+      setSaveProgress((prev) => (prev < 84 ? prev + Math.max(4, Math.round((86 - prev) * 0.25)) : prev));
+    }, 120);
     try {
       const androidPlacements = form.androidPlacements.map((s) => s.trim()).filter(Boolean);
       const iosPlacements = form.iosPlacements.map((s) => s.trim()).filter(Boolean);
@@ -144,14 +155,27 @@ export default function AdminAdsPage() {
         iosPlacements,
         estimatedEcpmUsd: ecpmNum,
       });
+      window.clearInterval(tick);
+      setSaveProgress(100);
+      setSaveStatus('done');
       const mapped = normalizeConfigToForm(updated);
       setForm(mapped);
       setSavedForm(mapped);
-      setIsEditing(false);
       await loadConfigAndStats();
       showToast('Ad configuration saved', 'success');
+      window.setTimeout(() => {
+        setIsEditing(false);
+        setSaveStatus('idle');
+        setSaveProgress(0);
+      }, 900);
     } catch (err: any) {
+      window.clearInterval(tick);
+      setSaveStatus('error');
       showToast(err?.message || 'Failed to save configuration', 'error');
+      window.setTimeout(() => {
+        setSaveStatus('idle');
+        setSaveProgress(0);
+      }, 1600);
     } finally {
       setSaving(false);
     }
@@ -283,11 +307,12 @@ export default function AdminAdsPage() {
           {form ? (
             <>
               <div className="flex flex-wrap items-center justify-between gap-4">
-                <AcedexCheckbox
-                  id="ads-enabled-check"
+                <ToggleSquash
+                  id="ads-enabled-switch"
+                  size="sm"
                   checked={form.isAdsEnabled}
                   disabled={!isEditing}
-                  label={form.isAdsEnabled ? 'Rewarded ads enabled' : 'Rewarded ads paused'}
+                  label={form.isAdsEnabled ? 'Rewarded ads active' : 'Rewarded ads paused'}
                   onChange={(checked) => setForm({ ...form, isAdsEnabled: checked })}
                 />
                 <label className="inline-flex items-center gap-2 text-[12px] font-semibold text-muted-foreground">
@@ -434,13 +459,17 @@ export default function AdminAdsPage() {
               </div>
 
               {isEditing && (
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="w-full py-2.5 rounded-xl bg-[#036D3D] dark:bg-[#0A874E] disabled:opacity-60 text-white text-[13.5px] font-semibold hover:bg-[#02532E] transition-colors"
-                >
-                  {saving ? 'Saving...' : 'Save Configuration'}
-                </button>
+                <div className="pt-1 flex justify-end">
+                  <ButtonToProgress
+                    type="submit"
+                    label="Save Configuration"
+                    doneLabel="Saved"
+                    errorLabel="Retry"
+                    status={saveStatus}
+                    progress={saveProgress}
+                    disabled={saving}
+                  />
+                </div>
               )}
             </>
           ) : (

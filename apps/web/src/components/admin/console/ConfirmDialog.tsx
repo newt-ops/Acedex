@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { AlertCircleIcon, Cancel01Icon, Loading01Icon } from '@hugeicons/core-free-icons';
+import { HoldToConfirmButton } from '../motion/HoldToConfirmButton';
 
 interface ConfirmDialogProps {
   open: boolean;
@@ -13,6 +14,8 @@ interface ConfirmDialogProps {
   cancelLabel?: string;
   variant?: 'default' | 'danger';
   loading?: boolean;
+  /** Require a 1.2s press-and-hold sweep to confirm destructive actions. */
+  holdToConfirm?: boolean;
   onConfirm: () => void | Promise<void>;
   onClose: () => void;
 }
@@ -25,6 +28,7 @@ export function ConfirmDialog({
   cancelLabel = 'Cancel',
   variant = 'default',
   loading = false,
+  holdToConfirm = false,
   onConfirm,
   onClose,
 }: ConfirmDialogProps) {
@@ -106,21 +110,31 @@ export function ConfirmDialog({
           >
             {cancelLabel}
           </button>
-          <button
-            type="button"
-            disabled={loading}
-            onClick={onConfirm}
-            className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-white text-[13px] font-semibold transition-colors disabled:opacity-60 ${
-              variant === 'danger'
-                ? 'bg-rose-600 hover:bg-rose-700'
-                : 'bg-[#036D3D] dark:bg-[#0A874E] hover:bg-[#02532E] dark:hover:bg-[#0C9C5B]'
-            }`}
-          >
-            {loading && (
-              <HugeiconsIcon icon={Loading01Icon} size={14} className="animate-spin" />
-            )}
-            <span>{confirmLabel}</span>
-          </button>
+          {holdToConfirm ? (
+            <HoldToConfirmButton
+              label={confirmLabel}
+              variant={variant === 'danger' ? 'danger' : 'primary'}
+              loading={loading}
+              resetAfterMs={0}
+              onConfirm={onConfirm}
+            />
+          ) : (
+            <button
+              type="button"
+              disabled={loading}
+              onClick={onConfirm}
+              className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-white text-[13px] font-semibold transition-colors disabled:opacity-60 ${
+                variant === 'danger'
+                  ? 'bg-rose-600 hover:bg-rose-700'
+                  : 'bg-[#036D3D] dark:bg-[#0A874E] hover:bg-[#02532E] dark:hover:bg-[#0C9C5B]'
+              }`}
+            >
+              {loading && (
+                <HugeiconsIcon icon={Loading01Icon} size={14} className="animate-spin" />
+              )}
+              <span>{confirmLabel}</span>
+            </button>
+          )}
         </div>
       </div>
     </div>,

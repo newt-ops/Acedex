@@ -11,13 +11,17 @@ import {
 } from '../../../components/admin/console/StatusBadge';
 import { ErpKpiCard } from '../../../components/admin/erp/ErpKpiCard';
 import { ErpStoreSkeleton } from '../../../components/admin/erp/ErpStoreSkeleton';
+import {
+  SearchExpand,
+  SkeletonHandoff,
+  TabPillGlide,
+} from '../../../components/admin/motion';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
   Add01Icon,
   Download01Icon,
   FileValidationIcon,
   RefreshIcon,
-  Search01Icon,
   StarIcon,
   Store01Icon,
 } from '@hugeicons/core-free-icons';
@@ -164,9 +168,7 @@ export default function AdminStoreListPage() {
         </div>
       </div>
 
-      {loading ? (
-        <ErpStoreSkeleton view={view} />
-      ) : error ? (
+      {error ? (
         <div className="rounded-2xl border border-border bg-card p-10 text-center space-y-3">
           <p className="text-[14px] font-semibold text-foreground">{error}</p>
           <button
@@ -178,6 +180,7 @@ export default function AdminStoreListPage() {
           </button>
         </div>
       ) : (
+        <SkeletonHandoff loading={loading} skeleton={<ErpStoreSkeleton view={view} />} className="space-y-5">
         <>
           {/* Row 1: 4 Hero KPI Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
@@ -214,43 +217,24 @@ export default function AdminStoreListPage() {
           {/* Row 2: ERP Toolbar */}
           <div className="rounded-2xl border border-border bg-card p-3 flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
-              <div className="relative flex-1 min-w-[200px] max-w-xs">
-                <HugeiconsIcon
-                  icon={Search01Icon}
-                  size={14}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none"
-                />
-                <input
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search apps, package, category..."
-                  className="w-full rounded-xl border border-border bg-background pl-9 pr-3 py-1.5 text-[13px] focus:outline-none focus:border-[#036D3D]"
-                />
-              </div>
+              <SearchExpand
+                value={search}
+                onChange={setSearch}
+                placeholder="Search apps, package..."
+                collapsedWidth={210}
+                expandedWidth={300}
+              />
 
-              <div className="inline-flex items-center rounded-xl border border-border bg-background p-0.5">
-                {(['all', 'published', 'draft', 'unlisted'] as const).map((st) => (
-                  <button
-                    key={st}
-                    type="button"
-                    onClick={() => setStatusFilter(st)}
-                    className={`px-2.5 py-1 rounded-lg text-[12px] font-semibold capitalize transition-colors inline-flex items-center gap-1.5 ${
-                      statusFilter === st
-                        ? 'bg-[#036D3D] dark:bg-[#0A874E] text-white'
-                        : 'text-muted-foreground hover:text-foreground'
-                    }`}
-                  >
-                    <span>{st}</span>
-                    <span
-                      className={`text-[10.5px] tabular-nums ${
-                        statusFilter === st ? 'text-white/80' : 'text-muted-foreground/75'
-                      }`}
-                    >
-                      {counts[st]}
-                    </span>
-                  </button>
-                ))}
-              </div>
+              <TabPillGlide
+                value={statusFilter}
+                onChange={setStatusFilter}
+                options={[
+                  { value: 'all', label: 'all', count: counts.all },
+                  { value: 'published', label: 'published', count: counts.published },
+                  { value: 'draft', label: 'draft', count: counts.draft },
+                  { value: 'unlisted', label: 'unlisted', count: counts.unlisted },
+                ]}
+              />
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
@@ -266,30 +250,15 @@ export default function AdminStoreListPage() {
                 <option value="name">Sort: Name</option>
               </select>
 
-              <div className="inline-flex rounded-xl border border-border bg-background p-0.5">
-                <button
-                  type="button"
-                  onClick={() => setView('grid')}
-                  className={`px-2.5 py-1 rounded-lg text-[12px] font-semibold transition-colors ${
-                    view === 'grid'
-                      ? 'bg-secondary text-foreground'
-                      : 'text-muted-foreground hover:text-foreground'
-                  }`}
-                >
-                  Grid
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setView('table')}
-                  className={`px-2.5 py-1 rounded-lg text-[12px] font-semibold transition-colors ${
-                    view === 'table'
-                      ? 'bg-secondary text-foreground'
-                      : 'text-muted-foreground hover:text-foreground'
-                  }`}
-                >
-                  Table
-                </button>
-              </div>
+              <TabPillGlide
+                value={view}
+                onChange={setView}
+                tone="surface"
+                options={[
+                  { value: 'grid', label: 'Grid' },
+                  { value: 'table', label: 'Table' },
+                ]}
+              />
             </div>
           </div>
 
@@ -506,6 +475,7 @@ export default function AdminStoreListPage() {
             </div>
           )}
         </>
+        </SkeletonHandoff>
       )}
     </div>
   );
