@@ -509,3 +509,49 @@ body {
   overflow-y: hidden;
   padding-bottom: 2px;
 }
+
+/* ===============================================================
+   ERP DIRECTIONAL SHIMMER SKELETON (ZERO GLOW, THEME-ADAPTIVE)
+   =============================================================== */
+
+@keyframes erpShimmerSweep {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.erp-shimmer {
+  background: linear-gradient(
+    90deg,
+    #E6EBE8 20%,
+    #F4F7F5 50%,
+    #E6EBE8 80%
+  );
+  background-size: 200% 100%;
+  animation: erpShimmerSweep 1.35s ease-in-out infinite;
+}
+
+.dark .erp-shimmer {
+  background: linear-gradient(
+    90deg,
+    #2C2A27 20%,
+    #3A3733 50%,
+    #2C2A27 80%
+  );
+  background-size: 200% 100%;
+  animation: erpShimmerSweep 1.35s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .erp-shimmer,
+  .dark .erp-shimmer {
+    animation: none;
+    background: #E6EBE8;
+  }
+  .dark .erp-shimmer {
+    background: #2C2A27;
+  }
+}
