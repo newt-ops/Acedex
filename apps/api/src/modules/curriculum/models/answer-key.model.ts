@@ -5,6 +5,7 @@ export interface IAnswerKey extends Document {
   externalId: string;
   correctOptionId: 'A' | 'B' | 'C' | 'D';
   explanation: string;
+  hints?: string[];
   createdAt: Date;
   updatedAt: Date;
 }
@@ -34,6 +35,10 @@ const AnswerKeySchema = new Schema<IAnswerKey>(
       type: String,
       required: true,
       trim: true,
+    },
+    hints: {
+      type: [String],
+      default: undefined,
     },
   },
   {

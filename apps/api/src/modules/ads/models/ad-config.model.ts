@@ -14,6 +14,7 @@ export interface IAdConfigDocument extends Document {
     streakRepair: {
       enabled: boolean;
       cooldownHours: number;
+      expiryDays?: number;
     };
     examAccess: {
       enabled: boolean;
@@ -28,6 +29,7 @@ export interface IAdConfigDocument extends Document {
       enabled: boolean;
       coinsPerAd: number;
       dailyLimit: number;
+      cooldownMinutes?: number;
     };
   };
   updatedAt: Date;
@@ -49,6 +51,7 @@ const AdConfigSchema = new Schema<IAdConfigDocument>(
       streakRepair: {
         enabled: { type: Boolean, default: true },
         cooldownHours: { type: Number, default: 24 },
+        expiryDays: { type: Number, default: 3, min: 1 },
       },
       examAccess: {
         enabled: { type: Boolean, default: true },
@@ -62,7 +65,8 @@ const AdConfigSchema = new Schema<IAdConfigDocument>(
       bonusCoins: {
         enabled: { type: Boolean, default: true },
         coinsPerAd: { type: Number, default: 10 },
-        dailyLimit: { type: Number, default: 0 },
+        dailyLimit: { type: Number, default: 5, min: 1 },
+        cooldownMinutes: { type: Number, default: 10, min: 0 },
       },
     },
   },

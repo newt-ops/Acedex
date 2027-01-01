@@ -13,3 +13,4 @@ export * from './economy';
 export * from './store';
 export * from './challenge';
 export * from './mock-exams';
+export * from './learning';

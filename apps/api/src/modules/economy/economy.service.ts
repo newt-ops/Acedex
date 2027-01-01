@@ -24,42 +24,54 @@ import { logger } from '../../common/utils/logger';
 
 export const ACE_COINS_CONFIG = {
   WELCOME_BONUS: 25,
-  UNIT_COMPLETE_REWARD: 5,
+  UNIT_COMPLETE_REWARD: 0,
   ASSESSMENT_PASS_REWARD: 5,
   ASSESSMENT_PERFECT_BONUS: 0,
-  MODULE_COMPLETE_REWARD: 30,
+  MODULE_COMPLETE_REWARD: 0,
   DAILY_STREAK_REWARD: 5,
   SEVEN_DAY_STREAK_BONUS: 50,
   DEFAULT_COINS_PER_AD: 10,
-  DEFAULT_DAILY_COIN_ADS_LIMIT: 0,
+  DEFAULT_DAILY_COIN_ADS_LIMIT: 5,
+  DEFAULT_COIN_AD_COOLDOWN_MINUTES: 10,
+  STREAK_REPAIR_EXPIRY_DAYS: 3,
   UNIT_ASSESSMENT_COST: 15,
   MOCK_EXAM_COST: 50,
   MOCK_EXAM_PASS_REWARD: 15,
+  MISTAKE_RECOVERY_PER_Q: 1,
+  MISTAKE_RECOVERY_MAX_PER_ATTEMPT: 5,
+  RECOVERY_BRIDGE_PASS_REWARD: 3,
+  REVIEW_REMASTERY_REWARD: 2,
+  UNIT_COMPLETE_XP: 10,
+  MODULE_COMPLETE_XP: 25,
+  ASSESSMENT_PASS_XP: 20,
+  ASSESSMENT_EFFORT_XP: 5,
+  RECOVERY_BRIDGE_XP: 15,
+  REVIEW_REMASTERY_XP: 15,
+  HINT_STEP2_COST: 2,
 } as const;
+
+export function getReadinessTierFromXp(xp: number): string {
+  if (xp >= 1500) return 'Exam Ready';
+  if (xp >= 700) return 'Honors';
+  if (xp >= 300) return 'Momentum';
+  if (xp >= 100) return 'Rising';
+  return 'Starter';
+}
 
 const BASE_STORE_CATALOG: EconomyStoreItem[] = [
   {
     itemKey: 'unit_assessment',
     title: 'Unit 15-Q Assessment Unlock',
-    description: 'Pay 15 AC once to permanently unlock this unit assessment and earn +5 AC on completion.',
+    description: 'Pay 15 AC once to permanently unlock this unit assessment and earn +5 AC when you pass (≥70%).',
     cost: 15,
     category: 'access',
     canWatchAdInstead: true,
     adRewardType: 'bonus_coins',
   },
   {
-    itemKey: 'exam_ticket',
-    title: 'Extra Exam Access Ticket',
-    description: 'Adds 1 exam access ticket immediately for gated assessments.',
-    cost: 30,
-    category: 'access',
-    canWatchAdInstead: true,
-    adRewardType: 'exam_access',
-  },
-  {
     itemKey: 'offline_pack',
-    title: '24-Hour Offline Unit Pack',
-    description: 'Download full unit questions & keys for offline study.',
+    title: '24h Offline Answer Keys',
+    description: 'Caches unit answer keys & explanations offline for 24 hours.',
     cost: 45,
     category: 'access',
     canWatchAdInstead: true,
@@ -260,6 +272,7 @@ export class EconomyService {
     enabled: boolean;
     coinsPerAd: number;
     dailyLimit: number;
+    cooldownMinutes: number;
   }> {
     const config = await AdConfigModel.findOne({ singletonId: 'global_ad_config' }).lean();
     const policy = config?.policies?.bonusCoins;
@@ -268,17 +281,171 @@ export class EconomyService {
         { singletonId: 'global_ad_config', 'policies.bonusCoins.coinsPerAd': 40 },
         { $set: { 'policies.bonusCoins.coinsPerAd': ACE_COINS_CONFIG.DEFAULT_COINS_PER_AD } }
       );
-      return {
-        enabled: policy.enabled ?? true,
-        coinsPerAd: ACE_COINS_CONFIG.DEFAULT_COINS_PER_AD,
-        dailyLimit: 0,
-      };
     }
     return {
       enabled: policy?.enabled ?? true,
-      coinsPerAd: policy?.coinsPerAd ?? ACE_COINS_CONFIG.DEFAULT_COINS_PER_AD,
-      dailyLimit: 0,
+      coinsPerAd:
+        policy?.coinsPerAd === 40
+          ? ACE_COINS_CONFIG.DEFAULT_COINS_PER_AD
+          : (policy?.coinsPerAd ?? ACE_COINS_CONFIG.DEFAULT_COINS_PER_AD),
+      dailyLimit:
+        typeof policy?.dailyLimit === 'number' && policy.dailyLimit > 0
+          ? policy.dailyLimit
+          : ACE_COINS_CONFIG.DEFAULT_DAILY_COIN_ADS_LIMIT,
+      cooldownMinutes:
+        typeof policy?.cooldownMinutes === 'number' && policy.cooldownMinutes >= 0
+          ? policy.cooldownMinutes
+          : ACE_COINS_CONFIG.DEFAULT_COIN_AD_COOLDOWN_MINUTES,
     };
+  }
+
+  /**
+   * Grants non-spendable Mastery XP (optionally idempotent via xpMilestoneKey).
+   */
+  public static async awardMasteryXp(
+    userId: string | Types.ObjectId,
+    amount: number,
+    xpMilestoneKey?: string
+  ): Promise<{ awarded: boolean; xpAwarded: number; masteryXp: number; readinessTier: string }> {
+    const safeAmount = Math.max(0, Math.round(amount));
+    const progress = await this.ensureWalletInitialized(userId);
+    const userObjectId = new Types.ObjectId(userId);
+
+    if (safeAmount <= 0) {
+      const currentXp = progress.wallet?.masteryXp ?? 0;
+      return {
+        awarded: false,
+        xpAwarded: 0,
+        masteryXp: currentXp,
+        readinessTier: getReadinessTierFromXp(currentXp),
+      };
+    }
+
+    const filter: Record<string, unknown> = { userId: userObjectId };
+    const update: Record<string, unknown> = { $inc: { 'wallet.masteryXp': safeAmount } };
+    if (xpMilestoneKey) {
+      filter['wallet.xpMilestoneKeys'] = { $ne: xpMilestoneKey };
+      update.$addToSet = { 'wallet.xpMilestoneKeys': xpMilestoneKey };
+    }
+
+    const updated = await StudentProgressModel.findOneAndUpdate(filter, update, { new: true });
+    if (!updated) {
+      const currentXp = progress.wallet?.masteryXp ?? 0;
+      return {
+        awarded: false,
+        xpAwarded: 0,
+        masteryXp: currentXp,
+        readinessTier: getReadinessTierFromXp(currentXp),
+      };
+    }
+
+    const newXp = updated.wallet?.masteryXp ?? safeAmount;
+    return {
+      awarded: true,
+      xpAwarded: safeAmount,
+      masteryXp: newXp,
+      readinessTier: getReadinessTierFromXp(newXp),
+    };
+  }
+
+  /**
+   * Rewards +1 AC per previously missed question answered correctly on retry,
+   * once per question lifetime (capped per attempt).
+   */
+  public static async awardMistakeRecoveryBonus(
+    userId: string | Types.ObjectId,
+    unitCode: string,
+    correctedExternalIds: string[]
+  ): Promise<{ coinsAwarded: number; newCoinBalance: number; recoveredCount: number }> {
+    const userObjectId = new Types.ObjectId(userId);
+    const progress = await this.ensureWalletInitialized(userObjectId);
+    const alreadyRecovered = new Set(progress.wallet?.recoveredQuestionIds || []);
+    const uniqueFresh = Array.from(new Set(correctedExternalIds))
+      .filter((id) => id && !alreadyRecovered.has(id))
+      .slice(0, ACE_COINS_CONFIG.MISTAKE_RECOVERY_MAX_PER_ATTEMPT);
+
+    if (uniqueFresh.length === 0) {
+      return {
+        coinsAwarded: 0,
+        newCoinBalance: progress.wallet?.balance ?? 0,
+        recoveredCount: 0,
+      };
+    }
+
+    const reward = uniqueFresh.length * ACE_COINS_CONFIG.MISTAKE_RECOVERY_PER_Q;
+    const updated = await StudentProgressModel.findOneAndUpdate(
+      { userId: userObjectId },
+      {
+        $addToSet: { 'wallet.recoveredQuestionIds': { $each: uniqueFresh } },
+        $inc: {
+          'wallet.balance': reward,
+          'wallet.lifetimeEarned': reward,
+        },
+      },
+      { new: true }
+    );
+
+    if (!updated) {
+      return {
+        coinsAwarded: 0,
+        newCoinBalance: progress.wallet?.balance ?? 0,
+        recoveredCount: 0,
+      };
+    }
+
+    await this.recordTransactionSafe({
+      userId: userObjectId,
+      type: 'earn_milestone',
+      amount: reward,
+      balanceAfter: updated.wallet.balance,
+      reason: `Mistake Recovery (${unitCode} · ${uniqueFresh.length} fixed)`,
+      metadata: { unitCode, recoveredCount: uniqueFresh.length },
+    });
+
+    return {
+      coinsAwarded: reward,
+      newCoinBalance: updated.wallet.balance,
+      recoveredCount: uniqueFresh.length,
+    };
+  }
+
+  /**
+   * Charges a small AC amount (e.g. progressive hint step 2) atomically.
+   */
+  public static async chargeUtilityCoins(
+    userId: string | Types.ObjectId,
+    cost: number,
+    reason: string,
+    metadata?: Record<string, unknown>
+  ): Promise<{ coinsSpent: number; newCoinBalance: number }> {
+    const userObjectId = new Types.ObjectId(userId);
+    const progress = await this.ensureWalletInitialized(userObjectId);
+    const charged = await StudentProgressModel.findOneAndUpdate(
+      { userId: userObjectId, 'wallet.balance': { $gte: cost } },
+      {
+        $inc: {
+          'wallet.balance': -cost,
+          'wallet.lifetimeSpent': cost,
+        },
+      },
+      { new: true }
+    );
+    if (!charged) {
+      throw new ForbiddenError(
+        `Requires ${cost} AC (balance: ${progress.wallet?.balance ?? 0} AC).`,
+        'INSUFFICIENT_COINS',
+        { requiredCoins: cost, currentBalance: progress.wallet?.balance ?? 0 }
+      );
+    }
+    await this.recordTransactionSafe({
+      userId: userObjectId,
+      type: 'spend',
+      amount: -cost,
+      balanceAfter: charged.wallet.balance,
+      reason,
+      metadata,
+    });
+    return { coinsSpent: cost, newCoinBalance: charged.wallet.balance };
   }
 
   /**
@@ -346,22 +513,53 @@ export class EconomyService {
   }
 
   /**
-   * Validates bonus_coins ad availability before starting an ad session (unlimited daily ads).
+   * Validates bonus_coins ad daily quota and cooldown before starting an ad session.
    */
   public static async assertCanEarnAdCoins(
     userId: string | Types.ObjectId
-  ): Promise<{ coinsPerAd: number; dailyLimit: number; remaining: number }> {
+  ): Promise<{
+    coinsPerAd: number;
+    dailyLimit: number;
+    remaining: number;
+    cooldownSeconds: number;
+    nextAvailableAt?: string;
+  }> {
     const policy = await this.getBonusCoinsAdPolicy();
     if (!policy.enabled) {
       throw new BadRequestError('Bonus coin ads are currently disabled');
     }
 
-    await this.ensureWalletInitialized(userId);
+    const progress = await this.ensureWalletInitialized(userId);
+    const todayKey = this.getEatTodayKey();
+    const countToday =
+      progress.wallet?.dailyCoinAdsDate === todayKey
+        ? (progress.wallet?.dailyCoinAdsCount ?? 0)
+        : 0;
+    const remaining = Math.max(0, policy.dailyLimit - countToday);
+
+    if (remaining <= 0) {
+      throw new TooManyRequestsError(
+        `Daily coin ad limit reached (${policy.dailyLimit}/${policy.dailyLimit}). Resets at 00:00 EAT.`
+      );
+    }
+
+    if (policy.cooldownMinutes > 0 && progress.wallet?.lastCoinAdAt) {
+      const elapsedMs = Date.now() - new Date(progress.wallet.lastCoinAdAt).getTime();
+      const cooldownMs = policy.cooldownMinutes * 60 * 1000;
+      if (elapsedMs < cooldownMs) {
+        const waitSeconds = Math.ceil((cooldownMs - elapsedMs) / 1000);
+        const waitMinutes = Math.ceil(waitSeconds / 60);
+        throw new TooManyRequestsError(
+          `Please wait ${waitMinutes} min before watching another coin ad.`
+        );
+      }
+    }
 
     return {
       coinsPerAd: policy.coinsPerAd,
-      dailyLimit: 0,
-      remaining: 999999,
+      dailyLimit: policy.dailyLimit,
+      remaining,
+      cooldownSeconds: 0,
     };
   }
 
@@ -378,6 +576,7 @@ export class EconomyService {
 
     const userObjectId = new Types.ObjectId(userId);
     const todayKey = this.getEatTodayKey();
+    const now = new Date();
 
     // Reset daily counter cleanly if calendar day rolled over in EAT
     await StudentProgressModel.updateOne(
@@ -394,9 +593,15 @@ export class EconomyService {
     );
 
     const updated = await StudentProgressModel.findOneAndUpdate(
-      { userId: userObjectId },
       {
-        $set: { 'wallet.dailyCoinAdsDate': todayKey },
+        userId: userObjectId,
+        'wallet.dailyCoinAdsCount': { $lt: policy.dailyLimit },
+      },
+      {
+        $set: {
+          'wallet.dailyCoinAdsDate': todayKey,
+          'wallet.lastCoinAdAt': now,
+        },
         $inc: {
           'wallet.dailyCoinAdsCount': 1,
           'wallet.balance': policy.coinsPerAd,
@@ -407,7 +612,9 @@ export class EconomyService {
     );
 
     if (!updated) {
-      throw new NotFoundError('Student progress record not found');
+      throw new TooManyRequestsError(
+        `Daily coin ad limit reached (${policy.dailyLimit}/${policy.dailyLimit}). Resets at 00:00 EAT.`
+      );
     }
 
     await this.recordTransactionSafe({
@@ -418,10 +625,12 @@ export class EconomyService {
       reason: `Watched Rewarded Ad (+${policy.coinsPerAd} AC)`,
     });
 
+    const remaining = Math.max(0, policy.dailyLimit - (updated.wallet.dailyCoinAdsCount ?? 0));
+
     return {
       coinsAwarded: policy.coinsPerAd,
       newCoinBalance: updated.wallet.balance,
-      dailyCoinAdsRemaining: 999999,
+      dailyCoinAdsRemaining: remaining,
     };
   }
 
@@ -625,16 +834,39 @@ export class EconomyService {
       .limit(30)
       .lean();
 
+    const todayKey = this.getEatTodayKey();
+    const countToday =
+      progress.wallet?.dailyCoinAdsDate === todayKey
+        ? (progress.wallet?.dailyCoinAdsCount ?? 0)
+        : 0;
+    const dailyCoinAdsRemaining = Math.max(0, policy.dailyLimit - countToday);
+    let dailyCoinAdsCooldownSeconds = 0;
+    let nextCoinAdAvailableAt: string | undefined;
+    if (policy.cooldownMinutes > 0 && progress.wallet?.lastCoinAdAt && dailyCoinAdsRemaining > 0) {
+      const nextMs =
+        new Date(progress.wallet.lastCoinAdAt).getTime() + policy.cooldownMinutes * 60 * 1000;
+      const diffMs = nextMs - Date.now();
+      if (diffMs > 0) {
+        dailyCoinAdsCooldownSeconds = Math.ceil(diffMs / 1000);
+        nextCoinAdAvailableAt = new Date(nextMs).toISOString();
+      }
+    }
+    const masteryXp = progress.wallet?.masteryXp ?? 0;
+
     return {
       currencyName: 'Ace Coins',
       currencyCode: 'AC',
       balance: progress.wallet?.balance ?? ACE_COINS_CONFIG.WELCOME_BONUS,
       lifetimeEarned: progress.wallet?.lifetimeEarned ?? ACE_COINS_CONFIG.WELCOME_BONUS,
       lifetimeSpent: progress.wallet?.lifetimeSpent ?? 0,
-      dailyCoinAdsRemaining: 999999,
-      dailyCoinAdsLimit: 0,
+      dailyCoinAdsRemaining,
+      dailyCoinAdsLimit: policy.dailyLimit,
+      dailyCoinAdsCooldownSeconds,
+      nextCoinAdAvailableAt,
       coinsPerAd: policy.coinsPerAd,
       assessmentCost: ACE_COINS_CONFIG.UNIT_ASSESSMENT_COST,
+      masteryXp,
+      readinessTier: getReadinessTierFromXp(masteryXp),
       aiPlanPasses: progress.wallet?.aiPlanPasses ?? 0,
       assessmentPasses: progress.wallet?.assessmentPasses ?? 0,
       unlockedAssessmentUnits,
@@ -663,6 +895,13 @@ export class EconomyService {
     userId: string,
     payload: SpendCoinsRequest
   ): Promise<SpendCoinsResponse> {
+    if (payload.itemKey === 'exam_ticket') {
+      throw new AppError(
+        'Exam tickets have been retired. Unlock unit assessments directly instead.',
+        410,
+        'ITEM_DEPRECATED'
+      );
+    }
     const item = BASE_STORE_CATALOG.find((i) => i.itemKey === payload.itemKey);
     if (!item) {
       throw new BadRequestError(`Unknown store item '${payload.itemKey}'`);
@@ -722,6 +961,25 @@ export class EconomyService {
       ) {
         throw new BadRequestError('No broken streak available to repair');
       }
+      const adCfg = await AdConfigModel.findOne({ singletonId: 'global_ad_config' }).lean();
+      const expiryDays =
+        adCfg?.policies?.streakRepair?.expiryDays ?? ACE_COINS_CONFIG.STREAK_REPAIR_EXPIRY_DAYS;
+      const cooldownHours = adCfg?.policies?.streakRepair?.cooldownHours ?? 24;
+      if (progress.streak.brokenAt) {
+        const ageHours = (Date.now() - new Date(progress.streak.brokenAt).getTime()) / 3600000;
+        if (ageHours > expiryDays * 24) {
+          throw new BadRequestError(`Streak repair window (${expiryDays}d) has expired`);
+        }
+      }
+      if (progress.streak.lastRepairedAt) {
+        const sinceHours =
+          (Date.now() - new Date(progress.streak.lastRepairedAt).getTime()) / 3600000;
+        if (sinceHours < cooldownHours) {
+          throw new TooManyRequestsError(
+            `Streak repair is on cooldown for ${Math.ceil(cooldownHours - sinceHours)}h`
+          );
+        }
+      }
     }
 
     if (
@@ -766,7 +1024,7 @@ export class EconomyService {
           { $addToSet: { 'wallet.unlockedAssessmentUnitCodes': normalizedTarget } }
         );
         result.unlockedUnitCode = targetUnitDoc.code;
-        result.message = `${targetUnitDoc.code} assessment unlocked (-10 AC).`;
+        result.message = `${targetUnitDoc.code} assessment unlocked (-${item.cost} AC).`;
       } else {
         const updated = await StudentProgressModel.findOneAndUpdate(
           { userId: userObjectId },
@@ -774,7 +1032,7 @@ export class EconomyService {
           { new: true }
         );
         result.assessmentPasses = updated?.wallet.assessmentPasses ?? 1;
-        result.message = 'Unit assessment entry unlocked (-10 AC).';
+        result.message = `Unit assessment entry unlocked (-${item.cost} AC).`;
       }
     } else if (item.itemKey === 'exam_ticket') {
       const updated = await StudentProgressModel.findOneAndUpdate(
@@ -799,8 +1057,9 @@ export class EconomyService {
         deducted.streak.longestStreak = restoredStreak;
       }
       deducted.streak.previousBrokenStreak = 0;
+      deducted.streak.brokenAt = undefined;
       deducted.streak.lastRepairedAt = new Date();
-      deducted.streak.lastActivityDate = new Date().toISOString().split('T')[0];
+      deducted.streak.lastActivityDate = this.getEatTodayKey();
       await deducted.save();
       result.repairedStreak = restoredStreak;
       result.message = `Streak restored to ${restoredStreak} days!`;

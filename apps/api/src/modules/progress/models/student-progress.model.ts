@@ -23,6 +23,21 @@ export interface IProgressUnitSubdoc {
   passed: boolean;
   attemptsCount: number;
   lastAttemptAt: Date;
+  // AcedexMasteryEngine fields (lazy-backfilled on read/write)
+  masteryScore?: number;
+  stabilityDays?: number;
+  consecutiveFails?: number;
+  reviewBox?: number;
+  nextReviewAt?: Date;
+}
+
+export interface IMistakeQueueItemSubdoc {
+  externalId: string;
+  unitCode: string;
+  box: number; // 0..4
+  misses: number;
+  dueAt: Date;
+  lastMissedAt: Date;
 }
 
 export interface ISubjectMasterySubdoc {
@@ -60,11 +75,15 @@ export interface IStudentWalletSubdoc {
   rewardedMilestoneKeys: string[];
   dailyCoinAdsDate?: string;
   dailyCoinAdsCount: number;
+  lastCoinAdAt?: Date;
   aiPlanPasses: number;
   assessmentPasses: number;
   unlockedAssessmentUnitCodes?: string[];
   unlockedMockExamCodes?: string[];
   unlockedBadges: string[];
+  masteryXp?: number;
+  xpMilestoneKeys?: string[];
+  recoveredQuestionIds?: string[];
 }
 
 export interface IStudentProgressDocument extends Document {
@@ -78,8 +97,9 @@ export interface IStudentProgressDocument extends Document {
   streak: {
     currentStreak: number;
     longestStreak: number;
-    lastActivityDate?: string; // YYYY-MM-DD
+    lastActivityDate?: string; // YYYY-MM-DD (EAT)
     previousBrokenStreak: number;
+    brokenAt?: Date;
     lastRepairedAt?: Date;
   };
   examAccess: {
@@ -96,6 +116,7 @@ export interface IStudentProgressDocument extends Document {
   topicModules: ITopicModuleProgressSubdoc[];
   dailyActivity: IDailyActivitySubdoc[];
   studyTasks: IStudyTaskSubdoc[];
+  mistakeQueue?: IMistakeQueueItemSubdoc[];
   wallet: IStudentWalletSubdoc;
   createdAt: Date;
   updatedAt: Date;
@@ -120,6 +141,23 @@ const ProgressUnitSchema = new Schema<IProgressUnitSubdoc>(
     passed: { type: Boolean, default: false },
     attemptsCount: { type: Number, default: 0 },
     lastAttemptAt: { type: Date, default: Date.now },
+    masteryScore: { type: Number, default: 0, min: 0, max: 100 },
+    stabilityDays: { type: Number, default: 3, min: 1 },
+    consecutiveFails: { type: Number, default: 0, min: 0 },
+    reviewBox: { type: Number, default: 0, min: 0, max: 4 },
+    nextReviewAt: { type: Date },
+  },
+  { _id: false }
+);
+
+const MistakeQueueItemSchema = new Schema<IMistakeQueueItemSubdoc>(
+  {
+    externalId: { type: String, required: true, trim: true },
+    unitCode: { type: String, required: true, uppercase: true, trim: true },
+    box: { type: Number, default: 0, min: 0, max: 4 },
+    misses: { type: Number, default: 1, min: 1 },
+    dueAt: { type: Date, required: true },
+    lastMissedAt: { type: Date, default: Date.now },
   },
   { _id: false }
 );
@@ -189,6 +227,7 @@ const StudentProgressSchema = new Schema<IStudentProgressDocument>(
       longestStreak: { type: Number, default: 0 },
       lastActivityDate: { type: String, default: '' },
       previousBrokenStreak: { type: Number, default: 0 },
+      brokenAt: { type: Date },
       lastRepairedAt: { type: Date },
     },
     examAccess: {
@@ -205,6 +244,7 @@ const StudentProgressSchema = new Schema<IStudentProgressDocument>(
     topicModules: { type: [TopicModuleProgressSchema], default: [] },
     dailyActivity: { type: [DailyActivitySchema], default: [] },
     studyTasks: { type: [StudyTaskSchema], default: [] },
+    mistakeQueue: { type: [MistakeQueueItemSchema], default: [] },
     wallet: {
       balance: { type: Number, default: 25, min: 0 },
       lifetimeEarned: { type: Number, default: 25, min: 0 },
@@ -212,11 +252,15 @@ const StudentProgressSchema = new Schema<IStudentProgressDocument>(
       rewardedMilestoneKeys: { type: [String], default: ['WELCOME_BONUS'] },
       dailyCoinAdsDate: { type: String, default: '' },
       dailyCoinAdsCount: { type: Number, default: 0 },
+      lastCoinAdAt: { type: Date },
       aiPlanPasses: { type: Number, default: 0 },
       assessmentPasses: { type: Number, default: 0 },
       unlockedAssessmentUnitCodes: { type: [String], default: [] },
       unlockedMockExamCodes: { type: [String], default: [] },
       unlockedBadges: { type: [String], default: [] },
+      masteryXp: { type: Number, default: 0, min: 0 },
+      xpMilestoneKeys: { type: [String], default: [] },
+      recoveredQuestionIds: { type: [String], default: [] },
     },
   },
   {

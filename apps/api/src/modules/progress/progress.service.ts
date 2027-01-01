@@ -149,7 +149,7 @@ export class ProgressService {
     });
 
     // 2. Update Daily Streak
-    const todayStr = new Date().toISOString().split('T')[0];
+    const todayStr = this.getEatDateKey();
     const lastDateStr = progress.streak.lastActivityDate;
 
     if (!lastDateStr) {
@@ -157,8 +157,8 @@ export class ProgressService {
       progress.streak.longestStreak = 1;
       progress.streak.lastActivityDate = todayStr;
     } else if (lastDateStr !== todayStr) {
-      const lastDate = new Date(lastDateStr);
-      const todayDate = new Date(todayStr);
+      const lastDate = new Date(`${lastDateStr}T00:00:00Z`);
+      const todayDate = new Date(`${todayStr}T00:00:00Z`);
       const diffTime = todayDate.getTime() - lastDate.getTime();
       const diffDays = Math.round(diffTime / (1000 * 3600 * 24));
 
@@ -169,6 +169,7 @@ export class ProgressService {
         }
       } else if (diffDays > 1) {
         progress.streak.previousBrokenStreak = progress.streak.currentStreak;
+        progress.streak.brokenAt = new Date();
         progress.streak.currentStreak = 1;
       }
       progress.streak.lastActivityDate = todayStr;
@@ -395,15 +396,41 @@ export class ProgressService {
   /**
    * Restores a broken study streak after watching an ad
    */
-  public static async repairStreak(userId: string | Types.ObjectId): Promise<number> {
+  public static async repairStreak(
+    userId: string | Types.ObjectId,
+    options: { cooldownHours?: number; expiryDays?: number } = {}
+  ): Promise<number> {
     const userObjectId = new Types.ObjectId(userId);
     const progress = await StudentProgressModel.findOne({ userId: userObjectId });
     if (!progress) {
       throw new Error('Student progress record not found');
     }
 
+    const cooldownHours = options.cooldownHours ?? 24;
+    const expiryDays = options.expiryDays ?? ACE_COINS_CONFIG.STREAK_REPAIR_EXPIRY_DAYS;
+
     if (!progress.streak.previousBrokenStreak || progress.streak.previousBrokenStreak <= 0) {
       throw new Error('No broken streak available to repair');
+    }
+
+    if (progress.streak.brokenAt) {
+      const ageHours = (Date.now() - new Date(progress.streak.brokenAt).getTime()) / 3600000;
+      if (ageHours > expiryDays * 24) {
+        progress.streak.previousBrokenStreak = 0;
+        progress.streak.brokenAt = undefined;
+        await progress.save();
+        throw new Error(`Streak repair window (${expiryDays}d) has expired`);
+      }
+    }
+
+    if (progress.streak.lastRepairedAt) {
+      const hoursSince =
+        (Date.now() - new Date(progress.streak.lastRepairedAt).getTime()) / 3600000;
+      if (hoursSince < cooldownHours) {
+        throw new Error(
+          `Streak repair is on cooldown for ${Math.ceil(cooldownHours - hoursSince)}h`
+        );
+      }
     }
 
     const restoredStreak = progress.streak.previousBrokenStreak + 1;
@@ -412,8 +439,9 @@ export class ProgressService {
       progress.streak.longestStreak = restoredStreak;
     }
     progress.streak.previousBrokenStreak = 0;
+    progress.streak.brokenAt = undefined;
     progress.streak.lastRepairedAt = new Date();
-    progress.streak.lastActivityDate = new Date().toISOString().split('T')[0];
+    progress.streak.lastActivityDate = this.getEatDateKey();
 
     if (!progress.examAccess) {
       progress.examAccess = { ticketsAvailable: 1, totalAdsWatched: 0 };
@@ -561,7 +589,7 @@ export class ProgressService {
    * Replenishes daily free exam tickets (minimum 2 tickets per calendar day)
    */
   public static async replenishDailyFreeTickets(progress: IStudentProgressDocument): Promise<boolean> {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = this.getEatDateKey();
     if (!progress.examAccess) {
       progress.examAccess = { ticketsAvailable: 2, totalAdsWatched: 0, lastDailyTicketDate: today };
       await progress.save();
@@ -592,7 +620,7 @@ export class ProgressService {
     let progress = await StudentProgressModel.findOne({ userId: userObjectId });
 
     if (!progress) {
-      const today = new Date().toISOString().slice(0, 10);
+      const today = this.getEatDateKey();
       progress = new StudentProgressModel({
         userId: userObjectId,
         overallStats: { totalAssessmentsTaken: 0, totalAssessmentsPassed: 0, averageScore: 0, totalTimeSpentSeconds: 0 },
@@ -617,13 +645,32 @@ export class ProgressService {
       }));
 
     const tickets = progress.examAccess?.ticketsAvailable ?? 1;
-    const canRepair = (progress.streak?.previousBrokenStreak || 0) > 0;
+    const expiryDays = ACE_COINS_CONFIG.STREAK_REPAIR_EXPIRY_DAYS;
+    const cooldownHours = 24;
+    const brokenMs = progress.streak?.brokenAt
+      ? new Date(progress.streak.brokenAt).getTime()
+      : undefined;
+    const repairExpiresAt = brokenMs
+      ? new Date(brokenMs + expiryDays * 24 * 3600 * 1000).toISOString()
+      : undefined;
+    const expired = brokenMs !== undefined && now > brokenMs + expiryDays * 24 * 3600 * 1000;
+    const lastRepairedMs = progress.streak?.lastRepairedAt
+      ? new Date(progress.streak.lastRepairedAt).getTime()
+      : undefined;
+    const cooldownEndsAt =
+      lastRepairedMs !== undefined && now < lastRepairedMs + cooldownHours * 3600 * 1000
+        ? new Date(lastRepairedMs + cooldownHours * 3600 * 1000).toISOString()
+        : undefined;
+    const canRepair =
+      (progress.streak?.previousBrokenStreak || 0) > 0 && !expired && !cooldownEndsAt;
 
     return {
       streak: {
         currentStreak: progress.streak?.currentStreak || 0,
         canRepair,
         brokenStreakCount: canRepair ? progress.streak.previousBrokenStreak : undefined,
+        cooldownEndsAt,
+        repairExpiresAt,
       },
       examAccess: {
         canTakeExam: tickets > 0,
@@ -712,17 +759,17 @@ export class ProgressService {
       this.logDailyActivity(progress, { minutesDelta: -15 });
     }
 
-    // If marked completed, record streak activity for today
+    // If marked completed, record streak activity for today (EAT)
     if (isCompleted) {
-      const todayStr = new Date().toISOString().split('T')[0];
+      const todayStr = this.getEatDateKey();
       const lastDateStr = progress.streak.lastActivityDate;
       if (!lastDateStr) {
         progress.streak.currentStreak = 1;
         progress.streak.longestStreak = 1;
         progress.streak.lastActivityDate = todayStr;
       } else if (lastDateStr !== todayStr) {
-        const lastDate = new Date(lastDateStr);
-        const todayDate = new Date(todayStr);
+        const lastDate = new Date(`${lastDateStr}T00:00:00Z`);
+        const todayDate = new Date(`${todayStr}T00:00:00Z`);
         const diffTime = todayDate.getTime() - lastDate.getTime();
         const diffDays = Math.round(diffTime / (1000 * 3600 * 24));
         if (diffDays === 1) {
@@ -732,6 +779,7 @@ export class ProgressService {
           }
         } else if (diffDays > 1) {
           progress.streak.previousBrokenStreak = progress.streak.currentStreak;
+          progress.streak.brokenAt = new Date();
           progress.streak.currentStreak = 1;
         }
         progress.streak.lastActivityDate = todayStr;
@@ -743,15 +791,12 @@ export class ProgressService {
     let totalCoinsAwarded = 0;
     let latestBalance: number | undefined;
     if (isCompleted) {
-      const unitAward = await EconomyService.awardMilestone({
-        userId: userObjectId,
-        milestoneKey: `UNIT:${unit.code}`,
-        amount: ACE_COINS_CONFIG.UNIT_COMPLETE_REWARD,
-        reason: `Completed Unit (${unit.code})`,
-        metadata: { unitCode: unit.code },
-      });
-      totalCoinsAwarded += unitAward.coinsAwarded;
-      latestBalance = unitAward.newCoinBalance;
+      // Proof-of-Effort: passive unit completion grants Mastery XP only (no AC)
+      await EconomyService.awardMasteryXp(
+        userObjectId,
+        ACE_COINS_CONFIG.UNIT_COMPLETE_XP,
+        `UNIT_XP:${unit.code}`
+      );
 
       const todayStr = EconomyService.getEatTodayKey();
       const streakAward = await EconomyService.awardMilestone({
@@ -1119,13 +1164,17 @@ export class ProgressService {
       });
     }
 
-    // Compute real subject baselines (all 6 subjects including English + SAT)
+    // Compute real subject baselines using decayed masteryScore when available (lazy fallback to bestPercentage)
     const subjectBestUnitPct = new Map<string, number[]>();
     for (const u of progress?.units || []) {
       if ((u.attemptsCount || 0) > 0) {
         const code = (u.subjectCode || '').toUpperCase();
         const arr = subjectBestUnitPct.get(code) || [];
-        arr.push(u.bestPercentage || 0);
+        const effectiveScore =
+          typeof u.masteryScore === 'number' && u.masteryScore > 0
+            ? u.masteryScore
+            : (u.bestPercentage || 0);
+        arr.push(effectiveScore);
         subjectBestUnitPct.set(code, arr);
       }
     }
@@ -1163,7 +1212,7 @@ export class ProgressService {
 
       let liveScore = 0;
       if (scores.length > 0) {
-        liveScore = Math.round(avgBestPct * 0.7 + covPct * 0.3);
+        liveScore = Math.round(avgBestPct * 0.75 + covPct * 0.25);
       } else if (doneSubj > 0) {
         liveScore = Math.round(covPct * 0.65);
       }
@@ -1612,18 +1661,8 @@ export class ProgressService {
       });
     }
 
-    const serverTodayKey = EconomyService.getEatTodayKey();
-    let todayKey = serverTodayKey;
-    if (requestedDateKey && /^\d{4}-\d{2}-\d{2}$/.test(requestedDateKey)) {
-      const reqMs = new Date(`${requestedDateKey}T00:00:00Z`).getTime();
-      const srvMs = new Date(`${serverTodayKey}T00:00:00Z`).getTime();
-      const ageDays = Math.round((srvMs - reqMs) / 86400000);
-      // Allow -1 day so users crossing 00:00 local time (or slightly ahead of server clock)
-      // immediately advance to their real new day key.
-      if (Number.isFinite(ageDays) && ageDays >= -1 && ageDays <= 30) {
-        todayKey = requestedDateKey;
-      }
-    }
+    // Strictly server-authoritative EAT calendar day key (ignores any client-supplied dateKey)
+    const todayKey = EconomyService.getEatTodayKey();
     const lastDateStr = progress.streak?.lastActivityDate || '';
     let isNewDay = false;
 
@@ -1645,6 +1684,7 @@ export class ProgressService {
         }
       } else if (diffDays > 1) {
         progress.streak.previousBrokenStreak = progress.streak.currentStreak || 0;
+        progress.streak.brokenAt = new Date();
         progress.streak.currentStreak = 1;
       }
       progress.streak.lastActivityDate = todayKey;

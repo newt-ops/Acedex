@@ -590,15 +590,12 @@ export class TopicsService {
     let coinsAwarded = 0;
     let newCoinBalance: number | undefined;
     if (entry.isCompleted) {
-      const modAward = await EconomyService.awardMilestone({
-        userId: userObjectId,
-        milestoneKey: `MODULE:${entry.moduleId}`,
-        amount: ACE_COINS_CONFIG.MODULE_COMPLETE_REWARD,
-        reason: `Mastered Topic Module (${entry.moduleId})`,
-        metadata: { moduleId: entry.moduleId, subjectCode: entry.subjectCode },
-      });
-      coinsAwarded = modAward.coinsAwarded;
-      newCoinBalance = modAward.newCoinBalance;
+      // Proof-of-Effort: passive module toggles earn Mastery XP only (no AC)
+      await EconomyService.awardMasteryXp(
+        userObjectId,
+        ACE_COINS_CONFIG.MODULE_COMPLETE_XP,
+        `MODULE_XP:${entry.moduleId}`
+      );
     }
 
     return {
@@ -699,15 +696,11 @@ export class TopicsService {
       await progressDoc.save();
 
       if (payload.completed) {
-        const unitAward = await EconomyService.awardMilestone({
-          userId: userObjectId,
-          milestoneKey: `UNIT:${cleanUnitCode}`,
-          amount: ACE_COINS_CONFIG.UNIT_COMPLETE_REWARD,
-          reason: `Completed Unit (${cleanUnitCode})`,
-          metadata: { unitCode: cleanUnitCode },
-        });
-        coinsAwarded += unitAward.coinsAwarded;
-        newCoinBalance = unitAward.newCoinBalance;
+        await EconomyService.awardMasteryXp(
+          userObjectId,
+          ACE_COINS_CONFIG.UNIT_COMPLETE_XP,
+          `UNIT_XP:${cleanUnitCode}`
+        );
       }
     }
 
@@ -768,14 +761,11 @@ export class TopicsService {
             };
 
             if (modEntry.isCompleted) {
-              const modAward = await EconomyService.awardMilestone({
-                userId: userObjectId,
-                milestoneKey: `MODULE:${modEntry.moduleId}`,
-                amount: ACE_COINS_CONFIG.MODULE_COMPLETE_REWARD,
-                reason: `Mastered Topic Module (${modEntry.moduleId})`,
-              });
-              coinsAwarded += modAward.coinsAwarded;
-              if (modAward.awarded) newCoinBalance = modAward.newCoinBalance;
+              await EconomyService.awardMasteryXp(
+                userObjectId,
+                ACE_COINS_CONFIG.MODULE_COMPLETE_XP,
+                `MODULE_XP:${modEntry.moduleId}`
+              );
             }
           }
         }

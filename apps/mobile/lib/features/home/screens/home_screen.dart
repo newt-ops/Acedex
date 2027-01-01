@@ -175,7 +175,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       final res = await ApiClient.instance
           .post(
             ApiEndpoints.progressStreakCheckIn,
-            body: {'dateKey': localToday},
+            body: const <String, dynamic>{},
             requiresAuth: true,
           )
           .timeout(const Duration(seconds: 7));

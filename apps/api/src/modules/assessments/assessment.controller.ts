@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { AssessmentService } from './assessment.service';
-import { AssessmentSubmission } from '@acedex/contracts';
+import { AssessmentHintRequest, AssessmentSubmission } from '@acedex/contracts';
 import { AuthenticatedRequest } from '../../middleware/auth.middleware';
 import { UnauthorizedError } from '../../common/errors/app-error';
 
@@ -88,6 +88,40 @@ export class AssessmentController {
         success: true,
         data: result,
       });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  public static async getHint(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const authReq = req as AuthenticatedRequest;
+      if (!authReq.user) {
+        throw new UnauthorizedError('Authentication required');
+      }
+      const result = await AssessmentService.getProgressiveHint(
+        authReq.user.id,
+        req.body as AssessmentHintRequest
+      );
+      res.status(200).json({ success: true, data: result });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  public static async getRecoveryBridge(
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> {
+    try {
+      const authReq = req as AuthenticatedRequest;
+      if (!authReq.user) {
+        throw new UnauthorizedError('Authentication required');
+      }
+      const unitId = req.params.unitId as string;
+      const result = await AssessmentService.getRecoveryBridge(authReq.user.id, unitId);
+      res.status(200).json({ success: true, data: result });
     } catch (err) {
       next(err);
     }

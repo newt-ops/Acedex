@@ -517,7 +517,7 @@ class _StudyScreenState extends State<StudyScreen> {
         context,
         title: 'Unlock ${unit.code} Assessment',
         subtitle:
-            'Pay 15 Ace Coins (AC) once to permanently unlock ${unit.code} Assessment (or watch 1 rewarded ad). Earn +5 AC when completed!',
+            'Pay 15 Ace Coins (AC) once to permanently unlock ${unit.code} Assessment (or watch 1 rewarded ad). Earn +5 AC when you pass (≥70%)!',
         itemKey: 'unit_assessment',
         coinCost: 15,
         targetUnitId: unitCode,
@@ -603,7 +603,7 @@ class _StudyScreenState extends State<StudyScreen> {
         context,
         title: 'Unlock ${unit.code} Assessment',
         subtitle:
-            'Pay 15 Ace Coins (AC) once to permanently unlock ${unit.code} Assessment (or watch 1 rewarded ad). Earn +5 AC when completed!',
+            'Pay 15 Ace Coins (AC) once to permanently unlock ${unit.code} Assessment (or watch 1 rewarded ad). Earn +5 AC when you pass (≥70%)!',
         itemKey: 'unit_assessment',
         coinCost: 15,
         targetUnitId: unitCode,
@@ -619,6 +619,7 @@ class _StudyScreenState extends State<StudyScreen> {
       headerBadge: '${subj.name} • 15-Q Assessment',
       headerTitle: '${unit.code}: ${unit.title}',
       subject: subj,
+      unitCode: unitCode,
       onDrillCompleted: (score, total, boost) {
         final updatedUnits = subj.units.map((u) {
           if (u.id == unit.id) {
@@ -664,6 +665,8 @@ class _StudyScreenState extends State<StudyScreen> {
                 EconomyService.instance.markAssessmentUnlocked(unitCode);
                 final data = (res['data'] as Map<String, dynamic>?) ?? res;
                 final coinsAwarded = (data['coinsAwarded'] as num?)?.toInt();
+                final recoveryCoins = (data['recoveryCoinsAwarded'] as num?)?.toInt() ?? 0;
+                final xpAwarded = (data['xpAwarded'] as num?)?.toInt() ?? 0;
                 final coinsSpent = (data['coinsSpent'] as num?)?.toInt();
                 final newBalance = (data['newCoinBalance'] as num?)?.toInt();
                 if (coinsAwarded != null || newBalance != null) {
@@ -674,10 +677,19 @@ class _StudyScreenState extends State<StudyScreen> {
                 }
                 if (!mounted) return;
                 if (coinsAwarded != null && coinsAwarded > 0) {
+                  final parts = <String>['+$coinsAwarded AC'];
+                  if (recoveryCoins > 0) parts.add('+$recoveryCoins recovery');
+                  if (xpAwarded > 0) parts.add('+$xpAwarded XP');
                   AcedexToast.show(
                     context,
-                    message: '+$coinsAwarded Ace Coins earned!',
+                    message: parts.join(' • '),
                     type: AcedexToastType.success,
+                  );
+                } else if (xpAwarded > 0) {
+                  AcedexToast.show(
+                    context,
+                    message: '+$xpAwarded XP',
+                    type: AcedexToastType.info,
                   );
                 } else if (coinsSpent != null && coinsSpent > 0) {
                   AcedexToast.show(

@@ -28,8 +28,16 @@ class ApiEndpoints {
   static String unitAssessment(String unitId) => '/api/v1/curriculum/units/$unitId/assessment';
   static String unitQuestions(String unitId) => '/api/v1/curriculum/units/$unitId/questions';
   static const String assessmentsSubmit = '/api/v1/assessments/submit';
+  static const String assessmentsHint = '/api/v1/assessments/hint';
+  static String assessmentRecoveryBridge(String unitId) =>
+      '/api/v1/assessments/unit/${Uri.encodeComponent(unitId)}/recovery-bridge';
   static String completeUnit(String unitId) => '/api/v1/study/units/$unitId/complete';
   static String updateUnitStatus(String unitId) => '/api/v1/study/units/$unitId/status';
+
+  // AcedexCore Learning Algorithm
+  static const String learningNextActions = '/api/v1/learning/next-actions';
+  static const String learningReviews = '/api/v1/learning/reviews';
+  static const String learningAdaptiveDrill = '/api/v1/learning/adaptive-drill';
 
   // Rewarded Ads & Monetization
   static const String adsConfig = '/api/v1/ads/config';

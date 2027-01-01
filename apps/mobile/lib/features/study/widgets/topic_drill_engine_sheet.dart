@@ -1,10 +1,13 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:hugeicons/hugeicons.dart';
-import '../../../core/math/acedex_math_text.dart';
+import '../../../core/economy/economy.dart';
+import '../../../core/network/api_client.dart';
+import '../../../core/network/api_endpoints.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../core/ui/animations/bounceable.dart';
+import '../../../core/ui/ui.dart';
 import '../models/study_models.dart';
 
 /// Full-Page Interactive EUEE Unit Assessment Screen
@@ -21,6 +24,7 @@ class TopicDrillEngineSheet extends StatefulWidget {
   final String headerBadge;
   final String headerTitle;
   final SubjectCurriculum subject;
+  final String? unitCode;
   final Function(int score, int total, int boost) onDrillCompleted;
   final void Function(List<Map<String, dynamic>> answers, int durationSeconds)?
       onAssessmentCompletedWithAnswers;
@@ -31,6 +35,7 @@ class TopicDrillEngineSheet extends StatefulWidget {
     required this.headerBadge,
     required this.headerTitle,
     required this.subject,
+    this.unitCode,
     required this.onDrillCompleted,
     this.onAssessmentCompletedWithAnswers,
   });
@@ -41,6 +46,7 @@ class TopicDrillEngineSheet extends StatefulWidget {
     required String headerBadge,
     required String headerTitle,
     required SubjectCurriculum subject,
+    String? unitCode,
     required Function(int score, int total, int boost) onDrillCompleted,
     void Function(List<Map<String, dynamic>> answers, int durationSeconds)?
         onAssessmentCompletedWithAnswers,
@@ -53,6 +59,7 @@ class TopicDrillEngineSheet extends StatefulWidget {
           headerBadge: headerBadge,
           headerTitle: headerTitle,
           subject: subject,
+          unitCode: unitCode,
           onDrillCompleted: onDrillCompleted,
           onAssessmentCompletedWithAnswers: onAssessmentCompletedWithAnswers,
         ),
@@ -72,6 +79,8 @@ class _TopicDrillEngineSheetState extends State<TopicDrillEngineSheet>
   final Map<int, int?> _selectedByQuestion = {};
   final Set<int> _submittedQuestions = {};
   final Map<int, Set<int>> _eliminatedByQuestion = {};
+  final Map<int, int> _hintStepByQuestion = {};
+  final Map<int, String> _hintTextByQuestion = {};
   final Set<int> _bookmarkedQuestions = {};
   final ScrollController _scrollController = ScrollController();
 
@@ -80,9 +89,13 @@ class _TopicDrillEngineSheetState extends State<TopicDrillEngineSheet>
 
   int _currentIndex = 0;
   bool _showHint = false;
+  bool _loadingHint = false;
   bool _isCompleted = false;
   bool _callbacksDispatched = false;
   int _boost = 0;
+  bool _checkingBridge = false;
+  bool _bridgeEligible = false;
+  List<DrillQuestionItem> _bridgeQuestions = const [];
 
   @override
   void initState() {
@@ -192,6 +205,13 @@ class _TopicDrillEngineSheetState extends State<TopicDrillEngineSheet>
       _isCompleted = true;
     });
 
+    final pct = total > 0 ? ((currentScore / total) * 100) : 0.0;
+    if (pct < 70 &&
+        widget.unitCode != null &&
+        widget.unitCode!.trim().isNotEmpty) {
+      unawaited(_loadRecoveryBridge(widget.unitCode!.trim()));
+    }
+
     if (_callbacksDispatched) return;
     _callbacksDispatched = true;
 
@@ -211,6 +231,164 @@ class _TopicDrillEngineSheetState extends State<TopicDrillEngineSheet>
       answers,
       elapsedSec < 1 ? 1 : elapsedSec,
     );
+  }
+
+  Future<void> _handleProgressiveHint(DrillQuestionItem q) async {
+    if (_loadingHint || _submittedQuestions.contains(_currentIndex)) return;
+
+    // Local/test drills without unitCode keep instant clue toggle
+    if (widget.unitCode == null || widget.unitCode!.trim().isEmpty) {
+      if ((q.sourceReference?.trim() ?? '').isNotEmpty) {
+        setState(() => _showHint = !_showHint);
+        return;
+      }
+    }
+
+    final currentStep = _hintStepByQuestion[_currentIndex] ?? 0;
+    if (currentStep >= 2) {
+      setState(() => _showHint = !_showHint);
+      return;
+    }
+
+    final nextStep = currentStep + 1;
+    final qIndex = _currentIndex;
+    final eliminatedSet = _eliminatedByQuestion[qIndex] ?? const <int>{};
+    final unitId = widget.unitCode?.trim().isNotEmpty == true
+        ? widget.unitCode!.trim()
+        : widget.subject.subjectCode;
+
+    setState(() => _loadingHint = true);
+    try {
+      final res = await ApiClient.instance
+          .post(
+            ApiEndpoints.assessmentsHint,
+            body: {
+              'unitId': unitId,
+              'questionId': q.topicCode,
+              'step': nextStep,
+              'alreadyEliminated': eliminatedSet
+                  .where((i) => i >= 0 && i < _optionLetters.length)
+                  .map((i) => _optionLetters[i])
+                  .toList(),
+            },
+            requiresAuth: true,
+          )
+          .timeout(const Duration(seconds: 6));
+
+      final data = (res['data'] as Map<String, dynamic>?) ?? res;
+      if (!mounted) return;
+
+      final coinsSpent = (data['coinsSpent'] as num?)?.toInt() ?? 0;
+      final newBal = (data['newCoinBalance'] as num?)?.toInt();
+      if (newBal != null) {
+        EconomyService.instance.applyServerBalanceUpdate(newCoinBalance: newBal);
+      }
+
+      if (nextStep == 1) {
+        final elimLetter = (data['eliminatedOptionId'] as String?)?.toUpperCase();
+        final elimIdx =
+            elimLetter != null ? _optionLetters.indexOf(elimLetter) : -1;
+        setState(() {
+          if (elimIdx >= 0 && elimIdx < q.options.length) {
+            _eliminatedByQuestion
+                .putIfAbsent(qIndex, () => <int>{})
+                .add(elimIdx);
+            if (_selectedByQuestion[qIndex] == elimIdx) {
+              _selectedByQuestion[qIndex] = null;
+            }
+          }
+          _hintStepByQuestion[qIndex] = 1;
+        });
+      } else {
+        final hintText = (data['hintText'] as String?)?.trim();
+        setState(() {
+          if (hintText != null && hintText.isNotEmpty) {
+            _hintTextByQuestion[qIndex] = hintText;
+          }
+          _hintStepByQuestion[qIndex] = 2;
+          _showHint = true;
+        });
+        if (coinsSpent > 0) {
+          AcedexToast.show(
+            context,
+            message: '-$coinsSpent AC • Hint',
+            type: AcedexToastType.info,
+          );
+        }
+      }
+    } catch (_) {
+      if (!mounted) return;
+      // Offline / fallback graceful 2-step cue
+      if (nextStep == 1) {
+        final wrongIdx = List.generate(q.options.length, (i) => i).firstWhere(
+          (i) => i != q.correctIndex && !eliminatedSet.contains(i),
+          orElse: () => -1,
+        );
+        setState(() {
+          if (wrongIdx >= 0) {
+            _eliminatedByQuestion
+                .putIfAbsent(qIndex, () => <int>{})
+                .add(wrongIdx);
+          }
+          _hintStepByQuestion[qIndex] = 1;
+        });
+      } else {
+        final fallbackClue = q.sourceReference?.trim().isNotEmpty == true
+            ? q.sourceReference!.trim()
+            : 'Focus on the core unit rule.';
+        setState(() {
+          _hintTextByQuestion[qIndex] = fallbackClue;
+          _hintStepByQuestion[qIndex] = 2;
+          _showHint = true;
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _loadingHint = false);
+    }
+  }
+
+  Future<void> _loadRecoveryBridge(String unitCode) async {
+    if (_checkingBridge) return;
+    setState(() => _checkingBridge = true);
+    try {
+      final res = await ApiClient.instance
+          .get(
+            ApiEndpoints.assessmentRecoveryBridge(unitCode),
+            requiresAuth: true,
+          )
+          .timeout(const Duration(seconds: 6));
+      final data = (res['data'] as Map<String, dynamic>?) ?? res;
+      final eligible = data['eligible'] == true;
+      final rawQs = data['questions'];
+      if (!mounted || !eligible || rawQs is! List || rawQs.isEmpty) return;
+
+      final parsed = rawQs.whereType<Map<String, dynamic>>().map((item) {
+        final optsRaw = (item['options'] as List<dynamic>? ?? []);
+        final opts = optsRaw
+            .whereType<Map<String, dynamic>>()
+            .map((o) => '${o['id']}. ${o['text']}')
+            .toList();
+        return DrillQuestionItem(
+          q: item['question'] as String? ?? '',
+          options: opts,
+          correctIndex: 0,
+          explanation: '',
+          difficulty: item['difficulty'] as String? ?? 'easy',
+          topicCode: item['externalId'] as String? ?? unitCode,
+        );
+      }).toList();
+
+      if (parsed.isNotEmpty) {
+        setState(() {
+          _bridgeEligible = true;
+          _bridgeQuestions = parsed;
+        });
+      }
+    } catch (_) {
+      // Non-blocking if offline
+    } finally {
+      if (mounted) setState(() => _checkingBridge = false);
+    }
   }
 
   void _handleCloseTap() {
@@ -713,13 +891,15 @@ class _TopicDrillEngineSheetState extends State<TopicDrillEngineSheet>
     final eliminated = _eliminatedByQuestion[_currentIndex] ?? const <int>{};
     final isBookmarked = _bookmarkedQuestions.contains(_currentIndex);
     final isRight = selected == q.correctIndex;
-    final clueText = q.sourceReference?.trim() ?? '';
+    final clueText =
+        _hintTextByQuestion[_currentIndex] ?? (q.sourceReference?.trim() ?? '');
     final hasClue = clueText.isNotEmpty;
+    final hintStep = _hintStepByQuestion[_currentIndex] ?? 0;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // 1. Unit Context Row + Hint & Bookmark Actions
+        // 1. Unit Context Row + Progressive Hint & Bookmark Actions
         Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
@@ -737,42 +917,46 @@ class _TopicDrillEngineSheetState extends State<TopicDrillEngineSheet>
               ),
             ),
             const SizedBox(width: 8),
-            if (hasClue) ...[
-              AcedexBounceable(
-                onTap: () => setState(() => _showHint = !_showHint),
-                child: Container(
-                  height: 28,
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                  decoration: BoxDecoration(
-                    color: _showHint ? accentSoft : cardBg,
-                    borderRadius: BorderRadius.circular(999),
-                    border: Border.all(
-                      color: _showHint ? accentText : lineColor,
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      HugeIcon(
-                        icon: HugeIcons.strokeRoundedBulb,
-                        color: _showHint ? accentText : textColor,
-                        size: 13,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        'Hint',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          color: _showHint ? accentText : textColor,
-                        ),
-                      ),
-                    ],
+            AcedexBounceable(
+              onTap: _loadingHint ? null : () => _handleProgressiveHint(q),
+              child: Container(
+                height: 28,
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                decoration: BoxDecoration(
+                  color: (_showHint || hintStep > 0) ? accentSoft : cardBg,
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(
+                    color: (_showHint || hintStep > 0) ? accentText : lineColor,
                   ),
                 ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    HugeIcon(
+                      icon: HugeIcons.strokeRoundedBulb,
+                      color: (_showHint || hintStep > 0) ? accentText : textColor,
+                      size: 13,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      _loadingHint
+                          ? '...'
+                          : hintStep == 0
+                              ? 'Hint'
+                              : 'Hint $hintStep/2',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: (_showHint || hintStep > 0)
+                            ? accentText
+                            : textColor,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              const SizedBox(width: 6),
-            ],
+            ),
+            const SizedBox(width: 6),
             Tooltip(
               message: isBookmarked ? 'Remove bookmark' : 'Bookmark question',
               child: Semantics(
@@ -1353,6 +1537,43 @@ class _TopicDrillEngineSheetState extends State<TopicDrillEngineSheet>
                   Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
+                      if (_bridgeEligible && _bridgeQuestions.isNotEmpty) ...[
+                        AcedexBounceable(
+                          onTap: () {
+                            Navigator.of(context).pop();
+                            unawaited(
+                              TopicDrillEngineSheet.show(
+                                context,
+                                questions: _bridgeQuestions,
+                                headerBadge: 'Recovery Drill • 0 AC',
+                                headerTitle: widget.headerTitle,
+                                subject: widget.subject,
+                                unitCode: widget.unitCode,
+                                onDrillCompleted: (_, _, _) {},
+                              ),
+                            );
+                          },
+                          child: Container(
+                            height: 46,
+                            width: double.infinity,
+                            decoration: BoxDecoration(
+                              color: cardBg,
+                              borderRadius: BorderRadius.circular(999),
+                              border: Border.all(color: accentText),
+                            ),
+                            alignment: Alignment.center,
+                            child: Text(
+                              'Recovery Drill (${_bridgeQuestions.length} Qs)',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w800,
+                                color: accentText,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                      ],
                       AcedexBounceable(
                         onTap: () => _goToQuestion(0),
                         child: Container(

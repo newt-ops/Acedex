@@ -49,6 +49,27 @@ export interface AssessmentResultData {
   completedAt: string;
   coinsSpent?: number;
   coinsAwarded?: number;
+  recoveryCoinsAwarded?: number;
+  xpAwarded?: number;
+  newMasteryXp?: number;
+  consecutiveFails?: number;
+  diagnosticBridgeEligible?: boolean;
+  newCoinBalance?: number;
+}
+
+export const AssessmentHintRequestSchema = z.object({
+  unitId: z.string().min(1),
+  questionId: z.string().min(1),
+  step: z.union([z.literal(1), z.literal(2)]).default(1),
+  alreadyEliminated: z.array(z.enum(['A', 'B', 'C', 'D'])).optional(),
+});
+export type AssessmentHintRequest = z.infer<typeof AssessmentHintRequestSchema>;
+
+export interface AssessmentHintResponse {
+  step: 1 | 2;
+  eliminatedOptionId?: 'A' | 'B' | 'C' | 'D';
+  hintText?: string;
+  coinsSpent: number;
   newCoinBalance?: number;
 }
 

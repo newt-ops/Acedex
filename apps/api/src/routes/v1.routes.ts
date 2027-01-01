@@ -18,6 +18,7 @@ import challengeRoutes from '../modules/challenges/challenge.routes';
 import mockExamsRoutes from '../modules/mock-exams/mock-exams.routes';
 import { creditsRoutes } from '../modules/credits/credits.routes';
 import { avatarPresetsRoutes } from '../modules/avatar-presets/avatar-presets.routes';
+import { learningRoutes } from '../modules/learning/learning.routes';
 
 const router = Router();
 
@@ -77,5 +78,8 @@ router.use('/credits', creditsRoutes);
 
 // Public Gender-Scoped Profile Avatar Presets (Apple Memojis)
 router.use('/avatar-presets', avatarPresetsRoutes);
+
+// AcedexCore Learning Algorithm (Next-Best-Action, Spaced Review, Adaptive Drill)
+router.use('/learning', learningRoutes);
 
 export const v1Routes = router;

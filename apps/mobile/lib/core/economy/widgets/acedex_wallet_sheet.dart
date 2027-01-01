@@ -709,23 +709,50 @@ class _AcedexWalletSheetState extends State<AcedexWalletSheet> {
                                     ),
                                   ],
                                 ),
-                                if (wallet.aiPlanPasses > 0) ...[
+                                if (wallet.masteryXp > 0 ||
+                                    wallet.aiPlanPasses > 0) ...[
                                   const SizedBox(height: 10),
-                                  AcedexBadge(
-                                    label: 'AI Passes: ${wallet.aiPlanPasses}',
-                                    variant: AcedexBadgeVariant.success,
+                                  Wrap(
+                                    spacing: 8,
+                                    runSpacing: 6,
+                                    children: [
+                                      if (wallet.masteryXp > 0)
+                                        AcedexBadge(
+                                          label:
+                                              '${wallet.masteryXp} XP · ${wallet.readinessTier}',
+                                          variant: AcedexBadgeVariant.primary,
+                                        ),
+                                      if (wallet.aiPlanPasses > 0)
+                                        AcedexBadge(
+                                          label:
+                                              'AI Passes: ${wallet.aiPlanPasses}',
+                                          variant: AcedexBadgeVariant.success,
+                                        ),
+                                    ],
                                   ),
                                 ],
                                 const SizedBox(height: 14),
                                 AcedexButton(
-                                  label: 'Watch Ad (+${wallet.coinsPerAd} AC)',
+                                  label: wallet.dailyCoinAdsCooldownSeconds > 0
+                                      ? 'Next Ad in ${(wallet.dailyCoinAdsCooldownSeconds / 60).ceil()}m'
+                                      : wallet.dailyCoinAdsLimit > 0 &&
+                                              wallet.dailyCoinAdsRemaining <= 0
+                                          ? 'Daily Limit (0/${wallet.dailyCoinAdsLimit})'
+                                          : wallet.dailyCoinAdsLimit > 0
+                                              ? 'Watch Ad (+${wallet.coinsPerAd} AC · ${wallet.dailyCoinAdsRemaining}/${wallet.dailyCoinAdsLimit})'
+                                              : 'Watch Ad (+${wallet.coinsPerAd} AC)',
                                   size: AcedexButtonSize.md,
                                   leadingIcon: HugeIcon(
                                     icon: HugeIcons.strokeRoundedPlayCircle,
                                     color: onAccent,
                                     size: 18,
                                   ),
-                                  onPressed: _watchAdForCoins,
+                                  onPressed: wallet.dailyCoinAdsCooldownSeconds >
+                                              0 ||
+                                          (wallet.dailyCoinAdsLimit > 0 &&
+                                              wallet.dailyCoinAdsRemaining <= 0)
+                                      ? null
+                                      : _watchAdForCoins,
                                 ),
                               ],
                             ),

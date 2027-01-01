@@ -60,8 +60,12 @@ export interface WalletOverviewResponse {
   lifetimeSpent: number;
   dailyCoinAdsRemaining: number;
   dailyCoinAdsLimit: number;
+  dailyCoinAdsCooldownSeconds?: number;
+  nextCoinAdAvailableAt?: string;
   coinsPerAd: number;
   assessmentCost: number;
+  masteryXp?: number;
+  readinessTier?: string;
   aiPlanPasses: number;
   assessmentPasses: number;
   unlockedAssessmentUnits?: string[];

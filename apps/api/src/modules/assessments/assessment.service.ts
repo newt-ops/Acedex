@@ -1,9 +1,12 @@
 import { Types } from 'mongoose';
 import crypto from 'crypto';
 import {
+  AssessmentHintRequest,
+  AssessmentHintResponse,
   AssessmentSubmission,
   AssessmentResultData,
   GradedAnswerItem,
+  normalizeUserRoles,
 } from '@acedex/contracts';
 import { UnitModel } from '../curriculum/models/unit.model';
 import { QuestionModel } from '../curriculum/models/question.model';
@@ -12,6 +15,8 @@ import { UserModel } from '../users/user.model';
 import { AssessmentAttemptModel } from './models/assessment-attempt.model';
 import { ProgressService } from '../progress/progress.service';
 import { ACE_COINS_CONFIG, EconomyService } from '../economy/economy.service';
+import { LearningService } from '../learning/learning.service';
+import { DifficultyBucket } from '../learning/learning-config';
 import { ContentCacheService } from '../../common/services/cache.service';
 import { NotFoundError, BadRequestError, ForbiddenError } from '../../common/errors/app-error';
 import { AuditService } from '../audit/audit.service';
@@ -71,11 +76,15 @@ export class AssessmentService {
       throw new NotFoundError(`Unit '${submission.unitId}' not found`);
     }
 
-    // 1.5 Enforce Unit Study Completion (Exam Gating) & 10 AC Entry Fee
+    // 1.5 Enforce Unit Study Completion (Exam Gating) & 15 AC Entry Fee
     let coinsSpent = 0;
     let latestBalance: number | undefined;
     const user = await UserModel.findById(userObjectId);
-    if (user && user.role === 'student') {
+    const { roles } = normalizeUserRoles(user?.roles, user?.role);
+    const bypassGating = roles.some((r) =>
+      ['beta_tester', 'content_manager', 'admin', 'super_admin'].includes(r)
+    );
+    if (user && !bypassGating) {
       const isUnlocked = await ProgressService.isExamUnlocked(userObjectId, unit._id);
       if (!isUnlocked) {
         throw new ForbiddenError(
@@ -226,19 +235,102 @@ export class AssessmentService {
       durationSeconds,
     });
 
-    // 6.5 Award 5 Ace Coins once per unit assessment taken
+    // 6.5 Proof-of-Effort Rewards + AcedexMasteryEngine update
+    const qDifficulties = await QuestionModel.find({
+      unitId: unit._id,
+      isPublished: true,
+    })
+      .select('externalId difficulty')
+      .lean();
+    const diffMap = new Map<string, DifficultyBucket>(
+      qDifficulties.map((q) => [q.externalId, (q.difficulty as DifficultyBucket) || 'medium'])
+    );
+
+    const prevAttempt = await AssessmentAttemptModel.findOne({
+      userId: userObjectId,
+      unitId: unit._id,
+      attemptId: { $ne: attemptId },
+    })
+      .sort({ completedAt: -1 })
+      .select('percentage answers.externalId answers.isCorrect')
+      .lean();
+
+    const engineOutcome = await LearningService.recordAttemptOutcome({
+      userId: userObjectId,
+      unitId: unit._id,
+      unitCode: unit.code,
+      percentage,
+      previousWeightedAccuracy: prevAttempt?.percentage ?? null,
+      answers: gradedAnswers.map((g) => ({
+        externalId: g.externalId,
+        isCorrect: g.isCorrect,
+        difficulty: diffMap.get(g.externalId) ?? 'medium',
+      })),
+    });
+
     let totalCoinsAwarded = 0;
-    if (user && user.role === 'student') {
-      const assessAward = await EconomyService.awardMilestone({
-        userId: userObjectId,
-        milestoneKey: `ASSESS:${unit.code}`,
-        amount: ACE_COINS_CONFIG.ASSESSMENT_PASS_REWARD,
-        reason: `Completed Unit Assessment (${unit.code})`,
-        metadata: { unitCode: unit.code, percentage, passed },
-      });
-      totalCoinsAwarded += assessAward.coinsAwarded;
-      latestBalance = assessAward.newCoinBalance;
+    let recoveryCoinsAwarded = 0;
+    let xpAwarded = 0;
+    let newMasteryXp: number | undefined;
+
+    if (user && !bypassGating) {
+      if (passed) {
+        const assessAward = await EconomyService.awardMilestone({
+          userId: userObjectId,
+          milestoneKey: `ASSESS:${unit.code}`,
+          amount: ACE_COINS_CONFIG.ASSESSMENT_PASS_REWARD,
+          reason: `Passed Unit Assessment (${unit.code} · ${percentage}%)`,
+          metadata: { unitCode: unit.code, percentage, passed },
+        });
+        totalCoinsAwarded += assessAward.coinsAwarded;
+        latestBalance = assessAward.newCoinBalance;
+      }
+
+      // Mistake-recovery bonus: +1 AC for each previously missed question corrected on retry
+      if (prevAttempt) {
+        const prevWrongIds = new Set(
+          prevAttempt.answers.filter((a) => !a.isCorrect).map((a) => a.externalId)
+        );
+        const correctedIds = gradedAnswers
+          .filter((g) => g.isCorrect && prevWrongIds.has(g.externalId))
+          .map((g) => g.externalId);
+        if (correctedIds.length > 0) {
+          const rec = await EconomyService.awardMistakeRecoveryBonus(
+            userObjectId,
+            unit.code,
+            correctedIds
+          );
+          recoveryCoinsAwarded = rec.coinsAwarded;
+          totalCoinsAwarded += rec.coinsAwarded;
+          latestBalance = rec.newCoinBalance;
+        }
+      }
+
+      // Spaced review re-mastery bonus (non-farmable: only when review was overdue & score >= 80%)
+      if (engineOutcome.wasOverdueReview && percentage >= 80) {
+        const dayKey = EconomyService.getEatTodayKey();
+        const revAward = await EconomyService.awardMilestone({
+          userId: userObjectId,
+          milestoneKey: `REVIEW:${unit.code}:${dayKey}`,
+          amount: ACE_COINS_CONFIG.REVIEW_REMASTERY_REWARD,
+          reason: `Spaced Review Mastery (${unit.code})`,
+          metadata: { unitCode: unit.code, percentage },
+        });
+        totalCoinsAwarded += revAward.coinsAwarded;
+        if (revAward.awarded) latestBalance = revAward.newCoinBalance;
+      }
+
+      xpAwarded = engineOutcome.wasOverdueReview && passed
+        ? ACE_COINS_CONFIG.REVIEW_REMASTERY_XP
+        : passed
+          ? ACE_COINS_CONFIG.ASSESSMENT_PASS_XP
+          : ACE_COINS_CONFIG.ASSESSMENT_EFFORT_XP;
+      const xpRes = await EconomyService.awardMasteryXp(userObjectId, xpAwarded);
+      newMasteryXp = xpRes.masteryXp;
     }
+
+    const consecutiveFails = engineOutcome.consecutiveFails;
+    const diagnosticBridgeEligible = !passed && consecutiveFails >= 2;
 
     // 7. Audit log
     AuditService.record({
@@ -268,9 +360,144 @@ export class AssessmentService {
       durationSeconds,
       answers: gradedAnswers,
       completedAt: attemptDoc.completedAt.toISOString(),
-      ...(user && user.role === 'student' ? { coinsSpent } : {}),
+      ...(user && !bypassGating ? { coinsSpent } : {}),
       ...(totalCoinsAwarded > 0 ? { coinsAwarded: totalCoinsAwarded } : {}),
+      ...(recoveryCoinsAwarded > 0 ? { recoveryCoinsAwarded } : {}),
+      ...(xpAwarded > 0 ? { xpAwarded } : {}),
+      ...(newMasteryXp !== undefined ? { newMasteryXp } : {}),
+      consecutiveFails,
+      diagnosticBridgeEligible,
       ...(latestBalance !== undefined ? { newCoinBalance: latestBalance } : {}),
+    };
+  }
+
+  /**
+   * Provides progressive 2-step scaffolding hints without exposing the correct answer.
+   * Step 1 (Free): eliminates 1 wrong option server-side.
+   * Step 2 (Free on failed retries, else 2 AC): returns authored hint or concise cue.
+   */
+  public static async getProgressiveHint(
+    userId: string,
+    input: AssessmentHintRequest
+  ): Promise<AssessmentHintResponse> {
+    const userObjectId = new Types.ObjectId(userId);
+    const question = Types.ObjectId.isValid(input.questionId)
+      ? await QuestionModel.findById(input.questionId).select('_id externalId unitCode options').lean()
+      : await QuestionModel.findOne({ externalId: input.questionId }).select('_id externalId unitCode options').lean();
+
+    if (!question) {
+      throw new NotFoundError(`Question '${input.questionId}' not found`);
+    }
+
+    const answerKey = await AnswerKeyModel.findOne({ questionId: question._id })
+      .select('correctOptionId explanation hints')
+      .lean();
+    if (!answerKey) {
+      throw new NotFoundError('Answer key not available for hint');
+    }
+
+    if (input.step === 1) {
+      const excluded = new Set(input.alreadyEliminated || []);
+      const wrongCandidates = (['A', 'B', 'C', 'D'] as const).filter(
+        (id) => id !== answerKey.correctOptionId && !excluded.has(id)
+      );
+      return {
+        step: 1,
+        eliminatedOptionId: wrongCandidates[0],
+        coinsSpent: 0,
+      };
+    }
+
+    // Step 2 is free if the student has failed this unit before
+    const priorFail = await AssessmentAttemptModel.exists({
+      userId: userObjectId,
+      unitCode: question.unitCode.toUpperCase(),
+      passed: false,
+    });
+    let coinsSpent = 0;
+    let newCoinBalance: number | undefined;
+    if (!priorFail) {
+      const charged = await EconomyService.chargeUtilityCoins(
+        userObjectId,
+        ACE_COINS_CONFIG.HINT_STEP2_COST,
+        `Hint (${question.externalId})`,
+        { questionId: question.externalId }
+      );
+      coinsSpent = charged.coinsSpent;
+      newCoinBalance = charged.newCoinBalance;
+    }
+
+    const authored = Array.isArray(answerKey.hints) && answerKey.hints.length > 0
+      ? answerKey.hints[0]
+      : undefined;
+    // Derive non-spoiling clue if no authored hint exists yet
+    const safeClue =
+      authored ||
+      (answerKey.explanation || '')
+        .split(/(?<=[.!?])\s+/)[0]
+        .replace(/\b(Option\s+[ABCD]|answer\s+is\s+[ABCD])\b/gi, 'the key rule')
+        .slice(0, 140);
+
+    return {
+      step: 2,
+      hintText: safeClue || 'Review the core formula for this unit.',
+      coinsSpent,
+      newCoinBalance,
+    };
+  }
+
+  /**
+   * Free (0 AC) 5-question Recovery / Diagnostic Bridge unlocked after >= 2 failed attempts.
+   */
+  public static async getRecoveryBridge(userId: string, unitIdOrCode: string) {
+    const userObjectId = new Types.ObjectId(userId);
+    let unit = Types.ObjectId.isValid(unitIdOrCode)
+      ? await UnitModel.findById(unitIdOrCode).lean()
+      : null;
+    if (!unit) {
+      unit = await UnitModel.findOne({ code: unitIdOrCode.toUpperCase() }).lean();
+    }
+    if (!unit) {
+      throw new NotFoundError(`Unit '${unitIdOrCode}' not found`);
+    }
+
+    const recent = await AssessmentAttemptModel.find({
+      userId: userObjectId,
+      unitId: unit._id,
+    })
+      .sort({ completedAt: -1 })
+      .limit(3)
+      .lean();
+
+    const missedIds = Array.from(
+      new Set(
+        recent.flatMap((a) => a.answers.filter((ans) => !ans.isCorrect).map((ans) => ans.externalId))
+      )
+    ).slice(0, 5);
+
+    const questions = await QuestionModel.find(
+      missedIds.length > 0
+        ? { unitId: unit._id, externalId: { $in: missedIds }, isPublished: true }
+        : { unitId: unit._id, difficulty: 'easy', isPublished: true }
+    )
+      .limit(5)
+      .select('_id externalId unitCode difficulty question options')
+      .lean();
+
+    return {
+      unitId: unit._id.toString(),
+      unitCode: unit.code,
+      eligible: recent.length >= 2 && recent.every((a) => !a.passed),
+      isFree: true,
+      comebackRewardCoins: ACE_COINS_CONFIG.RECOVERY_BRIDGE_PASS_REWARD,
+      questions: questions.map((q) => ({
+        id: q._id.toString(),
+        externalId: q.externalId,
+        unitCode: q.unitCode,
+        difficulty: q.difficulty,
+        question: q.question,
+        options: q.options,
+      })),
     };
   }
 

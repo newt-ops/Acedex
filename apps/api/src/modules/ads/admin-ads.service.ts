@@ -132,9 +132,15 @@ export class AdminAdsService {
       iosPlacements: string[];
       estimatedEcpmUsd: number;
       policies: {
-        streakRepair?: { enabled?: boolean; cooldownHours?: number };
+        streakRepair?: { enabled?: boolean; cooldownHours?: number; expiryDays?: number };
         examAccess?: { enabled?: boolean; ticketsPerAd?: number; starterTickets?: number };
         offlinePack?: { enabled?: boolean; durationHours?: number };
+        bonusCoins?: {
+          enabled?: boolean;
+          coinsPerAd?: number;
+          dailyLimit?: number;
+          cooldownMinutes?: number;
+        };
       };
     }>,
     adminContext?: { userId?: string; email?: string }
@@ -180,7 +186,10 @@ export class AdminAdsService {
           config.policies.streakRepair.enabled = updates.policies.streakRepair.enabled;
         }
         if (typeof updates.policies.streakRepair.cooldownHours === 'number') {
-          config.policies.streakRepair.cooldownHours = updates.policies.streakRepair.cooldownHours;
+          config.policies.streakRepair.cooldownHours = Math.max(0, updates.policies.streakRepair.cooldownHours);
+        }
+        if (typeof updates.policies.streakRepair.expiryDays === 'number') {
+          config.policies.streakRepair.expiryDays = Math.max(1, updates.policies.streakRepair.expiryDays);
         }
       }
       if (updates.policies.examAccess) {
@@ -201,6 +210,29 @@ export class AdminAdsService {
         if (typeof updates.policies.offlinePack.durationHours === 'number') {
           config.policies.offlinePack.durationHours = updates.policies.offlinePack.durationHours;
         }
+      }
+      if (updates.policies.bonusCoins) {
+        if (!config.policies.bonusCoins) {
+          config.policies.bonusCoins = {
+            enabled: true,
+            coinsPerAd: 10,
+            dailyLimit: 5,
+            cooldownMinutes: 10,
+          };
+        }
+        if (typeof updates.policies.bonusCoins.enabled === 'boolean') {
+          config.policies.bonusCoins.enabled = updates.policies.bonusCoins.enabled;
+        }
+        if (typeof updates.policies.bonusCoins.coinsPerAd === 'number') {
+          config.policies.bonusCoins.coinsPerAd = Math.max(1, updates.policies.bonusCoins.coinsPerAd);
+        }
+        if (typeof updates.policies.bonusCoins.dailyLimit === 'number') {
+          config.policies.bonusCoins.dailyLimit = Math.max(1, Math.round(updates.policies.bonusCoins.dailyLimit));
+        }
+        if (typeof updates.policies.bonusCoins.cooldownMinutes === 'number') {
+          config.policies.bonusCoins.cooldownMinutes = Math.max(0, Math.round(updates.policies.bonusCoins.cooldownMinutes));
+        }
+        config.markModified('policies');
       }
     }
 

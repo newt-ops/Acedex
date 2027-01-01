@@ -33,11 +33,13 @@ export type ClaimRewardRequest = z.infer<typeof ClaimRewardRequestSchema>;
 export interface AdPolicyConfig {
   enabled: boolean;
   cooldownHours?: number;
+  expiryDays?: number;
   ticketsPerAd?: number;
   starterTickets?: number;
   durationHours?: number;
   coinsPerAd?: number;
   dailyLimit?: number;
+  cooldownMinutes?: number;
 }
 
 export interface AdConfigData {
@@ -89,6 +91,8 @@ export interface StudentAdStatusData {
     currentStreak: number;
     canRepair: boolean;
     brokenStreakCount?: number;
+    cooldownEndsAt?: string;
+    repairExpiresAt?: string;
   };
   examAccess: {
     canTakeExam: boolean;

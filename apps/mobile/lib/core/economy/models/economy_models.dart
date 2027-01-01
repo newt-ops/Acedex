@@ -86,8 +86,12 @@ class WalletOverview {
   final int lifetimeSpent;
   final int dailyCoinAdsRemaining;
   final int dailyCoinAdsLimit;
+  final int dailyCoinAdsCooldownSeconds;
+  final String? nextCoinAdAvailableAt;
   final int coinsPerAd;
   final int assessmentCost;
+  final int masteryXp;
+  final String readinessTier;
   final int aiPlanPasses;
   final int assessmentPasses;
   final List<String> unlockedAssessmentUnits;
@@ -101,10 +105,14 @@ class WalletOverview {
     this.balance = 25,
     this.lifetimeEarned = 25,
     this.lifetimeSpent = 0,
-    this.dailyCoinAdsRemaining = 999999,
-    this.dailyCoinAdsLimit = 0,
+    this.dailyCoinAdsRemaining = 5,
+    this.dailyCoinAdsLimit = 5,
+    this.dailyCoinAdsCooldownSeconds = 0,
+    this.nextCoinAdAvailableAt,
     this.coinsPerAd = 10,
     this.assessmentCost = 15,
+    this.masteryXp = 0,
+    this.readinessTier = 'Starter',
     this.aiPlanPasses = 0,
     this.assessmentPasses = 0,
     this.unlockedAssessmentUnits = const [],
@@ -121,10 +129,15 @@ class WalletOverview {
       lifetimeEarned: (json['lifetimeEarned'] as num?)?.toInt() ?? 25,
       lifetimeSpent: (json['lifetimeSpent'] as num?)?.toInt() ?? 0,
       dailyCoinAdsRemaining:
-          (json['dailyCoinAdsRemaining'] as num?)?.toInt() ?? 999999,
-      dailyCoinAdsLimit: (json['dailyCoinAdsLimit'] as num?)?.toInt() ?? 0,
+          (json['dailyCoinAdsRemaining'] as num?)?.toInt() ?? 5,
+      dailyCoinAdsLimit: (json['dailyCoinAdsLimit'] as num?)?.toInt() ?? 5,
+      dailyCoinAdsCooldownSeconds:
+          (json['dailyCoinAdsCooldownSeconds'] as num?)?.toInt() ?? 0,
+      nextCoinAdAvailableAt: json['nextCoinAdAvailableAt'] as String?,
       coinsPerAd: (json['coinsPerAd'] as num?)?.toInt() ?? 10,
       assessmentCost: (json['assessmentCost'] as num?)?.toInt() ?? 15,
+      masteryXp: (json['masteryXp'] as num?)?.toInt() ?? 0,
+      readinessTier: json['readinessTier'] as String? ?? 'Starter',
       aiPlanPasses: (json['aiPlanPasses'] as num?)?.toInt() ?? 0,
       assessmentPasses: (json['assessmentPasses'] as num?)?.toInt() ?? 0,
       unlockedAssessmentUnits:

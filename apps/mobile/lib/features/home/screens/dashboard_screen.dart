@@ -13,6 +13,9 @@ import '../../progress/models/progress_models.dart';
 import '../../challenges/models/challenge_models.dart';
 import '../../challenges/screens/challenge_calendar_screen.dart';
 import '../../challenges/services/challenge_service.dart';
+import '../../learning/models/learning_models.dart';
+import '../../learning/services/learning_service.dart';
+import '../../learning/widgets/next_action_strip.dart';
 import '../models/dashboard_data.dart';
 import '../widgets/curriculum_bento_grid.dart';
 import '../widgets/formula_flashcards_carousel.dart';
@@ -223,7 +226,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
             }
           }),
         ChallengeService.instance.loadCached(userKey: _taskStorageKey),
+        LearningService.instance.loadCached(),
       ]);
+      unawaited(LearningService.instance.refreshNextActions());
     }
 
     Future<void> fetchPulse() async {
@@ -492,6 +497,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     focusGoalMinutes: _calculatedFocusGoalMinutes,
                     standingIsAllTime: _standingIsAllTime,
                     onToggleStanding: _onToggleStanding,
+                  );
+                },
+              ),
+              ValueListenableBuilder<NextActionsSummary?>(
+                valueListenable: LearningService.instance.summaryNotifier,
+                builder: (context, summary, _) {
+                  final actions = summary?.actions ?? const <NextBestActionItem>[];
+                  if (actions.isEmpty) return const SizedBox.shrink();
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 14),
+                    child: NextActionStrip(
+                      actions: actions,
+                      onTapAction: (_) => widget.onNavigateToStudy?.call(),
+                    ),
                   );
                 },
               ),

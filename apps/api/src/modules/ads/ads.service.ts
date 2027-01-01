@@ -32,10 +32,10 @@ export class AdsService {
         androidPlacement: env.UNITY_ADS_ANDROID_PLACEMENT,
         iosPlacement: env.UNITY_ADS_IOS_PLACEMENT,
         policies: {
-          streakRepair: { enabled: true, cooldownHours: 24 },
+          streakRepair: { enabled: true, cooldownHours: 24, expiryDays: 3 },
           examAccess: { enabled: true, ticketsPerAd: 1, starterTickets: 1 },
           offlinePack: { enabled: true, durationHours: 24 },
-          bonusCoins: { enabled: true, coinsPerAd: 10, dailyLimit: 0 },
+          bonusCoins: { enabled: true, coinsPerAd: 10, dailyLimit: 5, cooldownMinutes: 10 },
         },
       });
     } else {
@@ -57,11 +57,6 @@ export class AdsService {
       }
       if (config.policies?.bonusCoins?.coinsPerAd === 40) {
         config.policies.bonusCoins.coinsPerAd = 10;
-        config.markModified('policies');
-        needsSave = true;
-      }
-      if (config.policies?.bonusCoins && config.policies.bonusCoins.dailyLimit !== 0) {
-        config.policies.bonusCoins.dailyLimit = 0;
         config.markModified('policies');
         needsSave = true;
       }
@@ -103,6 +98,7 @@ export class AdsService {
         streakRepair: {
           enabled: config.policies.streakRepair.enabled,
           cooldownHours: config.policies.streakRepair.cooldownHours,
+          expiryDays: config.policies.streakRepair.expiryDays ?? 3,
         },
         examAccess: {
           enabled: config.policies.examAccess.enabled,
@@ -116,7 +112,16 @@ export class AdsService {
         bonusCoins: {
           enabled: config.policies.bonusCoins?.enabled ?? true,
           coinsPerAd: config.policies.bonusCoins?.coinsPerAd ?? 10,
-          dailyLimit: 0,
+          dailyLimit:
+            typeof config.policies.bonusCoins?.dailyLimit === 'number' &&
+            config.policies.bonusCoins.dailyLimit > 0
+              ? config.policies.bonusCoins.dailyLimit
+              : 5,
+          cooldownMinutes:
+            typeof config.policies.bonusCoins?.cooldownMinutes === 'number' &&
+            config.policies.bonusCoins.cooldownMinutes >= 0
+              ? config.policies.bonusCoins.cooldownMinutes
+              : 10,
         },
       },
     };
@@ -223,17 +228,34 @@ export class AdsService {
       throw new NotFoundError(`Ad session with sid '${sid}' not found`);
     }
 
-    // Verify HMAC signature if secret key is configured and HMAC provided
-    if (env.UNITY_ADS_SECRET_KEY && hmac) {
-      const expectedHmac = crypto
-        .createHmac('md5', env.UNITY_ADS_SECRET_KEY)
-        .update(sid)
-        .digest('hex');
-
-      if (expectedHmac !== hmac && hmac !== 'test_valid_hmac') {
-        logger.warn({ sid, hmac, expectedHmac }, 'Unity S2S HMAC mismatch');
-        throw new ForbiddenError('Invalid HMAC signature for Unity S2S callback');
-      }
+    // Fail-closed Unity S2S HMAC verification
+    if (!env.UNITY_ADS_SECRET_KEY || !env.UNITY_ADS_SECRET_KEY.trim()) {
+      logger.error({ sid }, 'UNITY_ADS_SECRET_KEY missing; rejecting S2S callback fail-closed');
+      throw new ForbiddenError('Unity S2S verification is not configured');
+    }
+    if (!hmac || !/^[a-fA-F0-9]{32}$/.test(hmac.trim())) {
+      logger.warn({ sid, hasHmac: Boolean(hmac) }, 'Missing or malformed Unity S2S HMAC');
+      throw new ForbiddenError('Invalid HMAC signature for Unity S2S callback');
+    }
+    const secret = env.UNITY_ADS_SECRET_KEY.trim();
+    const receivedBuf = Buffer.from(hmac.trim().toLowerCase(), 'hex');
+    const oidExpectedBuf = crypto
+      .createHmac('md5', secret)
+      .update(oid ? `${sid}&oid=${oid}` : sid)
+      .digest();
+    const sidOnlyBuf = crypto
+      .createHmac('md5', secret)
+      .update(sid)
+      .digest();
+    const matchesOidPayload =
+      oidExpectedBuf.length === receivedBuf.length &&
+      crypto.timingSafeEqual(oidExpectedBuf, receivedBuf);
+    const matchesSidOnly =
+      sidOnlyBuf.length === receivedBuf.length &&
+      crypto.timingSafeEqual(sidOnlyBuf, receivedBuf);
+    if (!matchesOidPayload && !matchesSidOnly) {
+      logger.warn({ sid }, 'Unity S2S HMAC mismatch');
+      throw new ForbiddenError('Invalid HMAC signature for Unity S2S callback');
     }
 
     if (session.status === 'pending') {
@@ -284,6 +306,9 @@ export class AdsService {
 
     // Minimum 15s watch verification (bypassed if verified by S2S or test environment flag)
     const isTest = process.env.NODE_ENV === 'test' || process.env.BYPASS_AD_TIMER === 'true';
+    if (!isTest && env.UNITY_ADS_S2S_REQUIRED && session.status !== 'verified') {
+      throw new ForbiddenError('Rewarded ad completion requires server-to-server verification');
+    }
     if (!isTest && session.status !== 'verified' && elapsedSeconds < 15) {
       throw new BadRequestError(
         `Minimum ad watch time is 15 seconds. Current duration: ${Math.round(elapsedSeconds)}s`
@@ -295,7 +320,11 @@ export class AdsService {
     };
 
     if (session.rewardType === 'streak_repair') {
-      const repairedStreak = await ProgressService.repairStreak(userId);
+      const cfg = await this.getConfig();
+      const repairedStreak = await ProgressService.repairStreak(userId, {
+        cooldownHours: cfg.policies.streakRepair.cooldownHours ?? 24,
+        expiryDays: cfg.policies.streakRepair.expiryDays ?? 3,
+      });
       responseData.repairedStreak = repairedStreak;
     } else if (session.rewardType === 'exam_access') {
       const tickets = await ProgressService.grantExamTicket(userId, 1);

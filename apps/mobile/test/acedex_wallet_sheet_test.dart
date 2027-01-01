@@ -191,7 +191,7 @@ void main() {
   });
 
   testWidgets(
-      'AcedexWalletSheet shows bank-style earn & spend ledger, awards +10 AC per ad, and keeps Watch Ad enabled with no daily limit',
+      'AcedexWalletSheet shows bank-style earn & spend ledger, awards +10 AC per ad, and enforces daily ad limit',
       (tester) async {
     final fakeEconomy = _FakeEconomyRepo();
     final fakeAds = _FakeBonusCoinsAdsRepo(fakeEconomy);
@@ -254,9 +254,9 @@ void main() {
     await tester.tap(find.text('All'));
     await tester.pumpAndSettle();
 
-    // Watch final daily Rewarded Ad -> +10 AC (15 -> 25 AC), button stays enabled
-    expect(find.text('Watch Ad (+10 AC)'), findsOneWidget);
-    await tester.tap(find.text('Watch Ad (+10 AC)'));
+    // Watch final daily Rewarded Ad -> +10 AC (15 -> 25 AC), button disables at 0/5
+    expect(find.text('Watch Ad (+10 AC · 1/5)'), findsOneWidget);
+    await tester.tap(find.text('Watch Ad (+10 AC · 1/5)'));
     await tester.pump();
     await tester.pump(const Duration(seconds: 2));
     await tester.pumpAndSettle();
@@ -274,10 +274,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Unit Assessment Entry (PHY-G09-U01)'), findsOneWidget);
 
-    // Watch Ad stays enabled with no daily limit even when remaining counter hits 0
-    expect(find.text('Watch Ad (+10 AC)'), findsOneWidget);
+    // Watch Ad disables cleanly when daily quota hits 0/5
+    expect(find.text('Daily Limit (0/5)'), findsOneWidget);
     final adButton = tester.widget<AcedexButton>(find.byType(AcedexButton));
-    expect(adButton.onPressed, isNotNull);
+    expect(adButton.onPressed, isNull);
 
     // Let AcedexToast auto-dismiss timer complete cleanly before test teardown
     await tester.pump(const Duration(seconds: 4));
