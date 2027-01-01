@@ -16,6 +16,7 @@ import { mediaRoutes } from '../modules/media/media.routes';
 import { storeRoutes } from '../modules/store/store.routes';
 import challengeRoutes from '../modules/challenges/challenge.routes';
 import mockExamsRoutes from '../modules/mock-exams/mock-exams.routes';
+import { creditsRoutes } from '../modules/credits/credits.routes';
 
 const router = Router();
 
@@ -69,5 +70,8 @@ router.use('/challenges', challengeRoutes);
 
 // Mock Exams & Print-Ready EUEE Booklets
 router.use('/mock-exams', mockExamsRoutes);
+
+// Public Team & Beta Tester Credits
+router.use('/credits', creditsRoutes);
 
 export const v1Routes = router;

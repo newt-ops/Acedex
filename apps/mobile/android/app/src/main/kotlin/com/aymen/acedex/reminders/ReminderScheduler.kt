@@ -484,6 +484,8 @@ object ReminderScheduler {
             .setSmallIcon(R.mipmap.ic_launcher)
             .setContentTitle(title)
             .setContentText(body)
+            .setWhen(System.currentTimeMillis())
+            .setShowWhen(true)
             .setAutoCancel(true)
             .setContentIntent(buildLaunchIntent(context, route))
             .build()

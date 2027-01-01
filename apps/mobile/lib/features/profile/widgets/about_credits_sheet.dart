@@ -1,31 +1,76 @@
+import 'dart:convert';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:hugeicons/hugeicons.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../../../../core/network/api_client.dart';
+import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/ui/ui.dart';
 
+const String _kCachedCreditsPrefKey = 'acedex_cached_credits_v1';
+
 class _TeamCredit {
   final String initials;
-  final String avatarAsset;
+  final String? avatarUrl;
+  final String? avatarAsset;
   final String name;
   final String role;
   final String scope;
   final List<String> tags;
   final bool isFounder;
+  final bool isBetaTester;
 
   const _TeamCredit({
     required this.initials,
-    required this.avatarAsset,
+    this.avatarUrl,
+    this.avatarAsset,
     required this.name,
     required this.role,
     required this.scope,
     required this.tags,
     this.isFounder = false,
+    this.isBetaTester = false,
   });
+
+  factory _TeamCredit.fromJson(Map<String, dynamic> json) {
+    final rawAvatar = (json['avatarUrl'] as String?)?.trim();
+    final isRemote = rawAvatar != null &&
+        (rawAvatar.startsWith('http://') || rawAvatar.startsWith('https://'));
+    final fallbackAsset = _fallbackAssetForName(json['name'] as String? ?? '');
+    final category = (json['category'] as String?)?.trim();
+    final tags = (json['tags'] as List<dynamic>? ?? [])
+        .map((e) => e.toString().trim())
+        .where((e) => e.isNotEmpty)
+        .toList();
+
+    return _TeamCredit(
+      initials: (json['initials'] as String?)?.trim().isNotEmpty == true
+          ? (json['initials'] as String).trim().toUpperCase()
+          : 'AC',
+      avatarUrl: isRemote ? rawAvatar : null,
+      avatarAsset: isRemote ? null : fallbackAsset,
+      name: (json['name'] as String?)?.trim() ?? 'Contributor',
+      role: (json['role'] as String?)?.trim() ?? 'Contributor',
+      scope: (json['scope'] as String?)?.trim() ?? '',
+      tags: tags,
+      isFounder: json['isFounder'] == true,
+      isBetaTester: json['isBetaTester'] == true || category == 'beta_tester',
+    );
+  }
+
+  static String? _fallbackAssetForName(String name) {
+    final lower = name.toLowerCase();
+    if (lower.startsWith('aymen')) return 'assets/images/team/aymen.png';
+    if (lower.startsWith('dagim')) return 'assets/images/team/dagim.png';
+    if (lower.startsWith('nebiyu')) return 'assets/images/team/nebiyu.png';
+    if (lower.startsWith('abel')) return 'assets/images/team/abel.png';
+    return null;
+  }
 }
 
-const List<_TeamCredit> _credits = [
+const List<_TeamCredit> _defaultCredits = [
   _TeamCredit(
     initials: 'AM',
     avatarAsset: 'assets/images/team/aymen.png',
@@ -45,10 +90,11 @@ const List<_TeamCredit> _credits = [
     initials: 'DS',
     avatarAsset: 'assets/images/team/dagim.png',
     name: 'Dagim S.',
-    role: 'Curriculum & Content Contributor',
+    role: 'Curriculum Contributor & Beta Tester',
     scope:
-        'Authored Physics and English quick notes, unit summaries, and EUEE practice question banks.',
-    tags: ['Physics', 'English', 'Quick Notes', 'EUEE Banks'],
+        'Authored Physics and English quick notes, unit summaries, and EUEE practice question banks, and leads early beta testing.',
+    tags: ['Physics', 'English', 'Quick Notes', 'Beta Tester'],
+    isBetaTester: true,
   ),
   _TeamCredit(
     initials: 'NE',
@@ -194,7 +240,7 @@ class AboutCreditsSheet extends StatelessWidget {
                               ),
                             ),
                             Text(
-                              'v2.5.2',
+                              'v3.6.0',
                               style: TextStyle(
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.w500,
@@ -243,11 +289,66 @@ class _TeamContributorsFanDeckState extends State<_TeamContributorsFanDeck> {
   static const double _cardHeight = 354;
   static const double _avatarDiameter = 92;
 
+  List<_TeamCredit> _credits = _defaultCredits;
   int _activeIndex = 0;
   double _dragDx = 0;
   Offset? _hoverTilt; // x: rotateY, y: rotateX in radians
 
   int get _total => _credits.length;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadCredits();
+  }
+
+  Future<void> _loadCredits() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final cachedRaw = prefs.getString(_kCachedCreditsPrefKey);
+      if (cachedRaw != null && cachedRaw.isNotEmpty) {
+        final decoded = jsonDecode(cachedRaw);
+        if (decoded is List && decoded.isNotEmpty) {
+          final parsed = decoded
+              .whereType<Map<String, dynamic>>()
+              .map(_TeamCredit.fromJson)
+              .toList();
+          if (parsed.isNotEmpty && mounted) {
+            setState(() {
+              _credits = parsed;
+              _activeIndex = _activeIndex.clamp(0, parsed.length - 1);
+            });
+          }
+        }
+      }
+    } catch (_) {}
+
+    try {
+      final res = await ApiClient.instance
+          .get(ApiEndpoints.credits, requiresAuth: false)
+          .timeout(const Duration(seconds: 7));
+      final data = res['data'];
+      final rawItems = data is Map<String, dynamic> ? data['items'] : null;
+      if (rawItems is List && rawItems.isNotEmpty) {
+        final parsed = rawItems
+            .whereType<Map<String, dynamic>>()
+            .map(_TeamCredit.fromJson)
+            .toList();
+        if (parsed.isNotEmpty) {
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.setString(_kCachedCreditsPrefKey, jsonEncode(rawItems));
+          if (mounted) {
+            setState(() {
+              _credits = parsed;
+              _activeIndex = _activeIndex.clamp(0, parsed.length - 1);
+            });
+          }
+        }
+      }
+    } catch (_) {
+      // Offline keeps cached/default credits cleanly
+    }
+  }
 
   void _setActiveCard(int index) {
     setState(() {
@@ -898,24 +999,57 @@ class _ContributorCardSurface extends StatelessWidget {
                     color: member.isFounder ? null : accentSoftColor,
                   ),
                   child: ClipOval(
-                    child: Image.asset(
-                      member.avatarAsset,
-                      fit: BoxFit.cover,
-                      alignment: Alignment.topCenter,
-                      errorBuilder: (_, _, _) => Center(
-                        child: Text(
-                          member.initials,
-                          style: TextStyle(
-                            fontSize: 23,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -0.5,
-                            color: member.isFounder
-                                ? Colors.white
-                                : accentTextColor,
+                    child: member.avatarUrl != null
+                        ? Image.network(
+                            member.avatarUrl!,
+                            fit: BoxFit.cover,
+                            alignment: Alignment.topCenter,
+                            errorBuilder: (_, _, _) => Center(
+                              child: Text(
+                                member.initials,
+                                style: TextStyle(
+                                  fontSize: 23,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: -0.5,
+                                  color: member.isFounder
+                                      ? Colors.white
+                                      : accentTextColor,
+                                ),
+                              ),
+                            ),
+                          )
+                        : member.avatarAsset != null
+                        ? Image.asset(
+                            member.avatarAsset!,
+                            fit: BoxFit.cover,
+                            alignment: Alignment.topCenter,
+                            errorBuilder: (_, _, _) => Center(
+                              child: Text(
+                                member.initials,
+                                style: TextStyle(
+                                  fontSize: 23,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: -0.5,
+                                  color: member.isFounder
+                                      ? Colors.white
+                                      : accentTextColor,
+                                ),
+                              ),
+                            ),
+                          )
+                        : Center(
+                            child: Text(
+                              member.initials,
+                              style: TextStyle(
+                                fontSize: 23,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -0.5,
+                                color: member.isFounder
+                                    ? Colors.white
+                                    : accentTextColor,
+                              ),
+                            ),
                           ),
-                        ),
-                      ),
-                    ),
                   ),
                 ),
               ),

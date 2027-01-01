@@ -478,7 +478,72 @@ export const webApi = {
   getAdminOverview(days: 7 | 30 | 90 = 30) {
     return webRequest<AdminErpOverview>(`/api/v1/admin/overview?days=${days}`, { auth: true });
   },
+  uploadMedia(dataUrl: string, scope: string, contextRef?: string) {
+    return webRequest<{ url: string; publicId: string; folder: string; format?: string; bytes?: number }>(
+      '/api/v1/media/upload',
+      {
+        method: 'POST',
+        auth: true,
+        body: JSON.stringify({ dataUrl, scope, contextRef }),
+      }
+    );
+  },
+  async listPublicCredits(): Promise<CreditEntry[]> {
+    const res = await webRequest<{ items?: CreditEntry[] }>('/api/v1/credits', { auth: false });
+    return res?.items || [];
+  },
+  async listAdminCredits(): Promise<CreditEntry[]> {
+    const res = await webRequest<{ items?: CreditEntry[] }>('/api/v1/admin/credits', { auth: true });
+    return res?.items || [];
+  },
+  async createCredit(payload: Partial<CreditEntry>): Promise<CreditEntry> {
+    const res = await webRequest<{ item: CreditEntry }>('/api/v1/admin/credits', {
+      method: 'POST',
+      auth: true,
+      body: JSON.stringify(payload),
+    });
+    return res.item;
+  },
+  async updateCredit(id: string, payload: Partial<CreditEntry>): Promise<CreditEntry> {
+    const res = await webRequest<{ item: CreditEntry }>(`/api/v1/admin/credits/${id}`, {
+      method: 'PATCH',
+      auth: true,
+      body: JSON.stringify(payload),
+    });
+    return res.item;
+  },
+  deleteCredit(id: string) {
+    return webRequest<{ deleted: boolean; id: string }>(`/api/v1/admin/credits/${id}`, {
+      method: 'DELETE',
+      auth: true,
+    });
+  },
+  async reorderCredits(ids: string[]): Promise<CreditEntry[]> {
+    const res = await webRequest<{ items?: CreditEntry[] }>('/api/v1/admin/credits/reorder', {
+      method: 'POST',
+      auth: true,
+      body: JSON.stringify({ ids }),
+    });
+    return res?.items || [];
+  },
 };
+
+export interface CreditEntry {
+  id: string;
+  name: string;
+  initials: string;
+  role: string;
+  scope: string;
+  tags: string[];
+  category: 'team' | 'beta_tester';
+  avatarUrl: string | null;
+  avatarPublicId: string | null;
+  isFounder: boolean;
+  isBetaTester: boolean;
+  sortOrder: number;
+  isActive: boolean;
+  updatedAt?: string | null;
+}
 
 export interface AdminErpOverview {
   periodDays: 7 | 30 | 90;

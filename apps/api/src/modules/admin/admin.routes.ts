@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { AdminController } from './admin.controller';
 import { AdminAdsController } from '../ads/admin-ads.controller';
+import { CreditsController } from '../credits/credits.controller';
 import { adminStoreRoutes } from '../store/admin-store.routes';
 import { requireAuth, requireRole } from '../../middleware/auth.middleware';
 import { validate } from '../../middleware/validate';
@@ -76,6 +77,13 @@ router.put('/ads/config', asyncHandler(AdminAdsController.updateConfig));
 
 // System Audit Logs
 router.get('/audit-logs', AdminController.listAuditLogs);
+
+// Team & Beta Tester Credits Management
+router.get('/credits', asyncHandler(CreditsController.listAdmin));
+router.post('/credits', asyncHandler(CreditsController.create));
+router.post('/credits/reorder', asyncHandler(CreditsController.reorder));
+router.patch('/credits/:id', asyncHandler(CreditsController.update));
+router.delete('/credits/:id', asyncHandler(CreditsController.remove));
 
 // Acedex App Store Management (Play Console)
 router.use('/store', adminStoreRoutes);

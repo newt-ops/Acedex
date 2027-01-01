@@ -78,6 +78,9 @@ class ApiEndpoints {
   static String topicUnitMastery(String unitCode) =>
       '/api/v1/topics/units/${unitCode.toUpperCase()}/mastery';
 
+  // Public Team & Beta Tester Credits
+  static const String credits = '/api/v1/credits';
+
   // Acedex Store & Update Check
   static String storeAppLatest({
     String slug = 'acedex',

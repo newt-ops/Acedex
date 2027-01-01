@@ -10,6 +10,7 @@ export type MediaScope =
   | 'store_icon'
   | 'store_banner'
   | 'store_screenshot'
+  | 'credit_avatar'
   | 'general';
 
 export interface UploadMediaInput {
@@ -98,6 +99,12 @@ export class MediaService {
         return {
           folder: `${root}/store/${cleanRef || 'shared'}/screenshots`,
           overwrite: false,
+        };
+      case 'credit_avatar':
+        return {
+          folder: `${root}/credits/${cleanRef || 'member'}`,
+          fileStem: 'avatar',
+          overwrite: true,
         };
       case 'general':
       default:

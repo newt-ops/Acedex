@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { webApi } from '../../lib/web-api';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
   ArrowLeft01Icon,
@@ -12,15 +13,16 @@ import {
 export interface TeamMember {
   id: string;
   initials: string;
-  avatarUrl: string;
+  avatarUrl: string | null;
   name: string;
   role: string;
   contribution: string;
   tags: string[];
   isFounder?: boolean;
+  isBetaTester?: boolean;
 }
 
-const TEAM_MEMBERS: TeamMember[] = [
+const DEFAULT_TEAM_MEMBERS: TeamMember[] = [
   {
     id: 'aymen',
     initials: 'AM',
@@ -37,10 +39,11 @@ const TEAM_MEMBERS: TeamMember[] = [
     initials: 'DS',
     avatarUrl: '/images/team/dagim.png',
     name: 'Dagim S.',
-    role: 'Curriculum & Content Contributor',
+    role: 'Curriculum Contributor & Beta Tester',
     contribution:
-      'Authored Physics and English quick notes, unit summaries, and EUEE practice question banks.',
-    tags: ['Physics', 'English', 'Quick Notes', 'EUEE Banks'],
+      'Authored Physics and English quick notes, unit summaries, and EUEE practice question banks, and leads early beta testing.',
+    tags: ['Physics', 'English', 'Quick Notes', 'Beta Tester'],
+    isBetaTester: true,
   },
   {
     id: 'nebiyu',
@@ -70,12 +73,39 @@ interface TiltState {
 }
 
 export function TeamContributorsDeck() {
+  const [members, setMembers] = useState<TeamMember[]>(DEFAULT_TEAM_MEMBERS);
   const [activeIndex, setActiveIndex] = useState(0);
   const [tilt, setTilt] = useState<TiltState | null>(null);
   const touchStartX = useRef<number | null>(null);
   const deckStageRef = useRef<HTMLDivElement | null>(null);
 
-  const total = TEAM_MEMBERS.length;
+  useEffect(() => {
+    let active = true;
+    webApi
+      .listPublicCredits()
+      .then((items) => {
+        if (!active || !items || items.length === 0) return;
+        const mapped: TeamMember[] = items.map((item) => ({
+          id: item.id,
+          initials: item.initials,
+          avatarUrl: item.avatarUrl,
+          name: item.name,
+          role: item.role,
+          contribution: item.scope,
+          tags: item.tags,
+          isFounder: item.isFounder,
+          isBetaTester: item.isBetaTester || item.category === 'beta_tester',
+        }));
+        setMembers(mapped);
+        setActiveIndex((prev) => Math.min(prev, mapped.length - 1));
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const total = members.length;
 
   const setActiveCard = useCallback(
     (idx: number) => {
@@ -180,7 +210,7 @@ export function TeamContributorsDeck() {
         style={{ perspective: '1400px' }}
         aria-live="polite"
       >
-        {TEAM_MEMBERS.map((member, i) => {
+        {members.map((member, i) => {
           let offset = (i - activeIndex + total) % total;
           if (offset > Math.floor(total / 2)) offset -= total;
 
@@ -265,12 +295,24 @@ export function TeamContributorsDeck() {
                       : 'bg-accent-soft'
                   }`}
                 >
-                  <img
-                    src={member.avatarUrl}
-                    alt={member.name}
-                    draggable={false}
-                    className="w-full h-full object-cover object-top"
-                  />
+                  {member.avatarUrl ? (
+                    <img
+                      src={member.avatarUrl}
+                      alt={member.name}
+                      draggable={false}
+                      className="w-full h-full object-cover object-top"
+                    />
+                  ) : (
+                    <span
+                      className={`text-[24px] font-extrabold tracking-tight ${
+                        member.isFounder
+                          ? 'text-white'
+                          : 'text-[#036D3D] dark:text-[#34D399]'
+                      }`}
+                    >
+                      {member.initials}
+                    </span>
+                  )}
                 </div>
               </div>
 
@@ -340,7 +382,7 @@ export function TeamContributorsDeck() {
         </button>
 
         <div className="flex items-center gap-2" role="tablist" aria-label="Contributor position">
-          {TEAM_MEMBERS.map((member, i) => {
+          {members.map((member, i) => {
             const isCurrent = i === activeIndex;
             return (
               <button

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
+import '../../../core/config/feature_flags.dart';
 import '../../../core/models/student_avatar.dart';
 import '../../../core/models/user_profile.dart';
 import '../../../core/storage/auth_storage.dart';
@@ -599,27 +600,28 @@ class _ProfileScreenState extends State<ProfileScreen>
                     label: 'About & Credits',
                     onTap: () => AboutCreditsSheet.show(context),
                   ),
-                  _ProfileActionRow(
-                    key: const Key('test_streak_animation_button'),
-                    icon: HugeIcons.strokeRoundedFire,
-                    label: 'Test Streak Animation',
-                    onTap: () {
-                      DailyStreakOverlay.show(
-                        context,
-                        currentStreak: 3,
-                        coinsAwarded: 5,
-                        weekDays: const [
-                          false,
-                          false,
-                          false,
-                          false,
-                          true,
-                          true,
-                          true,
-                        ],
-                      );
-                    },
-                  ),
+                  if (FeatureFlags.isBetaBuild)
+                    _ProfileActionRow(
+                      key: const Key('test_streak_animation_button'),
+                      icon: HugeIcons.strokeRoundedFire,
+                      label: 'Test Streak Animation',
+                      onTap: () {
+                        DailyStreakOverlay.show(
+                          context,
+                          currentStreak: 3,
+                          coinsAwarded: 5,
+                          weekDays: const [
+                            false,
+                            false,
+                            false,
+                            false,
+                            true,
+                            true,
+                            true,
+                          ],
+                        );
+                      },
+                    ),
                 ],
               ),
 

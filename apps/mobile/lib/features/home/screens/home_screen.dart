@@ -119,6 +119,36 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   bool _checkingStreak = false;
 
+  Future<void> _handleOfflineDailyStreak(
+    String userKey,
+    String localToday,
+  ) async {
+    final offlineState = await AuthStorage.instance.recordOfflineDailyStreak(
+      userKey,
+      localToday,
+    );
+    await AuthStorage.instance.setLastStreakCelebratedDate(
+      userKey,
+      localToday,
+    );
+    _lastCheckedStreakDate = localToday;
+    await OfflineOutboxService.instance.enqueue(
+      type: 'streak_check_in',
+      method: 'POST',
+      endpoint: ApiEndpoints.progressStreakCheckIn,
+      body: {'dateKey': localToday},
+      id: 'streak_$localToday',
+    );
+    EconomyService.instance.applyServerBalanceUpdate(coinsAwarded: 5);
+    if (!mounted) return;
+    await DailyStreakOverlay.show(
+      context,
+      currentStreak: offlineState.currentStreak,
+      coinsAwarded: 5,
+      weekDays: offlineState.weekDays,
+    );
+  }
+
   Future<void> _checkDailyStreak() async {
     if (_checkingStreak || !mounted || _currentIndex != 0) return;
     final storedProfile =
@@ -146,6 +176,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           .post(
             ApiEndpoints.progressStreakCheckIn,
             body: {'dateKey': localToday},
+            requiresAuth: true,
           )
           .timeout(const Duration(seconds: 7));
       final data = res['data'];
@@ -193,56 +224,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         weekDays: weekDays,
       );
     } on ApiException catch (e) {
-      if (!e.isNetworkError || !mounted) return;
-      final offlineState = await AuthStorage.instance.recordOfflineDailyStreak(
-        userKey,
-        localToday,
-      );
-      await AuthStorage.instance.setLastStreakCelebratedDate(
-        userKey,
-        localToday,
-      );
-      _lastCheckedStreakDate = localToday;
-      await OfflineOutboxService.instance.enqueue(
-        type: 'streak_check_in',
-        method: 'POST',
-        endpoint: ApiEndpoints.progressStreakCheckIn,
-        body: {'dateKey': localToday},
-        id: 'streak_$localToday',
-      );
-      EconomyService.instance.applyServerBalanceUpdate(coinsAwarded: 5);
-      if (!mounted) return;
-      await DailyStreakOverlay.show(
-        context,
-        currentStreak: offlineState.currentStreak,
-        coinsAwarded: 5,
-        weekDays: offlineState.weekDays,
-      );
+      final isTransient = e.isNetworkError ||
+          e.statusCode == null ||
+          e.statusCode == 408 ||
+          e.statusCode == 429 ||
+          e.statusCode! >= 500;
+      if (!isTransient || !mounted) return;
+      await _handleOfflineDailyStreak(userKey, localToday);
     } on TimeoutException {
       if (!mounted) return;
-      final offlineState = await AuthStorage.instance.recordOfflineDailyStreak(
-        userKey,
-        localToday,
-      );
-      await AuthStorage.instance.setLastStreakCelebratedDate(
-        userKey,
-        localToday,
-      );
-      _lastCheckedStreakDate = localToday;
-      await OfflineOutboxService.instance.enqueue(
-        type: 'streak_check_in',
-        method: 'POST',
-        endpoint: ApiEndpoints.progressStreakCheckIn,
-        body: {'dateKey': localToday},
-        id: 'streak_$localToday',
-      );
-      if (!mounted) return;
-      await DailyStreakOverlay.show(
-        context,
-        currentStreak: offlineState.currentStreak,
-        coinsAwarded: 5,
-        weekDays: offlineState.weekDays,
-      );
+      await _handleOfflineDailyStreak(userKey, localToday);
     } catch (_) {
       // Silently ignore non-network errors
     } finally {

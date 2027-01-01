@@ -177,6 +177,170 @@ class _ChallengeCalendarScreenState extends State<ChallengeCalendarScreen>
     );
   }
 
+  Future<void> _showChallengeActionsMenu(
+    BuildContext context,
+    StudyChallenge active,
+  ) {
+    final hostTheme = Theme.of(context);
+    final isDark = hostTheme.brightness == Brightness.dark;
+
+    return showGeneralDialog<void>(
+      context: context,
+      barrierDismissible: true,
+      barrierLabel: 'Dismiss Challenge Menu',
+      barrierColor: Colors.black.withValues(alpha: isDark ? 0.56 : 0.24),
+      transitionDuration: const Duration(milliseconds: 220),
+      pageBuilder: (dialogContext, _, _) {
+        final theme = Theme.of(context);
+        final dark = theme.brightness == Brightness.dark;
+        final popoverBg = dark ? AppColors.darkRaised : AppColors.lightSurface;
+        final border = dark
+            ? Colors.white.withValues(alpha: 0.14)
+            : AppColors.lightLine;
+        final mutedBg = dark
+            ? AppColors.darkSurface
+            : AppColors.lightMutedSurface;
+        final dangerColor = dark
+            ? const Color(0xFFF87171)
+            : const Color(0xFFDC2626);
+        final accentColor = dark
+            ? AppColors.darkAccentText
+            : AppColors.accentLight;
+
+        Widget buildMenuRow({
+          required Key key,
+          required List<List<dynamic>> icon,
+          required String label,
+          required Color color,
+          required Color iconBg,
+          required VoidCallback onTap,
+        }) {
+          return InkWell(
+            key: key,
+            onTap: () {
+              Navigator.of(dialogContext).pop();
+              onTap();
+            },
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              child: Row(
+                children: [
+                  Container(
+                    width: 28,
+                    height: 28,
+                    decoration: BoxDecoration(
+                      color: iconBg,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    alignment: Alignment.center,
+                    child: HugeIcon(icon: icon, color: color, size: 15),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      label,
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                        color: color,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
+
+        return SafeArea(
+          child: Align(
+            alignment: Alignment.topRight,
+            child: Padding(
+              padding: const EdgeInsets.only(top: 56, right: 16),
+              child: Material(
+                color: Colors.transparent,
+                child: Container(
+                  width: 196,
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  decoration: BoxDecoration(
+                    color: popoverBg,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: border, width: 1),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: dark ? 0.55 : 0.12),
+                        blurRadius: 22,
+                        spreadRadius: 0,
+                        offset: const Offset(0, 10),
+                      ),
+                    ],
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      buildMenuRow(
+                        key: const Key('challenge_action_edit'),
+                        icon: HugeIcons.strokeRoundedEdit02,
+                        label: 'Edit',
+                        color: theme.colorScheme.onSurface,
+                        iconBg: mutedBg,
+                        onTap: () => _openCreate(editing: active),
+                      ),
+                      buildMenuRow(
+                        key: const Key('challenge_action_new'),
+                        icon: HugeIcons.strokeRoundedAdd01,
+                        label: 'New challenge',
+                        color: accentColor,
+                        iconBg: accentColor.withValues(
+                          alpha: dark ? 0.16 : 0.10,
+                        ),
+                        onTap: () => _openCreate(),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 4,
+                        ),
+                        child: Divider(height: 1, color: border),
+                      ),
+                      buildMenuRow(
+                        key: const Key('challenge_action_delete'),
+                        icon: HugeIcons.strokeRoundedDelete02,
+                        label: 'Delete',
+                        color: dangerColor,
+                        iconBg: dangerColor.withValues(
+                          alpha: dark ? 0.16 : 0.10,
+                        ),
+                        onTap: () => _confirmDelete(active),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+      transitionBuilder: (context, anim, _, child) {
+        final curved = CurvedAnimation(
+          parent: anim,
+          curve: Curves.easeOutBack,
+          reverseCurve: Curves.easeInCubic,
+        );
+        return FadeTransition(
+          opacity: CurvedAnimation(parent: anim, curve: Curves.easeOutCubic),
+          child: ScaleTransition(
+            scale: Tween<double>(begin: 0.84, end: 1.0).animate(curved),
+            alignment: const Alignment(0.86, -0.88),
+            child: child,
+          ),
+        );
+      },
+    );
+  }
+
   Future<void> _confirmDelete(StudyChallenge challenge) async {
     await showAcedexDialog(
       context,
@@ -249,25 +413,37 @@ class _ChallengeCalendarScreenState extends State<ChallengeCalendarScreen>
           actions: [
             ValueListenableBuilder<List<StudyChallenge>>(
               valueListenable: ChallengeService.instance.challengesNotifier,
-              builder: (_, _, _) {
+              builder: (ctx, _, _) {
                 final active = ChallengeService.instance.activeChallenge;
                 if (active == null) return const SizedBox.shrink();
-                return PopupMenuButton<String>(
-                  icon: HugeIcon(
-                    icon: HugeIcons.strokeRoundedMoreVertical,
-                    color: theme.colorScheme.onSurface,
-                    size: 20,
+                return Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: Semantics(
+                    label: 'Challenge actions',
+                    button: true,
+                    child: AcedexBounceable(
+                      key: const Key('challenge_actions_menu_button'),
+                      onTap: () => _showChallengeActionsMenu(ctx, active),
+                      child: Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          color: AppColors.cardBackground(ctx),
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: AppColors.border(ctx),
+                            width: 1,
+                          ),
+                        ),
+                        alignment: Alignment.center,
+                        child: HugeIcon(
+                          icon: HugeIcons.strokeRoundedMoreVertical,
+                          color: theme.colorScheme.onSurface,
+                          size: 18,
+                        ),
+                      ),
+                    ),
                   ),
-                  onSelected: (value) {
-                    if (value == 'edit') _openCreate(editing: active);
-                    if (value == 'new') _openCreate();
-                    if (value == 'delete') _confirmDelete(active);
-                  },
-                  itemBuilder: (_) => const [
-                    PopupMenuItem(value: 'edit', child: Text('Edit')),
-                    PopupMenuItem(value: 'new', child: Text('New challenge')),
-                    PopupMenuItem(value: 'delete', child: Text('Delete')),
-                  ],
                 );
               },
             ),
