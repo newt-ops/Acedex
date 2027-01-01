@@ -1,9 +1,12 @@
+import 'dart:async';
 import '../../../core/models/auth_tokens.dart';
 import '../../../core/models/student_avatar.dart';
 import '../../../core/models/user_profile.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/api_endpoints.dart';
 import '../../../core/network/api_exception.dart';
+import '../../../core/offline/offline_outbox_service.dart';
+import '../../../core/services/avatar_presets_service.dart';
 import '../../../core/storage/auth_storage.dart';
 import '../../../core/updater/services/app_update_service.dart';
 
@@ -91,12 +94,23 @@ class AuthService {
     await _storage.saveLastPhone(cleanPhone);
     await _storage.saveSessionPin(cleanPhone, pin);
     await _storage.setSeenSplash(true);
-    if (user.avatarUrl != null && user.avatarUrl!.isNotEmpty) {
-      final existing = await _storage.getAvatar();
-      final cachedB64 = existing.imageUrl == user.avatarUrl ? existing.dataBase64 : null;
-      await _storage.saveAvatar(
-        StudentAvatar.fromAvatarUrl(user.avatarUrl, cachedBase64: cachedB64),
-      );
+    unawaited(AvatarPresetsService.instance.prefetchForGender(user.gender));
+    final pendingAvatar = await OfflineOutboxService.instance.hasPendingAvatarUpdate();
+    if (!pendingAvatar) {
+      if (user.avatarUrl != null && user.avatarUrl!.isNotEmpty) {
+        final existing = await _storage.getAvatar();
+        final cachedB64 = existing.imageUrl == user.avatarUrl ? existing.dataBase64 : null;
+        final cachedFile = existing.imageUrl == user.avatarUrl ? existing.filePath : null;
+        await _storage.saveAvatar(
+          StudentAvatar.fromAvatarUrl(
+            user.avatarUrl,
+            cachedBase64: cachedB64,
+            cachedFilePath: cachedFile,
+          ),
+        );
+      } else {
+        await _storage.saveAvatar(StudentAvatar.defaultInitials);
+      }
     }
     if (user.isBetaTester) {
       await AppUpdateService.instance.notifyBetaTesterIfNeeded(user.id);
@@ -156,13 +170,13 @@ class AuthService {
     await _storage.saveLastPhone(cleanPhone);
     await _storage.saveSessionPin(cleanPhone, pin);
     await _storage.setSeenSplash(true);
-    if (user.avatarUrl != null && user.avatarUrl!.isNotEmpty) {
-      final existing = await _storage.getAvatar();
-      final cachedB64 = existing.imageUrl == user.avatarUrl ? existing.dataBase64 : null;
-      await _storage.saveAvatar(
-        StudentAvatar.fromAvatarUrl(user.avatarUrl, cachedBase64: cachedB64),
-      );
-    }
+    // Default for all newly registered users is always initials; prefetch gender-scoped Memojis once.
+    await _storage.saveAvatar(StudentAvatar.defaultInitials);
+    unawaited(
+      AvatarPresetsService.instance.prefetchForGender(
+        user.gender ?? gender,
+      ),
+    );
     if (user.isBetaTester) {
       await AppUpdateService.instance.notifyBetaTesterIfNeeded(user.id);
     }
@@ -185,12 +199,27 @@ class AuthService {
           : data;
       final user = UserProfile.fromJson(userMap);
       await _storage.saveProfile(user);
-      if (user.avatarUrl != null && user.avatarUrl!.isNotEmpty) {
-        final existing = await _storage.getAvatar();
-        final cachedB64 = existing.imageUrl == user.avatarUrl ? existing.dataBase64 : null;
-        await _storage.saveAvatar(
-          StudentAvatar.fromAvatarUrl(user.avatarUrl, cachedBase64: cachedB64),
-        );
+      if (user.gender != null && user.gender!.isNotEmpty) {
+        unawaited(AvatarPresetsService.instance.saveLastGender(user.gender));
+        unawaited(AvatarPresetsService.instance.fetchAndCachePresets(gender: user.gender));
+      }
+      // Never overwrite a local avatar update that is still waiting in the offline outbox!
+      final pendingAvatar = await OfflineOutboxService.instance.hasPendingAvatarUpdate();
+      if (!pendingAvatar) {
+        if (user.avatarUrl != null && user.avatarUrl!.isNotEmpty) {
+          final existing = await _storage.getAvatar();
+          final cachedB64 = existing.imageUrl == user.avatarUrl ? existing.dataBase64 : null;
+          final cachedFile = existing.imageUrl == user.avatarUrl ? existing.filePath : null;
+          await _storage.saveAvatar(
+            StudentAvatar.fromAvatarUrl(
+              user.avatarUrl,
+              cachedBase64: cachedB64,
+              cachedFilePath: cachedFile,
+            ),
+          );
+        } else {
+          await _storage.saveAvatar(StudentAvatar.defaultInitials);
+        }
       }
       if (user.isBetaTester) {
         await AppUpdateService.instance.notifyBetaTesterIfNeeded(user.id);

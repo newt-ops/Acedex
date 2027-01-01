@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { AdminController } from './admin.controller';
 import { AdminAdsController } from '../ads/admin-ads.controller';
 import { CreditsController } from '../credits/credits.controller';
+import { AvatarPresetsController } from '../avatar-presets/avatar-presets.controller';
 import { adminStoreRoutes } from '../store/admin-store.routes';
 import { requireAuth, requireRole } from '../../middleware/auth.middleware';
 import { validate } from '../../middleware/validate';
@@ -84,6 +85,13 @@ router.post('/credits', asyncHandler(CreditsController.create));
 router.post('/credits/reorder', asyncHandler(CreditsController.reorder));
 router.patch('/credits/:id', asyncHandler(CreditsController.update));
 router.delete('/credits/:id', asyncHandler(CreditsController.remove));
+
+// Gender-Scoped Profile Avatar Presets (Apple Memojis)
+router.get('/avatar-presets', asyncHandler(AvatarPresetsController.listAdmin));
+router.post('/avatar-presets', asyncHandler(AvatarPresetsController.create));
+router.post('/avatar-presets/reorder', asyncHandler(AvatarPresetsController.reorder));
+router.patch('/avatar-presets/:id', asyncHandler(AvatarPresetsController.update));
+router.delete('/avatar-presets/:id', asyncHandler(AvatarPresetsController.remove));
 
 // Acedex App Store Management (Play Console)
 router.use('/store', adminStoreRoutes);

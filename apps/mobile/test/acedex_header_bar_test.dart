@@ -254,9 +254,9 @@ void main() {
       expect(AuthStorage.instance.avatarNotifier.value.presetId, 'monogram');
     });
 
-    testWidgets('tapping reset reverts avatar to default silhouette', (tester) async {
-      // Set initial avatar to atom
-      await AuthStorage.instance.saveAvatar(const StudentAvatar.preset('atom'));
+    testWidgets('tapping reset reverts avatar to default initials', (tester) async {
+      // Set initial avatar to a memoji preset id
+      await AuthStorage.instance.saveAvatar(const StudentAvatar.preset('memoji_male_1'));
 
       await tester.pumpWidget(
         MaterialApp(
@@ -269,13 +269,13 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Science Atom Emblem'), findsOneWidget);
+      expect(find.text('Memoji'), findsOneWidget);
 
       // Tap Reset
       await tester.tap(find.text('Reset'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Default Silhouette'), findsOneWidget);
+      expect(find.text('Initials'), findsOneWidget);
     });
   });
 }

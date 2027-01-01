@@ -81,6 +81,15 @@ class ApiEndpoints {
   // Public Team & Beta Tester Credits
   static const String credits = '/api/v1/credits';
 
+  // Public Gender-Scoped Profile Avatar Presets (Apple Memojis)
+  static String avatarPresets({String? gender}) {
+    if (gender != null && gender.trim().isNotEmpty) {
+      final clean = gender.trim().toLowerCase() == 'female' ? 'female' : 'male';
+      return '/api/v1/avatar-presets?gender=$clean';
+    }
+    return '/api/v1/avatar-presets';
+  }
+
   // Acedex Store & Update Check
   static String storeAppLatest({
     String slug = 'acedex',

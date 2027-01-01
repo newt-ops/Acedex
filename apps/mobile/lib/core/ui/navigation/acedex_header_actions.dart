@@ -35,8 +35,7 @@ class AcedexAvatarMedallion extends StatelessWidget {
     this.badgeBorderColor,
   });
 
-  bool get _isDefaultPreset =>
-      avatar.type == StudentAvatarType.preset && avatar.presetId == 'default';
+  bool get _isDefaultPreset => avatar.isDefaultInitials;
 
   String _resolvedInitial() {
     final trimmed = initial?.trim();

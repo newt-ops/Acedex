@@ -22,7 +22,7 @@
             android:name=".MainActivity"
             android:exported="true"
             android:launchMode="singleTop"
-            android:taskAffinity=""
+            android:taskAffinity="${applicationId}"
             android:theme="@style/LaunchTheme"
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
             android:hardwareAccelerated="true"
@@ -89,11 +89,14 @@
              so it never shows up as a duplicate card in Android Recents. -->
         <activity
             android:name="com.unity3d.ads.adplayer.FullScreenWebViewDisplay"
-            android:taskAffinity=""
+            android:taskAffinity="${applicationId}"
+            android:launchMode="standard"
+            android:documentLaunchMode="never"
             android:excludeFromRecents="true"
             android:exported="false"
             android:hardwareAccelerated="true"
             android:theme="@android:style/Theme.NoTitleBar.Fullscreen"
+            tools:replace="android:taskAffinity,android:launchMode,android:documentLaunchMode"
             tools:node="merge" />
     </application>
     <!-- Required to query activities that can process text, see:

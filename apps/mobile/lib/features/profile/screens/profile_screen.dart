@@ -161,6 +161,7 @@ class _ProfileScreenState extends State<ProfileScreen>
     CandidateAvatarPickerSheet.show(
       context,
       studentName: record.name,
+      gender: widget.user?.gender ?? record.gender,
       onShowToast: _showToast,
     );
   }

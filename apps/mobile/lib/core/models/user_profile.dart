@@ -69,6 +69,29 @@ class UserProfile {
 
   bool get isBetaTester => role == 'beta_tester' || roles.contains('beta_tester');
 
+  UserProfile copyWith({
+    String? displayName,
+    String? email,
+    String? avatarUrl,
+    String? gender,
+    int? grade,
+    String? stream,
+  }) =>
+      UserProfile(
+        id: id,
+        acedexId: acedexId,
+        displayName: displayName ?? this.displayName,
+        phone: phone,
+        email: email ?? this.email,
+        avatarUrl: avatarUrl ?? this.avatarUrl,
+        gender: gender ?? this.gender,
+        grade: grade ?? this.grade,
+        stream: stream ?? this.stream,
+        role: role,
+        roles: roles,
+        status: status,
+      );
+
   String get gradeLabel {
     if (grade == null) return 'High School';
     if (stream != null && stream!.isNotEmpty) {

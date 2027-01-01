@@ -5,6 +5,7 @@ import '../../../core/economy/economy.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/ui/animations/bounceable.dart';
 import '../../../core/ui/badges/acedex_code_badge.dart';
+import '../../../core/ui/buttons/acedex_morph_pill_button.dart';
 import '../../../core/ui/feedback/acedex_skeleton.dart';
 import '../../../core/ui/progress/acedex_dots_loader.dart';
 import '../models/study_models.dart';
@@ -1043,7 +1044,12 @@ class _SyllabusUnitAccordionState extends State<SyllabusUnitAccordion> {
                 unit.assessmentScore != null ||
                 unlockedCodes.contains(resolvedCode);
 
-            return AcedexBounceable(
+            return AcedexMorphPillButton(
+              loading: _loadingUnitAssessmentId == unit.id,
+              color: primaryColor,
+              height: 32,
+              minWidth: 64,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
               onTap: () {
                 if (!isAssessmentUnlocked) {
                   _handleUnlockAssessmentTap(unit);
@@ -1051,51 +1057,36 @@ class _SyllabusUnitAccordionState extends State<SyllabusUnitAccordion> {
                   _handleUnitAssessmentTap(unit);
                 }
               },
-              child: Container(
-                height: 32,
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                decoration: BoxDecoration(
-                  color: primaryColor,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                alignment: Alignment.center,
-                child: _loadingUnitAssessmentId == unit.id
-                    ? const AcedexDotsLoader(
-                        color: Colors.white,
-                        dotSize: 3.5,
-                        gap: 2.5,
-                      )
-                    : !isAssessmentUnlocked
-                    ? const Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          HugeIcon(
-                            icon: HugeIcons.strokeRoundedLockKey,
-                            color: Colors.white,
-                            size: 13,
-                          ),
-                          SizedBox(width: 4),
-                          Text(
-                            'Unlock',
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w700,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ],
-                      )
-                    : Text(
-                        unit.assessmentScore != null
-                            ? 'Retake'
-                            : 'Take Assessment',
-                        style: const TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w700,
+              child: !isAssessmentUnlocked
+                  ? const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        HugeIcon(
+                          icon: HugeIcons.strokeRoundedLockKey,
                           color: Colors.white,
+                          size: 13,
                         ),
+                        SizedBox(width: 4),
+                        Text(
+                          'Unlock',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ],
+                    )
+                  : Text(
+                      unit.assessmentScore != null
+                          ? 'Retake'
+                          : 'Take Assessment',
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
                       ),
-              ),
+                    ),
             );
           },
         ),

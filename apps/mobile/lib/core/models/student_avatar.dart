@@ -6,8 +6,9 @@ enum StudentAvatarType {
 
 /// Student Profile Avatar Model
 ///
-/// Encapsulates local & backend-synced avatar persistence with 5 Quick Studio
-/// Presets ('default', 'monogram', 'scholar', 'atom', 'crest') or custom image base64/file.
+/// Default for every user is always their **initials** (`preset:default`).
+/// Additional presets are gender-scoped Apple Memojis fetched from R2/DB
+/// and cached locally on disk for instant offline display.
 class StudentAvatar {
   final StudentAvatarType type;
   final String presetId;
@@ -23,39 +24,76 @@ class StudentAvatar {
     this.imageUrl,
   });
 
-  /// Default silhouette preset
-  static const StudentAvatar defaultSilhouette = StudentAvatar(
+  /// Default initials avatar (used for all users until they pick a Memoji or photo)
+  static const StudentAvatar defaultInitials = StudentAvatar(
     type: StudentAvatarType.preset,
     presetId: 'default',
   );
 
-  /// Preset constructor
-  const StudentAvatar.preset(String id)
+  /// Backwards-compatible alias pointing to [defaultInitials].
+  static const StudentAvatar defaultSilhouette = defaultInitials;
+
+  /// Initials or Memoji preset constructor
+  const StudentAvatar.preset(String id, {this.imageUrl, this.filePath})
       : type = StudentAvatarType.preset,
         presetId = id,
-        dataBase64 = null,
-        filePath = null,
-        imageUrl = null;
+        dataBase64 = null;
 
-  /// Custom image constructor
+  /// Gender-scoped Apple Memoji preset constructor
+  const StudentAvatar.memoji({
+    required String id,
+    required this.imageUrl,
+    this.filePath,
+  })  : type = StudentAvatarType.preset,
+        presetId = id,
+        dataBase64 = null;
+
+  /// Custom device image constructor
   const StudentAvatar.custom({this.dataBase64, this.filePath, this.imageUrl})
       : type = StudentAvatarType.custom,
         presetId = 'custom';
 
-  static StudentAvatar fromAvatarUrl(String? avatarUrl, {String? cachedBase64}) {
+  bool get isDefaultInitials =>
+      type == StudentAvatarType.preset &&
+      (presetId.isEmpty || presetId == 'default' || presetId == 'initials');
+
+  bool get isMemoji =>
+      type == StudentAvatarType.preset &&
+      !isDefaultInitials &&
+      (imageUrl != null && imageUrl!.isNotEmpty ||
+          filePath != null && filePath!.isNotEmpty);
+
+  static StudentAvatar fromAvatarUrl(
+    String? avatarUrl, {
+    String? cachedBase64,
+    String? cachedFilePath,
+  }) {
     final trimmed = avatarUrl?.trim() ?? '';
-    if (trimmed.isEmpty) return StudentAvatar.defaultSilhouette;
+    if (trimmed.isEmpty ||
+        trimmed == 'preset:default' ||
+        trimmed == 'preset:initials') {
+      return StudentAvatar.defaultInitials;
+    }
     if (trimmed.startsWith('preset:')) {
       final presetId = trimmed.substring('preset:'.length).trim();
-      if (presetId.isNotEmpty) {
-        return StudentAvatar.preset(presetId);
+      // Legacy removed presets cleanly reset to initials default
+      if (presetId.isEmpty ||
+          presetId == 'monogram' ||
+          presetId == 'scholar' ||
+          presetId == 'atom' ||
+          presetId == 'crest') {
+        return StudentAvatar.defaultInitials;
       }
-      return StudentAvatar.defaultSilhouette;
+      return StudentAvatar.preset(
+        presetId,
+        filePath: cachedFilePath,
+      );
     }
     if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
       return StudentAvatar.custom(
         imageUrl: trimmed,
         dataBase64: cachedBase64,
+        filePath: cachedFilePath,
       );
     }
     if (trimmed.startsWith('data:image')) {
@@ -68,9 +106,10 @@ class StudentAvatar {
         }
       }
     }
-    return StudentAvatar.defaultSilhouette;
+    return StudentAvatar.defaultInitials;
   }
 
+  /// Value persisted to MongoDB `user.avatarUrl`
   String toAvatarUrl() {
     if (type == StudentAvatarType.custom) {
       if (imageUrl != null && imageUrl!.trim().isNotEmpty) {
@@ -80,16 +119,28 @@ class StudentAvatar {
         return 'data:image/jpeg;base64,$dataBase64';
       }
     }
+    // Memoji presets persist their direct R2 URL so web/other devices render immediately
+    if (isMemoji && imageUrl != null && imageUrl!.trim().isNotEmpty) {
+      return imageUrl!.trim();
+    }
     return 'preset:${presetId.isEmpty ? 'default' : presetId}';
   }
 
   factory StudentAvatar.fromJson(Map<String, dynamic> json) {
     final typeStr = json['type'] as String? ?? 'preset';
+    final presetId = json['presetId'] as String? ?? 'default';
+    if (typeStr != 'custom' &&
+        (presetId == 'monogram' ||
+            presetId == 'scholar' ||
+            presetId == 'atom' ||
+            presetId == 'crest')) {
+      return StudentAvatar.defaultInitials;
+    }
     return StudentAvatar(
       type: typeStr == 'custom'
           ? StudentAvatarType.custom
           : StudentAvatarType.preset,
-      presetId: json['presetId'] as String? ?? 'default',
+      presetId: presetId,
       dataBase64: json['dataBase64'] as String?,
       filePath: json['filePath'] as String?,
       imageUrl: json['imageUrl'] as String?,
@@ -108,19 +159,10 @@ class StudentAvatar {
     if (type == StudentAvatarType.custom) {
       return 'Custom Photo';
     }
-    switch (presetId) {
-      case 'monogram':
-        return 'Royal Monogram';
-      case 'scholar':
-        return 'Scholar Graduation Cap';
-      case 'atom':
-        return 'Science Atom Emblem';
-      case 'crest':
-        return 'Gold Honor Crest';
-      case 'default':
-      default:
-        return 'Default Silhouette';
+    if (isDefaultInitials) {
+      return 'Initials';
     }
+    return 'Memoji';
   }
 
   @override

@@ -1,27 +1,38 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../../../core/models/student_avatar.dart';
+import '../../../../core/network/api_endpoints.dart';
+import '../../../../core/offline/offline_outbox_service.dart';
+import '../../../../core/services/avatar_presets_service.dart';
 import '../../../../core/storage/auth_storage.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/ui/ui.dart';
 import '../../auth/services/auth_service.dart';
 
-/// Minimalist Bottom Sheet: Profile Photo Picker (Device Upload + 5 Circular Presets)
+/// Minimalist Bottom Sheet: Profile Photo Picker
+/// - Default is always **Initials** (first slot)
+/// - `Upload Photo` uses zero-glow [AcedexUploadProgressButton] morphing
+/// - Gender-scoped Apple Memojis loaded from offline disk cache (R2 + MongoDB)
+/// - Offline changes persist locally and queue in [OfflineOutboxService]
 class CandidateAvatarPickerSheet extends StatefulWidget {
   final String studentName;
+  final String? gender;
   final ValueChanged<String> onShowToast;
 
   const CandidateAvatarPickerSheet({
     super.key,
     required this.studentName,
+    this.gender,
     required this.onShowToast,
   });
 
   static Future<void> show(
     BuildContext context, {
     required String studentName,
+    String? gender,
     required ValueChanged<String> onShowToast,
   }) {
     return showModalBottomSheet(
@@ -32,6 +43,7 @@ class CandidateAvatarPickerSheet extends StatefulWidget {
       barrierColor: Colors.black.withValues(alpha: 0.55),
       builder: (ctx) => CandidateAvatarPickerSheet(
         studentName: studentName,
+        gender: gender,
         onShowToast: onShowToast,
       ),
     );
@@ -45,40 +57,149 @@ class CandidateAvatarPickerSheet extends StatefulWidget {
 class _CandidateAvatarPickerSheetState
     extends State<CandidateAvatarPickerSheet> {
   late StudentAvatar _stagedAvatar;
+  List<AvatarPresetItem> _memojis = const [];
+  bool _loadingPresets = true;
   bool _isSaving = false;
 
-  static const List<(String id, String label)> _presets = [
-    ('default', 'Student'),
-    ('monogram', 'Initials'),
-    ('scholar', 'Scholar'),
-    ('atom', 'Science'),
-    ('crest', 'Honor'),
-  ];
+  AcedexUploadButtonStatus _uploadStatus = AcedexUploadButtonStatus.idle;
+  double _uploadProgress = 0.0;
+  Timer? _progressTimer;
 
   @override
   void initState() {
     super.initState();
     _stagedAvatar = AuthStorage.instance.avatarNotifier.value;
+    unawaited(_loadGenderPresets());
   }
 
-  Future<void> _pickDeviceImage() async {
+  @override
+  void dispose() {
+    _progressTimer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _loadGenderPresets() async {
+    final storedProfile = await AuthStorage.instance.getProfile();
+    final effectiveGender =
+        (widget.gender != null && widget.gender!.trim().isNotEmpty)
+        ? widget.gender!
+        : (storedProfile?.gender ??
+              await AvatarPresetsService.instance.getLastGender());
+
+    // 1. Instant 0ms load from persistent cache
+    final cached = await AvatarPresetsService.instance.getCachedPresets(
+      effectiveGender,
+    );
+    if (mounted && cached.isNotEmpty) {
+      setState(() {
+        _memojis = cached;
+        _loadingPresets = false;
+      });
+    }
+
+    // 2. Refresh from API + download missing image bytes to disk cache
+    final fresh = await AvatarPresetsService.instance.fetchAndCachePresets(
+      gender: effectiveGender,
+      forceRefresh: cached.isEmpty,
+    );
+    if (mounted) {
+      setState(() {
+        _memojis = fresh;
+        _loadingPresets = false;
+      });
+    }
+  }
+
+  Future<void> _pickAndUploadImage() async {
+    if (_uploadStatus == AcedexUploadButtonStatus.progress) return;
     try {
       final picker = ImagePicker();
       final image = await picker.pickImage(
         source: ImageSource.gallery,
-        maxWidth: 400,
-        maxHeight: 400,
-        imageQuality: 75,
+        maxWidth: 512,
+        maxHeight: 512,
+        imageQuality: 80,
       );
-      if (image != null && mounted) {
-        final bytes = await image.readAsBytes();
-        final base64Str = base64Encode(bytes);
+      if (image == null || !mounted) return;
+
+      final bytes = await image.readAsBytes();
+      final base64Str = base64Encode(bytes);
+      final dataUrl = 'data:image/jpeg;base64,$base64Str';
+
+      // Smooth Button-to-Progress morph while uploading to R2
+      setState(() {
+        _uploadStatus = AcedexUploadButtonStatus.progress;
+        _uploadProgress = 0.16;
+        _stagedAvatar = StudentAvatar.custom(dataBase64: base64Str);
+      });
+
+      _progressTimer?.cancel();
+      _progressTimer = Timer.periodic(const Duration(milliseconds: 110), (t) {
+        if (!mounted) {
+          t.cancel();
+          return;
+        }
         setState(() {
-          _stagedAvatar = StudentAvatar.custom(dataBase64: base64Str);
+          if (_uploadProgress < 0.86) {
+            _uploadProgress += (0.88 - _uploadProgress) * 0.24;
+          }
+        });
+      });
+
+      try {
+        final cloudUrl = await AuthService().uploadMediaImage(
+          dataUrl: dataUrl,
+          scope: 'avatar',
+        );
+        _progressTimer?.cancel();
+        if (cloudUrl != null && cloudUrl.isNotEmpty) {
+          if (mounted) {
+            setState(() {
+              _stagedAvatar = StudentAvatar.custom(
+                dataBase64: base64Str,
+                imageUrl: cloudUrl,
+              );
+              _uploadProgress = 1.0;
+              _uploadStatus = AcedexUploadButtonStatus.done;
+            });
+          }
+        } else {
+          // Kept locally; will sync automatically via offline outbox on Save
+          if (mounted) {
+            setState(() {
+              _uploadProgress = 1.0;
+              _uploadStatus = AcedexUploadButtonStatus.done;
+            });
+          }
+        }
+      } catch (_) {
+        // Offline! Keep local image staged cleanly; Save queues outbox upload
+        _progressTimer?.cancel();
+        if (mounted) {
+          setState(() {
+            _uploadProgress = 1.0;
+            _uploadStatus = AcedexUploadButtonStatus.done;
+          });
+        }
+      }
+
+      // Reset morph button back to idle after brief confirmation
+      Future<void>.delayed(const Duration(milliseconds: 1300), () {
+        if (mounted && _uploadStatus == AcedexUploadButtonStatus.done) {
+          setState(() {
+            _uploadStatus = AcedexUploadButtonStatus.idle;
+            _uploadProgress = 0.0;
+          });
+        }
+      });
+    } catch (_) {
+      _progressTimer?.cancel();
+      if (mounted) {
+        setState(() {
+          _uploadStatus = AcedexUploadButtonStatus.error;
+          _uploadProgress = 0.0;
         });
       }
-    } catch (_) {
-      // Fallback gracefully if image picker cancels or fails
     }
   }
 
@@ -86,46 +207,47 @@ class _CandidateAvatarPickerSheetState
     if (_isSaving) return;
     setState(() => _isSaving = true);
 
-    var finalAvatar = _stagedAvatar;
+    final finalAvatar = _stagedAvatar;
     final authService = AuthService();
 
-    // If custom device photo is staged, upload to R2 hierarchical avatar folder first
-    if (finalAvatar.type == StudentAvatarType.custom &&
+    // Always persist locally immediately so UI updates instantly (online or offline)
+    await AuthStorage.instance.saveAvatar(finalAvatar);
+
+    final needsCloudUpload =
+        finalAvatar.type == StudentAvatarType.custom &&
         finalAvatar.dataBase64 != null &&
         finalAvatar.dataBase64!.isNotEmpty &&
-        (finalAvatar.imageUrl == null || finalAvatar.imageUrl!.isEmpty)) {
-      try {
-        final cloudUrl = await authService.uploadMediaImage(
-          dataUrl: 'data:image/jpeg;base64,${finalAvatar.dataBase64!}',
-          scope: 'avatar',
-        );
-        if (cloudUrl == null || cloudUrl.isEmpty) {
-          throw Exception('Upload returned no URL');
-        }
-        finalAvatar = StudentAvatar.custom(
-          dataBase64: finalAvatar.dataBase64,
-          imageUrl: cloudUrl,
-        );
-      } catch (e) {
-        if (mounted) {
-          setState(() => _isSaving = false);
-          widget.onShowToast('Photo upload failed. Please try again.');
-        }
-        return;
-      }
-    }
+        (finalAvatar.imageUrl == null || finalAvatar.imageUrl!.isEmpty);
 
-    await AuthStorage.instance.saveAvatar(finalAvatar);
-    try {
-      await authService.updateProfile(avatarUrl: finalAvatar.toAvatarUrl());
-    } catch (_) {
-      // Keep local avatar saved cleanly when offline or during unit tests
+    if (needsCloudUpload) {
+      await OfflineOutboxService.instance.enqueue(
+        type: 'avatar_photo_upload',
+        method: 'POST',
+        endpoint: ApiEndpoints.mediaUpload,
+        body: {'dataUrl': 'data:image/jpeg;base64,${finalAvatar.dataBase64!}'},
+        id: 'avatar_photo_upload',
+      );
+      unawaited(OfflineOutboxService.instance.flushQueue());
+    } else {
+      final avatarUrl = finalAvatar.toAvatarUrl();
+      try {
+        await authService.updateProfile(avatarUrl: avatarUrl);
+      } catch (_) {
+        // Queue in persistent outbox so it syncs automatically when online!
+        await OfflineOutboxService.instance.enqueue(
+          type: 'avatar_update',
+          method: 'PATCH',
+          endpoint: ApiEndpoints.me,
+          body: {'avatarUrl': avatarUrl},
+          id: 'avatar_update',
+        );
+      }
     }
 
     if (mounted) {
       setState(() => _isSaving = false);
       Navigator.of(context).pop();
-      widget.onShowToast('Candidate photo updated');
+      widget.onShowToast('Profile photo updated');
     }
   }
 
@@ -134,9 +256,11 @@ class _CandidateAvatarPickerSheetState
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final accentColor = isDark ? AppColors.accentDark : AppColors.accentLight;
-    final subtextColor = isDark ? AppColors.darkSubtext : AppColors.lightSubtext;
+    final subtextColor =
+        isDark ? AppColors.darkSubtext : AppColors.lightSubtext;
     final lineColor = isDark ? AppColors.darkLine : AppColors.lightLine;
-    final surfaceColor = isDark ? AppColors.darkSurface : AppColors.lightSurface;
+    final surfaceColor =
+        isDark ? AppColors.darkSurface : AppColors.lightSurface;
     final sheetBg = isDark ? AppColors.darkRaised : AppColors.lightRaised;
 
     return Container(
@@ -210,7 +334,7 @@ class _CandidateAvatarPickerSheetState
 
               const SizedBox(height: 16),
 
-              // Compact Preview + Monochrome Secondary Upload Row
+              // Preview + Button-to-Progress Upload CTA
               Row(
                 children: [
                   StudentAvatarWidget(
@@ -222,35 +346,11 @@ class _CandidateAvatarPickerSheetState
                   ),
                   const SizedBox(width: 16),
                   Expanded(
-                    child: AcedexBounceable(
-                      onTap: _pickDeviceImage,
-                      child: Container(
-                        height: 42,
-                        decoration: BoxDecoration(
-                          color: surfaceColor,
-                          borderRadius: BorderRadius.circular(999),
-                          border: Border.all(color: lineColor),
-                        ),
-                        alignment: Alignment.center,
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            HugeIcon(
-                              icon: HugeIcons.strokeRoundedUpload01,
-                              color: theme.colorScheme.onSurface,
-                              size: 15,
-                            ),
-                            const SizedBox(width: 6),
-                            Text(
-                              'Upload Photo',
-                              style: TextStyle(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w700,
-                                color: theme.colorScheme.onSurface,
-                              ),
-                            ),
-                          ],
-                        ),
+                    child: Center(
+                      child: AcedexUploadProgressButton(
+                        status: _uploadStatus,
+                        progress: _uploadProgress,
+                        onPressed: _pickAndUploadImage,
                       ),
                     ),
                   ),
@@ -259,7 +359,7 @@ class _CandidateAvatarPickerSheetState
 
               const SizedBox(height: 18),
 
-              // Unified Circular Avatar Presets
+              // Gender-Scoped Apple Memoji Presets (Initials always first)
               Text(
                 'Presets',
                 style: TextStyle(
@@ -270,18 +370,19 @@ class _CandidateAvatarPickerSheetState
               ),
               const SizedBox(height: 10),
 
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  for (final p in _presets) ...[
-                    Expanded(
-                      child: _PresetAvatarOption(
-                        presetId: p.$1,
-                        label: p.$2,
+              Flexible(
+                child: SingleChildScrollView(
+                  physics: const BouncingScrollPhysics(),
+                  child: Wrap(
+                    spacing: 12,
+                    runSpacing: 14,
+                    children: [
+                      // Always first: Default Initials
+                      _PresetAvatarOption(
+                        avatar: StudentAvatar.defaultInitials,
+                        label: 'Initials',
                         studentName: widget.studentName,
-                        isSelected:
-                            _stagedAvatar.type == StudentAvatarType.preset &&
-                            _stagedAvatar.presetId == p.$1,
+                        isSelected: _stagedAvatar.isDefaultInitials,
                         accentColor: accentColor,
                         lineColor: lineColor,
                         sheetBg: sheetBg,
@@ -289,18 +390,62 @@ class _CandidateAvatarPickerSheetState
                         textColor: theme.colorScheme.onSurface,
                         onTap: () {
                           setState(() {
-                            _stagedAvatar = StudentAvatar.preset(p.$1);
+                            _stagedAvatar = StudentAvatar.defaultInitials;
                           });
                         },
                       ),
-                    ),
-                  ],
-                ],
+                      if (_loadingPresets && _memojis.isEmpty)
+                        for (int i = 0; i < 4; i++)
+                          Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: const [
+                              AcedexSkeletonCircle(size: 54),
+                              SizedBox(height: 6),
+                              AcedexSkeletonBox(
+                                width: 42,
+                                height: 10,
+                                borderRadius: 999,
+                              ),
+                            ],
+                          )
+                      else
+                        for (final m in _memojis)
+                          _PresetAvatarOption(
+                            avatar: StudentAvatar.memoji(
+                              id: m.id,
+                              imageUrl: m.imageUrl,
+                              filePath: m.localPath,
+                            ),
+                            label: m.label,
+                            studentName: widget.studentName,
+                            isSelected:
+                                _stagedAvatar.type ==
+                                    StudentAvatarType.preset &&
+                                (_stagedAvatar.presetId == m.id ||
+                                    _stagedAvatar.imageUrl == m.imageUrl),
+                            accentColor: accentColor,
+                            lineColor: lineColor,
+                            sheetBg: sheetBg,
+                            subtextColor: subtextColor,
+                            textColor: theme.colorScheme.onSurface,
+                            onTap: () {
+                              setState(() {
+                                _stagedAvatar = StudentAvatar.memoji(
+                                  id: m.id,
+                                  imageUrl: m.imageUrl,
+                                  filePath: m.localPath,
+                                );
+                              });
+                            },
+                          ),
+                    ],
+                  ),
+                ),
               ),
 
-              const SizedBox(height: 20),
+              const SizedBox(height: 18),
 
-              // Single Primary Save CTA
+              // Primary Save CTA
               AcedexBounceable(
                 onTap: _isSaving ? null : _saveAvatar,
                 child: Container(
@@ -335,7 +480,7 @@ class _CandidateAvatarPickerSheetState
 }
 
 class _PresetAvatarOption extends StatelessWidget {
-  final String presetId;
+  final StudentAvatar avatar;
   final String label;
   final String studentName;
   final bool isSelected;
@@ -347,7 +492,7 @@ class _PresetAvatarOption extends StatelessWidget {
   final VoidCallback onTap;
 
   const _PresetAvatarOption({
-    required this.presetId,
+    required this.avatar,
     required this.label,
     required this.studentName,
     required this.isSelected,
@@ -361,67 +506,71 @@ class _PresetAvatarOption extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      label: '$label preset',
-      selected: isSelected,
-      button: true,
-      child: AcedexBounceable(
-        onTap: onTap,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Stack(
-              clipBehavior: Clip.none,
-              children: [
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
-                  padding: const EdgeInsets.all(2.5),
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: isSelected ? accentColor : lineColor,
-                      width: isSelected ? 2 : 1,
-                    ),
-                  ),
-                  child: StudentAvatarWidget(
-                    avatar: StudentAvatar.preset(presetId),
-                    size: 46,
-                    initials: studentName,
-                  ),
-                ),
-                if (isSelected)
-                  Positioned(
-                    right: -2,
-                    bottom: -2,
-                    child: Container(
-                      width: 18,
-                      height: 18,
-                      decoration: BoxDecoration(
-                        color: sheetBg,
-                        shape: BoxShape.circle,
-                      ),
-                      alignment: Alignment.center,
-                      child: Icon(
-                        Icons.check_circle_rounded,
-                        size: 16,
-                        color: accentColor,
+    return SizedBox(
+      width: 62,
+      child: Semantics(
+        label: '$label preset',
+        selected: isSelected,
+        button: true,
+        child: AcedexBounceable(
+          onTap: onTap,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
+                    padding: const EdgeInsets.all(2.5),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: isSelected ? accentColor : lineColor,
+                        width: isSelected ? 2 : 1,
                       ),
                     ),
+                    child: StudentAvatarWidget(
+                      avatar: avatar,
+                      size: 48,
+                      initials: studentName,
+                    ),
                   ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                color: isSelected ? textColor : subtextColor,
+                  if (isSelected)
+                    Positioned(
+                      right: -2,
+                      bottom: -2,
+                      child: Container(
+                        width: 18,
+                        height: 18,
+                        decoration: BoxDecoration(
+                          color: sheetBg,
+                          shape: BoxShape.circle,
+                        ),
+                        alignment: Alignment.center,
+                        child: Icon(
+                          Icons.check_circle_rounded,
+                          size: 16,
+                          color: accentColor,
+                        ),
+                      ),
+                    ),
+                ],
               ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
+              const SizedBox(height: 6),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                  color: isSelected ? textColor : subtextColor,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+              ),
+            ],
+          ),
         ),
       ),
     );

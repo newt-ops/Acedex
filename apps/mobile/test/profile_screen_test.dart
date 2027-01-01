@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:acedex/core/models/student_avatar.dart';
 import 'package:acedex/core/models/user_profile.dart';
 import 'package:acedex/core/storage/auth_storage.dart';
 import 'package:acedex/core/theme/app_theme.dart';
@@ -190,42 +191,44 @@ void main() {
     expect(didSignOut, isTrue);
   });
 
-  testWidgets('profile photo sheet updates staged preset, discards on close, and persists on Save Photo', (tester) async {
+  testWidgets('profile photo sheet shows Upload Photo morph button, Initials default, and saves selection', (tester) async {
     final initialAvatar = AuthStorage.instance.avatarNotifier.value;
     addTearDown(() => AuthStorage.instance.avatarNotifier.value = initialAvatar);
+    await AuthStorage.instance.saveAvatar(
+      const StudentAvatar.custom(dataBase64: 'YWJjMTIz'),
+    );
 
     await pumpProfileScreen(tester);
 
     // Open Profile Photo sheet by tapping header avatar
-    await tester.tap(find.bySemanticsLabel('Change profile photo'));
+    await tester.tap(find.byType(StudentAvatarWidget).first);
     await tester.pumpAndSettle();
 
     expect(find.text('Profile Photo'), findsOneWidget);
     expect(find.text('Upload Photo'), findsOneWidget);
     expect(find.text('Initials'), findsOneWidget);
-    expect(find.text('Scholar'), findsOneWidget);
 
-    // Tap Scholar preset -> preview updates immediately, storage remains unchanged
-    await tester.tap(find.text('Scholar'));
+    // Tap Initials default -> preview updates immediately, storage remains unchanged
+    await tester.tap(find.text('Initials'));
     await tester.pumpAndSettle();
 
     final preview = tester.widget<StudentAvatarWidget>(
       find.byKey(const Key('avatar_staged_preview')),
     );
-    expect(preview.avatar.presetId, 'scholar');
-    expect(AuthStorage.instance.avatarNotifier.value.presetId, initialAvatar.presetId);
+    expect(preview.avatar.isDefaultInitials, isTrue);
+    expect(AuthStorage.instance.avatarNotifier.value.type, StudentAvatarType.custom);
 
     // Close via X discards staged preset
     await tester.tap(find.byKey(const Key('avatar_picker_close')));
     await tester.pumpAndSettle();
     expect(find.text('Profile Photo'), findsNothing);
-    expect(AuthStorage.instance.avatarNotifier.value.presetId, initialAvatar.presetId);
+    expect(AuthStorage.instance.avatarNotifier.value.type, StudentAvatarType.custom);
 
-    // Reopen, select Scholar, and commit with Save Photo
-    await tester.tap(find.bySemanticsLabel('Change profile photo'));
+    // Reopen, select Initials, and commit with Save Photo
+    await tester.tap(find.byType(StudentAvatarWidget).first);
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Scholar'));
+    await tester.tap(find.text('Initials'));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Save Photo'));
@@ -233,8 +236,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Profile Photo'), findsNothing);
-    expect(AuthStorage.instance.avatarNotifier.value.presetId, 'scholar');
-    expect(find.text('Candidate photo updated'), findsOneWidget);
+    expect(AuthStorage.instance.avatarNotifier.value.isDefaultInitials, isTrue);
+    expect(find.text('Profile photo updated'), findsOneWidget);
     await tester.pump(const Duration(milliseconds: 2300));
   });
 

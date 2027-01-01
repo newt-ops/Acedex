@@ -44,6 +44,7 @@ const QUICK_JUMP_ITEMS = [
   { name: 'Notes', tag: 'Curriculum', href: '/admin/notes' },
   { name: 'Ads', tag: 'Monetization', href: '/admin/ads' },
   { name: 'Credits', tag: 'Team & Beta', href: '/admin/credits' },
+  { name: 'Presets', tag: 'Memojis', href: '/admin/presets' },
   { name: 'Audit Logs', tag: 'Security', href: '/admin/audit' },
 ];
 

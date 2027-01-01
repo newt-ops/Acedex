@@ -88,6 +88,9 @@ class AcedexAdsService implements AcedexAdsRepository {
 
   /// Active in-flight load futures so concurrent preload/show share one load.
   final Map<String, Future<bool>> _loadingPlacements = {};
+  final Map<String, int> _loadGeneration = {};
+  bool _isShowingAd = false;
+  int _showGeneration = 0;
 
   AcedexAdsService({ApiClient? apiClient})
     : _apiClient = apiClient ?? ApiClient.instance;
@@ -122,7 +125,7 @@ class AcedexAdsService implements AcedexAdsRepository {
   /// Proactively fetches ad config, initializes Unity Ads, and preloads
   /// rewarded placements in the background so ads play instantly when tapped.
   Future<void> warmUp() async {
-    if (!isSupportedNativePlatform || _warmUpRunning) return;
+    if (!isSupportedNativePlatform || _warmUpRunning || _isShowingAd) return;
     _warmUpRunning = true;
     try {
       final config = _cachedConfig ?? await fetchConfig();
@@ -165,7 +168,9 @@ class AcedexAdsService implements AcedexAdsRepository {
     String gameId,
     List<String> placementIds,
   ) async {
-    if (!isSupportedNativePlatform || placementIds.isEmpty) return;
+    if (!isSupportedNativePlatform || placementIds.isEmpty || _isShowingAd) {
+      return;
+    }
     final initialized = await ensureInitialized(gameId);
     if (!initialized) return;
 
@@ -290,6 +295,9 @@ class AcedexAdsService implements AcedexAdsRepository {
       return existing;
     }
 
+    final gen = (_loadGeneration[placementId] ?? 0) + 1;
+    _loadGeneration[placementId] = gen;
+
     final completer = Completer<bool>();
     final future = completer.future.timeout(
       _parallelLoadTimeout,
@@ -300,10 +308,18 @@ class AcedexAdsService implements AcedexAdsRepository {
     UnityAds.load(
       placementId: placementId,
       onComplete: (_) {
+        if (_loadGeneration[placementId] != gen || _isShowingAd) {
+          if (!completer.isCompleted) completer.complete(false);
+          return;
+        }
         _readyPlacements[placementId] = DateTime.now();
         if (!completer.isCompleted) completer.complete(true);
       },
       onFailed: (id, error, message) {
+        if (_loadGeneration[placementId] != gen || _isShowingAd) {
+          if (!completer.isCompleted) completer.complete(false);
+          return;
+        }
         _readyPlacements.remove(id);
         debugPrint('[UnityAds load failed] $id ($error): $message');
         if (!completer.isCompleted) completer.complete(false);
@@ -348,15 +364,22 @@ class AcedexAdsService implements AcedexAdsRepository {
     return winner.future.timeout(_parallelLoadTimeout, onTimeout: () => null);
   }
 
-  Future<bool> _showLoadedPlacement(
+  Future<({bool completed, bool started})> _showLoadedPlacement(
     AcedexAdSession session,
-    String placementId,
-  ) async {
-    // Consume from preloaded cache before showing so next refill reloads cleanly.
+    String placementId, {
+    VoidCallback? onAdStarted,
+  }) async {
+    // Consume from preloaded cache before showing & invalidate any in-flight loads
+    // so stale Unity load callbacks cannot fire while the ad is playing.
     _readyPlacements.remove(placementId);
+    _isShowingAd = true;
+    final gen = ++_showGeneration;
+    _loadGeneration.updateAll((_, v) => v + 1);
+    _loadingPlacements.clear();
 
     final showCompleter = Completer<bool>();
     final lifecycleObserver = _AdForegroundResumeObserver();
+    var startedFired = false;
     var completedFired = false;
     WidgetsBinding.instance.addObserver(lifecycleObserver);
 
@@ -364,19 +387,26 @@ class AcedexAdsService implements AcedexAdsRepository {
       await UnityAds.showVideoAd(
         placementId: placementId,
         serverId: session.adSessionId,
+        onStart: (_) {
+          if (gen != _showGeneration) return;
+          startedFired = true;
+          onAdStarted?.call();
+        },
         onComplete: (_) async {
+          if (gen != _showGeneration) return;
           completedFired = true;
           await lifecycleObserver.waitUntilAppResumed();
           if (!showCompleter.isCompleted) showCompleter.complete(true);
         },
         onSkipped: (_) async {
-          if (completedFired) return;
+          if (gen != _showGeneration || completedFired) return;
           await lifecycleObserver.waitUntilAppResumed();
           if (!showCompleter.isCompleted) {
             showCompleter.completeError(const RewardedAdSkippedException());
           }
         },
         onFailed: (id, error, message) async {
+          if (gen != _showGeneration) return;
           debugPrint('[UnityAds show failed] $id ($error): $message');
           if (completedFired) {
             if (!showCompleter.isCompleted) showCompleter.complete(true);
@@ -387,22 +417,27 @@ class AcedexAdsService implements AcedexAdsRepository {
         },
       );
 
-      return await showCompleter.future.timeout(
-        const Duration(seconds: 180),
+      final result = await showCompleter.future.timeout(
+        const Duration(seconds: 240),
         onTimeout: () => completedFired,
       );
+      return (completed: result, started: startedFired);
     } on RewardedAdSkippedException {
       rethrow;
     } catch (e) {
       debugPrint('[UnityAds show exception] $placementId: $e');
-      return completedFired;
+      return (completed: completedFired, started: startedFired);
     } finally {
+      _isShowingAd = false;
       WidgetsBinding.instance.removeObserver(lifecycleObserver);
     }
   }
 
   @override
-  Future<bool> showUnityRewardedAd(AcedexAdSession session) async {
+  Future<bool> showUnityRewardedAd(
+    AcedexAdSession session, {
+    VoidCallback? onAdStarted,
+  }) async {
     final candidates = session.effectivePlacementIds;
     try {
       final initialized = await ensureInitialized(session.gameId);
@@ -414,8 +449,15 @@ class AcedexAdsService implements AcedexAdsRepository {
           debugPrint(
             '[UnityAds] Instant play from preload cache: $placementId',
           );
-          final played = await _showLoadedPlacement(session, placementId);
-          if (played) return true;
+          final res = await _showLoadedPlacement(
+            session,
+            placementId,
+            onAdStarted: onAdStarted,
+          );
+          if (res.completed) return true;
+          // If the ad actually started playing and then failed/aborted, do NOT
+          // fall through into a fresh parallel load that causes a late timeout error.
+          if (res.started) return false;
         }
       }
 
@@ -423,13 +465,23 @@ class AcedexAdsService implements AcedexAdsRepository {
       final fastestPlacement = await _raceLoadPlacements(candidates);
       if (fastestPlacement != null) {
         debugPrint('[UnityAds] Fastest loaded placement: $fastestPlacement');
-        return await _showLoadedPlacement(session, fastestPlacement);
+        final res = await _showLoadedPlacement(
+          session,
+          fastestPlacement,
+          onAdStarted: onAdStarted,
+        );
+        return res.completed;
       }
 
       return false;
     } finally {
-      // Refill cache immediately in background so the next ad is instant.
-      unawaited(preloadPlacements(session.gameId, candidates));
+      // Refill cache slightly after returning so we never collide with closing ad channel.
+      unawaited(
+        Future<void>.delayed(
+          const Duration(milliseconds: 500),
+          () => preloadPlacements(session.gameId, candidates),
+        ),
+      );
     }
   }
 

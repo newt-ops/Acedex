@@ -2,7 +2,9 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../economy/economy.dart';
+import '../models/student_avatar.dart';
 import '../network/api_client.dart';
+import '../network/api_endpoints.dart';
 import '../network/api_exception.dart';
 import '../storage/auth_storage.dart';
 
@@ -98,6 +100,13 @@ class OfflineOutboxService {
     pendingCountNotifier.value = queue.length;
   }
 
+  Future<bool> hasPendingAvatarUpdate() async {
+    final queue = await getQueue();
+    return queue.any(
+      (m) => m.type == 'avatar_update' || m.type == 'avatar_photo_upload',
+    );
+  }
+
   Future<void> enqueue({
     required String type,
     required String method,
@@ -116,6 +125,11 @@ class OfflineOutboxService {
         type == 'challenge_day_upsert' ||
         type == 'challenge_update') {
       queue.removeWhere((m) => m.type == type && m.endpoint == endpoint);
+    } else if (type == 'avatar_update' || type == 'avatar_photo_upload') {
+      // Latest offline avatar choice always supersedes earlier queued changes
+      queue.removeWhere(
+        (m) => m.type == 'avatar_update' || m.type == 'avatar_photo_upload',
+      );
     } else if (type == 'streak_check_in' || type == 'challenge_create') {
       queue.removeWhere((m) => m.id == mutationId);
     }
@@ -214,6 +228,41 @@ class OfflineOutboxService {
   }
 
   Future<void> _dispatchMutation(OutboxMutation item) async {
+    if (item.type == 'avatar_photo_upload') {
+      final dataUrl = item.body?['dataUrl'] as String? ?? '';
+      if (dataUrl.isEmpty) return;
+      final uploadRes = await ApiClient.instance.post(
+        ApiEndpoints.mediaUpload,
+        body: {'dataUrl': dataUrl, 'scope': 'avatar'},
+        requiresAuth: true,
+        timeout: const Duration(seconds: 30),
+      );
+      final data = uploadRes['data'];
+      final url = data is Map<String, dynamic> ? data['url'] as String? : null;
+      if (url == null || url.isEmpty) {
+        throw const ApiException('Photo upload returned no URL');
+      }
+      await ApiClient.instance.patch(
+        ApiEndpoints.me,
+        body: {'avatarUrl': url},
+        requiresAuth: true,
+      );
+      final current = await AuthStorage.instance.getAvatar();
+      await AuthStorage.instance.saveAvatar(
+        StudentAvatar.custom(
+          imageUrl: url,
+          dataBase64: current.dataBase64,
+        ),
+      );
+      final profile = await AuthStorage.instance.getProfile();
+      if (profile != null) {
+        await AuthStorage.instance.saveProfile(
+          profile.copyWith(avatarUrl: url),
+        );
+      }
+      return;
+    }
+
     switch (item.method) {
       case 'PATCH':
         await ApiClient.instance.patch(item.endpoint, body: item.body);

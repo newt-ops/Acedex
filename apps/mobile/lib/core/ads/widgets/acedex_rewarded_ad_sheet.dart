@@ -100,9 +100,19 @@ class _AcedexRewardedAdSheetState extends State<AcedexRewardedAdSheet> {
         _subtext = 'Launching rewarded video...';
       });
 
-      final playedNativeAd = await widget.adsRepository.showUnityRewardedAd(
-        session,
-      );
+      final repo = widget.adsRepository;
+      final playedNativeAd = repo is AcedexAdsService
+          ? await repo.showUnityRewardedAd(
+              session,
+              onAdStarted: () {
+                if (!mounted) return;
+                setState(() {
+                  _headline = 'Playing Rewarded Ad...';
+                  _subtext = 'Return to Acedex once the video finishes.';
+                });
+              },
+            )
+          : await repo.showUnityRewardedAd(session);
       if (!mounted) return;
 
       if (!playedNativeAd) {

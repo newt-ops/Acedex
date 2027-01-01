@@ -8,6 +8,8 @@ export 'animations/scroll_behavior.dart';
 export 'avatars/student_avatar_widget.dart';
 export 'branding/acedex_logo.dart';
 export 'buttons/acedex_button.dart';
+export 'buttons/acedex_upload_progress_button.dart';
+export 'buttons/acedex_morph_pill_button.dart';
 export 'cards/acedex_card.dart';
 export 'cards/acedex_grouped_section.dart';
 export 'feedback/acedex_toast.dart';

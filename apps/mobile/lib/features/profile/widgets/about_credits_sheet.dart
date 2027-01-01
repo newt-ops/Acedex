@@ -240,7 +240,7 @@ class AboutCreditsSheet extends StatelessWidget {
                               ),
                             ),
                             Text(
-                              'v3.6.0',
+                              'v3.7.0',
                               style: TextStyle(
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.w500,

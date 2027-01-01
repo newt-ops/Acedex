@@ -11,6 +11,7 @@ export type MediaScope =
   | 'store_banner'
   | 'store_screenshot'
   | 'credit_avatar'
+  | 'profile_preset'
   | 'general';
 
 export interface UploadMediaInput {
@@ -105,6 +106,11 @@ export class MediaService {
           folder: `${root}/credits/${cleanRef || 'member'}`,
           fileStem: 'avatar',
           overwrite: true,
+        };
+      case 'profile_preset':
+        return {
+          folder: `${root}/presets/avatars/${cleanRef === 'female' ? 'female' : 'male'}`,
+          overwrite: false,
         };
       case 'general':
       default:

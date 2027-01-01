@@ -526,7 +526,47 @@ export const webApi = {
     });
     return res?.items || [];
   },
+  async listAdminAvatarPresets(gender?: 'male' | 'female'): Promise<AvatarPreset[]> {
+    const q = gender ? `?gender=${gender}` : '';
+    const res = await webRequest<{ items?: AvatarPreset[] }>(`/api/v1/admin/avatar-presets${q}`, {
+      auth: true,
+    });
+    return res?.items || [];
+  },
+  async createAvatarPreset(payload: Partial<AvatarPreset>): Promise<AvatarPreset> {
+    const res = await webRequest<{ item: AvatarPreset }>('/api/v1/admin/avatar-presets', {
+      method: 'POST',
+      auth: true,
+      body: JSON.stringify(payload),
+    });
+    return res.item;
+  },
+  async updateAvatarPreset(id: string, payload: Partial<AvatarPreset>): Promise<AvatarPreset> {
+    const res = await webRequest<{ item: AvatarPreset }>(`/api/v1/admin/avatar-presets/${id}`, {
+      method: 'PATCH',
+      auth: true,
+      body: JSON.stringify(payload),
+    });
+    return res.item;
+  },
+  deleteAvatarPreset(id: string) {
+    return webRequest<{ deleted: boolean; id: string }>(`/api/v1/admin/avatar-presets/${id}`, {
+      method: 'DELETE',
+      auth: true,
+    });
+  },
 };
+
+export interface AvatarPreset {
+  id: string;
+  label: string;
+  gender: 'male' | 'female';
+  imageUrl: string;
+  imagePublicId: string | null;
+  sortOrder: number;
+  isActive: boolean;
+  updatedAt?: string | null;
+}
 
 export interface CreditEntry {
   id: string;

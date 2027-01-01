@@ -280,6 +280,7 @@ class _AcedexHeaderBarState extends State<AcedexHeaderBar> {
       CandidateAvatarPickerSheet.show(
         context,
         studentName: widget.user?.displayName ?? 'Student',
+        gender: widget.user?.gender,
         onShowToast: (msg) {
           AcedexToast.show(
             context,

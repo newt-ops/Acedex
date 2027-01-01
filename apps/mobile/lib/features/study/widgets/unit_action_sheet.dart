@@ -5,6 +5,7 @@ import '../../../core/economy/economy.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/ui/animations/bounceable.dart';
 import '../../../core/ui/badges/acedex_code_badge.dart';
+import '../../../core/ui/buttons/acedex_morph_pill_button.dart';
 import '../../../core/ui/progress/acedex_dots_loader.dart';
 import '../models/study_models.dart';
 
@@ -365,62 +366,48 @@ class _UnitActionSheetState extends State<UnitActionSheet> {
                                       widget.unit.assessmentScore != null ||
                                           unlockedCodes.contains(resolvedCode);
 
-                                  return AcedexBounceable(
+                                  return AcedexMorphPillButton(
+                                    loading: _isLoadingAssessment,
+                                    color: primaryColor,
+                                    height: 36,
+                                    minWidth: 74,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 14,
+                                    ),
                                     onTap: () => _handleAssessmentAction(
                                       isUnlocked: isUnlocked,
                                     ),
-                                    child: Container(
-                                      height: 36,
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 14,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: primaryColor,
-                                        borderRadius:
-                                            BorderRadius.circular(999),
-                                      ),
-                                      alignment: Alignment.center,
-                                      child: _isLoadingAssessment
-                                          ? const AcedexDotsLoader(
-                                              color: Colors.white,
-                                              dotSize: 3.5,
-                                              gap: 2.5,
-                                            )
-                                          : !isUnlocked
-                                              ? const Row(
-                                                  mainAxisSize:
-                                                      MainAxisSize.min,
-                                                  children: [
-                                                    HugeIcon(
-                                                      icon: HugeIcons
-                                                          .strokeRoundedLockKey,
-                                                      color: Colors.white,
-                                                      size: 13.5,
-                                                    ),
-                                                    SizedBox(width: 5),
-                                                    Text(
-                                                      'Unlock',
-                                                      style: TextStyle(
-                                                        fontSize: 12,
-                                                        fontWeight:
-                                                            FontWeight.w700,
-                                                        color: Colors.white,
-                                                      ),
-                                                    ),
-                                                  ],
-                                                )
-                                              : Text(
-                                                  widget.unit.assessmentScore !=
-                                                          null
-                                                      ? 'Retake'
-                                                      : 'Take Assessment',
-                                                  style: const TextStyle(
-                                                    fontSize: 12,
-                                                    fontWeight: FontWeight.w700,
-                                                    color: Colors.white,
-                                                  ),
+                                    child: !isUnlocked
+                                        ? const Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              HugeIcon(
+                                                icon: HugeIcons
+                                                    .strokeRoundedLockKey,
+                                                color: Colors.white,
+                                                size: 13.5,
+                                              ),
+                                              SizedBox(width: 5),
+                                              Text(
+                                                'Unlock',
+                                                style: TextStyle(
+                                                  fontSize: 12,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: Colors.white,
                                                 ),
-                                    ),
+                                              ),
+                                            ],
+                                          )
+                                        : Text(
+                                            widget.unit.assessmentScore != null
+                                                ? 'Retake'
+                                                : 'Take Assessment',
+                                            style: const TextStyle(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w700,
+                                              color: Colors.white,
+                                            ),
+                                          ),
                                   );
                                 },
                               ),

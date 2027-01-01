@@ -17,6 +17,7 @@ import { storeRoutes } from '../modules/store/store.routes';
 import challengeRoutes from '../modules/challenges/challenge.routes';
 import mockExamsRoutes from '../modules/mock-exams/mock-exams.routes';
 import { creditsRoutes } from '../modules/credits/credits.routes';
+import { avatarPresetsRoutes } from '../modules/avatar-presets/avatar-presets.routes';
 
 const router = Router();
 
@@ -73,5 +74,8 @@ router.use('/mock-exams', mockExamsRoutes);
 
 // Public Team & Beta Tester Credits
 router.use('/credits', creditsRoutes);
+
+// Public Gender-Scoped Profile Avatar Presets (Apple Memojis)
+router.use('/avatar-presets', avatarPresetsRoutes);
 
 export const v1Routes = router;

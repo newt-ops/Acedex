@@ -351,6 +351,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   CandidateAvatarPickerSheet.show(
                     context,
                     studentName: widget.user?.displayName ?? 'Student',
+                    gender: widget.user?.gender,
                     onShowToast: (msg) {
                       AcedexToast.show(
                         context,

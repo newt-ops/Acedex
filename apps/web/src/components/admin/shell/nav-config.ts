@@ -5,6 +5,7 @@ import {
   HeartHandshake,
   LayoutGrid,
   ShieldCheck,
+  Smile,
   Store,
   Users,
   type LucideIcon,
@@ -38,6 +39,7 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
   { href: '/admin/notes', label: 'Notes', icon: BookOpenText, badgeKey: 'pendingNotes' },
   { href: '/admin/ads', label: 'Ads', icon: BarChart3 },
   { href: '/admin/credits', label: 'Credits', icon: HeartHandshake },
+  { href: '/admin/presets', label: 'Presets', icon: Smile },
   { href: '/admin/audit', label: 'Audit Logs', icon: ShieldCheck },
 ];
 
@@ -78,6 +80,9 @@ export function resolveAdminPageMeta(pathname: string | null): AdminPageMeta {
   }
   if (pathname.startsWith('/admin/credits')) {
     return { title: 'Credits', crumbs: [{ label: 'Credits' }] };
+  }
+  if (pathname.startsWith('/admin/presets')) {
+    return { title: 'Presets', crumbs: [{ label: 'Presets' }] };
   }
   if (pathname.startsWith('/admin/questions')) {
     return { title: 'Questions', crumbs: [{ label: 'Questions' }] };

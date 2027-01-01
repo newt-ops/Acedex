@@ -93,14 +93,22 @@ void main() {
     expect(loginCalls, 1);
     expect(storage.sessionExpiredNotifier.value, isFalse);
     expect(await storage.getToken(), 'fresh-access-token');
-    expect(storage.avatarNotifier.value.presetId, 'scholar');
+    expect(storage.avatarNotifier.value.presetId, 'default');
   });
 
-  test('StudentAvatar serializes and restores preset and base64 custom avatars', () {
-    const presetAvatar = StudentAvatar.preset('atom');
+  test('StudentAvatar serializes and restores memoji preset and base64 custom avatars', () {
+    const presetAvatar = StudentAvatar.memoji(
+      id: 'memoji_male_1',
+      imageUrl: 'https://cdn.alpha-cut.com/acedex/presets/avatars/male/memoji1.png',
+    );
     final presetUrl = presetAvatar.toAvatarUrl();
-    expect(presetUrl, 'preset:atom');
-    expect(StudentAvatar.fromAvatarUrl(presetUrl), presetAvatar);
+    expect(presetUrl, 'https://cdn.alpha-cut.com/acedex/presets/avatars/male/memoji1.png');
+    expect(StudentAvatar.fromAvatarUrl(presetUrl).imageUrl, presetUrl);
+
+    expect(
+      StudentAvatar.fromAvatarUrl('preset:scholar'),
+      StudentAvatar.defaultInitials,
+    );
 
     const customAvatar = StudentAvatar.custom(dataBase64: 'YWJjMTIz');
     final customUrl = customAvatar.toAvatarUrl();
