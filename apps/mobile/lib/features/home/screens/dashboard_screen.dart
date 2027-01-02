@@ -1,21 +1,20 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../core/config/feature_flags.dart';
+import '../../../core/economy/economy.dart';
 import '../../../core/models/user_profile.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/api_endpoints.dart';
 import '../../../core/offline/offline_outbox_service.dart';
 import '../../../core/offline/offline_vault_service.dart';
 import '../../../core/storage/auth_storage.dart';
+import '../../../core/storage/home_launch_snapshot.dart';
 import '../../../core/ui/feedback/acedex_skeleton.dart';
 import '../../../core/ui/feedback/acedex_toast.dart';
 import '../../progress/models/progress_models.dart';
 import '../../challenges/models/challenge_models.dart';
 import '../../challenges/screens/challenge_calendar_screen.dart';
 import '../../challenges/services/challenge_service.dart';
-import '../../learning/models/learning_models.dart';
-import '../../learning/services/learning_service.dart';
-import '../../learning/widgets/next_action_strip.dart';
 import '../models/dashboard_data.dart';
 import '../widgets/curriculum_bento_grid.dart';
 import '../widgets/formula_flashcards_carousel.dart';
@@ -205,114 +204,217 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Future<void> _hydrateDashboard({required bool showSkeleton}) async {
-    if (showSkeleton && mounted && !_isHydrating) {
-      setState(() => _isHydrating = true);
-    }
+    final sw = Stopwatch()..start();
 
     int nextTotalUnits = _totalUnits;
     int nextUnitsMastered = _unitsMastered;
     double nextAccuracyPct = _accuracyPct;
     DateTime nextExamDate = _examDate;
     List<StudyTaskItem>? nextTasks;
+    bool paintedFromSnapshot = false;
 
-    Future<void> loadLocal() async {
-      await Future.wait([
-        AuthStorage.instance.getCompletedUnits(),
-        AuthStorage.instance.loadDailyFocus(),
-        if (widget.initialTasks == null)
-          AuthStorage.instance.getStudyTasks(_taskStorageKey).then((cached) {
-            if (cached != null && cached.isNotEmpty) {
-              nextTasks ??= cached.map(StudyTaskItem.fromJson).toList();
-            }
-          }),
-        ChallengeService.instance.loadCached(userKey: _taskStorageKey),
-        LearningService.instance.loadCached(),
-      ]);
-      unawaited(LearningService.instance.refreshNextActions());
-    }
-
-    Future<void> fetchPulse() async {
-      try {
-        final pulseRes = await ApiClient.instance
-            .get(ApiEndpoints.curriculumPulse, requiresAuth: true)
-            .timeout(const Duration(seconds: 7));
-        final data = pulseRes['data'] ?? pulseRes;
-        nextTotalUnits = (data['totalUnits'] as num?)?.toInt() ?? nextTotalUnits;
-        nextUnitsMastered =
-            (data['unitsMastered'] as num?)?.toInt() ?? nextUnitsMastered;
-        nextAccuracyPct = (data['accuracy'] as num?)?.toDouble() ?? nextAccuracyPct;
-      } catch (_) {
-        final cachedSubjects = await OfflineVaultService.instance.getSubjects(
-          stream: widget.user?.stream,
-        );
-        if (cachedSubjects != null &&
-            cachedSubjects.isNotEmpty &&
-            nextTotalUnits <= 0) {
-          nextTotalUnits = cachedSubjects.length * 10;
-        }
+    // 1. Instant local snapshot paint (< 10ms) — avoids blocking skeleton on returning launches
+    final localResults = await Future.wait<dynamic>([
+      AuthStorage.instance.getCompletedUnits(),
+      AuthStorage.instance.loadDailyFocus(),
+      HomeLaunchSnapshot.load(_taskStorageKey),
+      if (widget.initialTasks == null)
+        AuthStorage.instance.getStudyTasks(_taskStorageKey),
+      ChallengeService.instance.loadCached(userKey: _taskStorageKey),
+    ]);
+    final snapshot = localResults[2] as HomeLaunchSnapshot?;
+    if (widget.initialTasks == null && localResults.length > 3) {
+      final cachedTasks = localResults[3];
+      if (cachedTasks is List<Map<String, dynamic>> && cachedTasks.isNotEmpty) {
+        nextTasks = cachedTasks.map(StudyTaskItem.fromJson).toList();
       }
     }
 
-    Future<void> fetchCountdown() async {
-      try {
-        final countdownRes = await ApiClient.instance
-            .get(ApiEndpoints.examCountdown, requiresAuth: false)
-            .timeout(const Duration(seconds: 7));
-        final data = countdownRes['data'] ?? countdownRes;
-        final targetStr = data['targetDate'] as String?;
-        if (targetStr != null) {
-          final parsed = DateTime.tryParse(targetStr);
-          if (parsed != null) nextExamDate = parsed;
-        }
-      } catch (_) {
-        // Offline fallback keeps current/default exam date
+    if (snapshot != null && showSkeleton && widget.reloadToken == 0) {
+      paintedFromSnapshot = true;
+      nextUnitsMastered = snapshot.unitsMastered;
+      nextTotalUnits = snapshot.totalUnits > 0 ? snapshot.totalUnits : nextTotalUnits;
+      nextAccuracyPct = snapshot.accuracyPct;
+      if (snapshot.examDateIso != null) {
+        final parsed = DateTime.tryParse(snapshot.examDateIso!);
+        if (parsed != null) nextExamDate = parsed;
       }
+      if (widget.initialTasks == null && nextTasks == null && snapshot.tasks.isNotEmpty) {
+        nextTasks = snapshot.tasks.map(StudyTaskItem.fromJson).toList();
+      }
+      EconomyService.instance.coinBalanceNotifier.value = snapshot.walletBalance;
+
+      if (!mounted) return;
+      setState(() {
+        _totalUnits = nextTotalUnits;
+        _unitsMastered = nextUnitsMastered;
+        _accuracyPct = nextAccuracyPct;
+        _examDate = nextExamDate;
+        if (nextTasks != null) _tasks = nextTasks!;
+        _isHydrating = false;
+      });
+      if (!_didNotifyInitialHydrated) {
+        _didNotifyInitialHydrated = true;
+        widget.onHydrated?.call();
+      }
+    } else if (showSkeleton && mounted && !_isHydrating) {
+      setState(() => _isHydrating = true);
     }
 
-    Future<void> fetchTasks() async {
-      if (widget.initialTasks != null) return;
-      try {
-        final tasksRes = await ApiClient.instance
-            .get(ApiEndpoints.progressTasks, requiresAuth: true)
-            .timeout(const Duration(seconds: 7));
-        final data = tasksRes['data'] ?? tasksRes;
-        final rawTasks = data is Map<String, dynamic> ? data['tasks'] : null;
-        if (rawTasks is List) {
-          final remoteTasks = rawTasks
-              .whereType<Map<String, dynamic>>()
-              .map(StudyTaskItem.fromJson)
-              .where((t) => t.title.isNotEmpty)
-              .toList();
-          if (remoteTasks.isNotEmpty) {
-            nextTasks = remoteTasks;
-            await AuthStorage.instance.saveStudyTasks(
-              _taskStorageKey,
-              remoteTasks.map((t) => t.toJson()).toList(),
-            );
-          } else if (_tasks.isNotEmpty) {
-            unawaited(_persistAndSyncStudyTasks());
+    // 2. Single round-trip startup bootstrap (replaces 5 separate HTTP calls)
+    bool bootstrapped = false;
+    try {
+      final res = await ApiClient.instance
+          .get(ApiEndpoints.bootstrap, requiresAuth: true)
+          .timeout(const Duration(seconds: 7));
+      final data = res['data'];
+      if (data is Map<String, dynamic>) {
+        bootstrapped = true;
+
+        final pulse = data['pulse'];
+        if (pulse is Map<String, dynamic>) {
+          nextTotalUnits = (pulse['totalUnits'] as num?)?.toInt() ?? nextTotalUnits;
+          nextUnitsMastered = (pulse['unitsMastered'] as num?)?.toInt() ?? nextUnitsMastered;
+          nextAccuracyPct = (pulse['accuracy'] as num?)?.toDouble() ?? nextAccuracyPct;
+        }
+
+        final countdown = data['examCountdown'];
+        if (countdown is Map<String, dynamic>) {
+          final targetStr = countdown['targetDate'] as String?;
+          if (targetStr != null) {
+            final parsed = DateTime.tryParse(targetStr);
+            if (parsed != null) nextExamDate = parsed;
           }
         }
-      } catch (_) {
-        // Offline fallback keeps cached tasks
+
+        final walletJson = data['wallet'];
+        if (walletJson is Map<String, dynamic>) {
+          final walletOverview = WalletOverview.fromJson(walletJson);
+          EconomyService.instance.coinBalanceNotifier.value = walletOverview.balance;
+          EconomyService.instance.walletNotifier.value = walletOverview;
+          if (walletOverview.unlockedAssessmentUnits.isNotEmpty) {
+            unawaited(
+              AuthStorage.instance.addUnlockedAssessmentUnits(
+                walletOverview.unlockedAssessmentUnits,
+              ),
+            );
+          }
+        }
+
+        if (widget.initialTasks == null) {
+          final rawTasks = data['tasks'];
+          if (rawTasks is List) {
+            final remoteTasks = rawTasks
+                .whereType<Map<String, dynamic>>()
+                .map(StudyTaskItem.fromJson)
+                .where((t) => t.title.isNotEmpty)
+                .toList();
+            if (remoteTasks.isNotEmpty) {
+              nextTasks = remoteTasks;
+              unawaited(
+                AuthStorage.instance.saveStudyTasks(
+                  _taskStorageKey,
+                  remoteTasks.map((t) => t.toJson()).toList(),
+                ),
+              );
+            }
+          }
+        }
+
+        final userJson = data['user'];
+        if (userJson is Map<String, dynamic>) {
+          unawaited(
+            AuthStorage.instance.saveProfile(UserProfile.fromJson(userJson)),
+          );
+        }
+
+        // Persist lightweight snapshot for instant next launch
+        final wallet = EconomyService.instance.walletNotifier.value;
+        unawaited(
+          HomeLaunchSnapshot.save(
+            _taskStorageKey,
+            HomeLaunchSnapshot(
+              unitsMastered: nextUnitsMastered,
+              totalUnits: nextTotalUnits,
+              accuracyPct: nextAccuracyPct,
+              examDateIso: nextExamDate.toIso8601String(),
+              walletBalance: wallet?.balance ?? EconomyService.instance.coinBalanceNotifier.value,
+              masteryXp: wallet?.masteryXp ?? 0,
+              level: wallet?.level.level ?? 1,
+              levelTitle: wallet?.level.title ?? 'Starter',
+              currentStreak: (data['streak'] is Map<String, dynamic>)
+                  ? ((data['streak']['currentStreak'] as num?)?.toInt() ?? 0)
+                  : 0,
+              tasks: (nextTasks ?? _tasks).map((t) => t.toJson()).toList(),
+              cachedAtIso: DateTime.now().toIso8601String(),
+            ),
+          ),
+        );
       }
+    } catch (_) {
+      // Fallback gracefully when bootstrap endpoint is unreachable / older API
     }
 
-    Future<void> refreshChallenges() async {
-      try {
-        await ChallengeService.instance
-            .refreshFromServer(userKey: _taskStorageKey)
-            .timeout(const Duration(seconds: 7));
-      } catch (_) {}
+    if (!bootstrapped && !paintedFromSnapshot) {
+      // Backwards-compatible parallel fallback for legacy API or tests mocking individual endpoints
+      await Future.wait([
+        (() async {
+          try {
+            final pulseRes = await ApiClient.instance
+                .get(ApiEndpoints.curriculumPulse, requiresAuth: true)
+                .timeout(const Duration(seconds: 7));
+            final data = pulseRes['data'] ?? pulseRes;
+            nextTotalUnits = (data['totalUnits'] as num?)?.toInt() ?? nextTotalUnits;
+            nextUnitsMastered = (data['unitsMastered'] as num?)?.toInt() ?? nextUnitsMastered;
+            nextAccuracyPct = (data['accuracy'] as num?)?.toDouble() ?? nextAccuracyPct;
+          } catch (_) {
+            final cachedSubjects = await OfflineVaultService.instance.getSubjects(
+              stream: widget.user?.stream,
+            );
+            if (cachedSubjects != null && cachedSubjects.isNotEmpty && nextTotalUnits <= 0) {
+              nextTotalUnits = cachedSubjects.length * 10;
+            }
+          }
+        })(),
+        (() async {
+          try {
+            final countdownRes = await ApiClient.instance
+                .get(ApiEndpoints.examCountdown, requiresAuth: false)
+                .timeout(const Duration(seconds: 7));
+            final data = countdownRes['data'] ?? countdownRes;
+            final targetStr = data['targetDate'] as String?;
+            if (targetStr != null) {
+              final parsed = DateTime.tryParse(targetStr);
+              if (parsed != null) nextExamDate = parsed;
+            }
+          } catch (_) {}
+        })(),
+        (() async {
+          if (widget.initialTasks != null) return;
+          try {
+            final tasksRes = await ApiClient.instance
+                .get(ApiEndpoints.progressTasks, requiresAuth: true)
+                .timeout(const Duration(seconds: 7));
+            final data = tasksRes['data'] ?? tasksRes;
+            final rawTasks = data is Map<String, dynamic> ? data['tasks'] : null;
+            if (rawTasks is List) {
+              final remoteTasks = rawTasks
+                  .whereType<Map<String, dynamic>>()
+                  .map(StudyTaskItem.fromJson)
+                  .where((t) => t.title.isNotEmpty)
+                  .toList();
+              if (remoteTasks.isNotEmpty) {
+                nextTasks = remoteTasks;
+                await AuthStorage.instance.saveStudyTasks(
+                  _taskStorageKey,
+                  remoteTasks.map((t) => t.toJson()).toList(),
+                );
+              }
+            }
+          } catch (_) {}
+        })(),
+      ]);
     }
-
-    await Future.wait([
-      loadLocal(),
-      fetchPulse(),
-      fetchCountdown(),
-      fetchTasks(),
-      refreshChallenges(),
-    ]);
 
     if (!mounted) return;
     setState(() {
@@ -323,6 +425,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
       if (nextTasks != null) _tasks = nextTasks!;
       _isHydrating = false;
     });
+
+    debugPrint('[Startup] Home hydrated in ${sw.elapsedMilliseconds}ms (snapshot=$paintedFromSnapshot, bootstrap=$bootstrapped)');
 
     if (!_didNotifyInitialHydrated) {
       _didNotifyInitialHydrated = true;
@@ -489,28 +593,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       ? trackCompletedCount
                       : _unitsMastered;
 
-                  return CurriculumBentoGrid(
-                    unitsMastered: effectiveUnitsMastered,
-                    totalUnits: _totalUnits,
-                    accuracyPercentage: _accuracyPct,
-                    focusMinutes: _calculatedFocusMinutes,
-                    focusGoalMinutes: _calculatedFocusGoalMinutes,
-                    standingIsAllTime: _standingIsAllTime,
-                    onToggleStanding: _onToggleStanding,
-                  );
-                },
-              ),
-              ValueListenableBuilder<NextActionsSummary?>(
-                valueListenable: LearningService.instance.summaryNotifier,
-                builder: (context, summary, _) {
-                  final actions = summary?.actions ?? const <NextBestActionItem>[];
-                  if (actions.isEmpty) return const SizedBox.shrink();
-                  return Padding(
-                    padding: const EdgeInsets.only(top: 14),
-                    child: NextActionStrip(
-                      actions: actions,
-                      onTapAction: (_) => widget.onNavigateToStudy?.call(),
-                    ),
+                  return ValueListenableBuilder<WalletOverview?>(
+                    valueListenable: EconomyService.instance.walletNotifier,
+                    builder: (context, wallet, _) {
+                      return CurriculumBentoGrid(
+                        unitsMastered: effectiveUnitsMastered,
+                        totalUnits: _totalUnits,
+                        accuracyPercentage: _accuracyPct,
+                        focusMinutes: _calculatedFocusMinutes,
+                        focusGoalMinutes: _calculatedFocusGoalMinutes,
+                        standingIsAllTime: _standingIsAllTime,
+                        standingXp: wallet?.masteryXp ?? 0,
+                        onToggleStanding: _onToggleStanding,
+                      );
+                    },
                   );
                 },
               ),

@@ -1,7 +1,8 @@
 import { Response } from 'express';
-import { SpendCoinsRequest } from '@acedex/contracts';
+import { ClaimAchievementRequest, SpendCoinsRequest } from '@acedex/contracts';
 import { AuthenticatedRequest } from '../../middleware/auth.middleware';
 import { EconomyService } from './economy.service';
+import { AchievementsService } from './achievements.service';
 import { sendSuccess } from '../../common/utils/response';
 
 export class EconomyController {
@@ -27,6 +28,31 @@ export class EconomyController {
   ): Promise<Response> {
     const payload = req.body as SpendCoinsRequest;
     const data = await EconomyService.spendCoins(req.user!.id, payload);
+    return sendSuccess(res, data, 200);
+  }
+
+  /**
+   * GET /api/v1/economy/achievements
+   * Returns student XP level progression and all achievements with claim status
+   */
+  public static async getAchievements(
+    req: AuthenticatedRequest,
+    res: Response
+  ): Promise<Response> {
+    const data = await AchievementsService.getAchievements(req.user!.id);
+    return sendSuccess(res, data, 200);
+  }
+
+  /**
+   * POST /api/v1/economy/achievements/claim
+   * Atomically claims an unlocked achievement's AC and XP reward
+   */
+  public static async claimAchievement(
+    req: AuthenticatedRequest,
+    res: Response
+  ): Promise<Response> {
+    const payload = req.body as ClaimAchievementRequest;
+    const data = await AchievementsService.claimAchievement(req.user!.id, payload.key);
     return sendSuccess(res, data, 200);
   }
 }

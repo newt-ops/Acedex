@@ -34,22 +34,24 @@ void main() async {
   );
 
   final storage = AuthStorage.instance;
-  await OfflineVaultService.instance.initMetadata();
-  final token = await storage.getToken();
-  final profile = await storage.getProfile();
-  final hasSeenOnboarding = await storage.hasSeenOnboarding();
-  final hasSeenSplash = await storage.hasSeenSplash();
-  final lastPhone = await storage.getLastPhone() ?? profile?.phone;
-  final pinLockEnabled = await storage.isAppPinLockEnabled();
-  if (await storage.isDailyReminderEnabled()) {
-    final t = await storage.getDailyReminderTime();
-    await DailyReminderService.instance.scheduleDailyReminder(
-      hour: t.hour,
-      minute: t.minute,
-    );
-  }
+  final results = await Future.wait<dynamic>([
+    storage.getToken(),
+    storage.getProfile(),
+    storage.hasSeenOnboarding(),
+    storage.hasSeenSplash(),
+    storage.getLastPhone(),
+    storage.isAppPinLockEnabled(),
+    SharedPreferences.getInstance(),
+  ]);
 
-  final prefs = await SharedPreferences.getInstance();
+  final token = results[0] as String?;
+  final profile = results[1] as UserProfile?;
+  final hasSeenOnboarding = results[2] as bool;
+  final hasSeenSplash = results[3] as bool;
+  final lastPhone = (results[4] as String?) ?? profile?.phone;
+  final pinLockEnabled = results[5] as bool;
+  final prefs = results[6] as SharedPreferences;
+
   final hasSeenBetaNotice = FeatureFlags.isBetaBuild
       ? (prefs.getBool(kBetaNoticeSeenPrefKey) ?? false)
       : true;
@@ -72,6 +74,22 @@ void main() async {
       requirePinOnLaunch: pinLockEnabled,
     ),
   );
+
+  // Defer non-critical platform channel & vault metadata warm-up until after Frame 1
+  WidgetsBinding.instance.addPostFrameCallback((_) async {
+    try {
+      await OfflineVaultService.instance.initMetadata();
+      if (await storage.isDailyReminderEnabled()) {
+        final t = await storage.getDailyReminderTime();
+        await DailyReminderService.instance.scheduleDailyReminder(
+          hour: t.hour,
+          minute: t.minute,
+        );
+      }
+    } catch (_) {
+      // Never crash post-frame warm-up
+    }
+  });
 }
 
 class AcedexApp extends StatelessWidget {

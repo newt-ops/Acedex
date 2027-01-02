@@ -36,7 +36,7 @@ class CurriculumBentoGrid extends StatelessWidget {
     this.onQuickLogFocus,
     required this.standingIsAllTime,
     required this.onToggleStanding,
-    this.standingXp = 2480,
+    this.standingXp = 0,
     this.unitsSparkline,
     this.accuracySparkline,
     this.focusSparkline,
@@ -79,7 +79,7 @@ class CurriculumBentoGrid extends StatelessWidget {
         ? null
         : '${delta > 0 ? '+' : ''}${delta.toStringAsFixed(1)}%';
 
-    final standingXpLabel = standingIsAllTime ? '18,940 XP' : '2,480 XP';
+    final standingXpLabel = '$standingXp XP';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

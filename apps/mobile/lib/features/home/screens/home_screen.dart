@@ -37,12 +37,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       GlobalKey<AcedexBottomNavBarState>();
   int _currentIndex = 0;
   final List<int> _reloadTokens = [0, 0, 0, 0, 0];
+  final Set<int> _mountedTabs = {0};
 
   bool _handlingSessionExpiry = false;
   bool _initialStreakChecked = false;
   String? _lastCheckedStreakDate;
   Timer? _silentSyncTimer;
   Timer? _midnightStreakTimer;
+  Timer? _deferredWarmupTimer;
 
   void _triggerSilentSync() {
     unawaited(OfflineOutboxService.instance.flushQueue());
@@ -73,16 +75,20 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     AuthStorage.instance.sessionExpiredNotifier.addListener(_onSessionExpired);
-    unawaited(AuthService().getProfile());
-    _triggerSilentSync();
     _scheduleMidnightStreakTimer();
     _silentSyncTimer = Timer.periodic(const Duration(seconds: 90), (_) {
       if (!mounted) return;
       _triggerSilentSync();
     });
-    unawaited(AcedexAdsService.instance.warmUp());
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    // Defer non-critical warm-ups (ads SDK, app update, vault sync, outbox flush)
+    // by 2s so Home bootstrap gets 100% of startup bandwidth on slow networks.
+    _deferredWarmupTimer = Timer(const Duration(seconds: 2), () {
+      if (!mounted) return;
+      _triggerSilentSync();
+      unawaited(AcedexAdsService.instance.warmUp());
       unawaited(_checkAppUpdate());
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
       unawaited(_handleNotificationDeepLink());
     });
     DailyReminderService.instance.setNotificationRouteListener((route) {
@@ -96,6 +102,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void dispose() {
     _silentSyncTimer?.cancel();
     _midnightStreakTimer?.cancel();
+    _deferredWarmupTimer?.cancel();
     DailyReminderService.instance.setNotificationRouteListener(null);
     WidgetsBinding.instance.removeObserver(this);
     AuthStorage.instance.sessionExpiredNotifier.removeListener(
@@ -310,8 +317,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       return;
     }
 
-    // Instant tab switch with zero reload and state preservation
+    // Instant tab switch with lazy first-mount and state preservation thereafter
     setState(() {
+      _mountedTabs.add(index);
       _currentIndex = index;
     });
     if (index == 0 && _lastCheckedStreakDate != _localDateKey()) {
@@ -373,23 +381,31 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               onNavigateToStudy: () => _navigateToTab(1),
               onNavigateToAiStudy: () => _navigateToTab(2),
             ),
-            StudyScreen(
-              user: widget.user,
-              reloadToken: _reloadTokens[1],
-            ),
-            AiStudyScreen(
-              user: widget.user,
-              reloadToken: _reloadTokens[2],
-            ),
-            ProgressScreen(
-              user: widget.user,
-              reloadToken: _reloadTokens[3],
-            ),
-            ProfileScreen(
-              user: widget.user,
-              reloadToken: _reloadTokens[4],
-              onSignOut: () => _signOut(context),
-            ),
+            _mountedTabs.contains(1)
+                ? StudyScreen(
+                    user: widget.user,
+                    reloadToken: _reloadTokens[1],
+                  )
+                : const SizedBox.shrink(),
+            _mountedTabs.contains(2)
+                ? AiStudyScreen(
+                    user: widget.user,
+                    reloadToken: _reloadTokens[2],
+                  )
+                : const SizedBox.shrink(),
+            _mountedTabs.contains(3)
+                ? ProgressScreen(
+                    user: widget.user,
+                    reloadToken: _reloadTokens[3],
+                  )
+                : const SizedBox.shrink(),
+            _mountedTabs.contains(4)
+                ? ProfileScreen(
+                    user: widget.user,
+                    reloadToken: _reloadTokens[4],
+                    onSignOut: () => _signOut(context),
+                  )
+                : const SizedBox.shrink(),
           ],
         ),
         bottomNavigationBar: SafeArea(

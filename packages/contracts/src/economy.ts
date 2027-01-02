@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { RewardType } from './ads';
+import { LevelProgressData } from './achievements';
 
 // ==========================================
 // Ace Coins Economy & Store Contracts
@@ -30,12 +31,24 @@ export type CoinTransactionType =
   | 'earn_ad'
   | 'spend';
 
+export type CoinTxCategory =
+  | 'streak'
+  | 'ad'
+  | 'welcome'
+  | 'assessment'
+  | 'mock'
+  | 'recovery'
+  | 'achievement'
+  | 'spend';
+
 export interface CoinTransactionItem {
   id: string;
   type: CoinTransactionType;
   amount: number; // positive for earn, negative for spend
   balanceAfter: number;
   reason: string;
+  subtitle?: string;
+  txCategory?: CoinTxCategory;
   itemKey?: EconomyStoreItemKey;
   milestoneKey?: string;
   createdAt: string;
@@ -66,6 +79,7 @@ export interface WalletOverviewResponse {
   assessmentCost: number;
   masteryXp?: number;
   readinessTier?: string;
+  level?: LevelProgressData;
   aiPlanPasses: number;
   assessmentPasses: number;
   unlockedAssessmentUnits?: string[];

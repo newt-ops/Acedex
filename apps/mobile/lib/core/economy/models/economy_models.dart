@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import '../../ads/models/acedex_ad_models.dart';
+import '../../../features/achievements/models/achievement_models.dart';
 
 @immutable
 class CoinTransactionItem {
@@ -8,6 +9,8 @@ class CoinTransactionItem {
   final int amount;
   final int balanceAfter;
   final String reason;
+  final String subtitle;
+  final String txCategory;
   final String? itemKey;
   final String? milestoneKey;
   final String createdAt;
@@ -18,6 +21,8 @@ class CoinTransactionItem {
     required this.amount,
     required this.balanceAfter,
     required this.reason,
+    this.subtitle = '',
+    this.txCategory = '',
     this.itemKey,
     this.milestoneKey,
     required this.createdAt,
@@ -26,12 +31,71 @@ class CoinTransactionItem {
   bool get isEarn => amount >= 0;
 
   factory CoinTransactionItem.fromJson(Map<String, dynamic> json) {
+    final rawReason = (json['reason'] as String? ?? '').trim();
+    final type = json['type'] as String? ?? 'earn_milestone';
+    final mk = json['milestoneKey'] as String? ?? '';
+    final serverSubtitle = (json['subtitle'] as String? ?? '').trim();
+    final serverCategory = (json['txCategory'] as String? ?? '').trim();
+
+    // Strip any legacy parenthetical text (e.g. "(2027-01-02)" or "(+10 AC)")
+    final cleanReason = rawReason
+        .replaceAll(RegExp(r'\s*\([^)]*\)\s*'), ' ')
+        .replaceAll('— First Study Steps', '')
+        .replaceAll('Watched Rewarded Ad', 'Rewarded Ad')
+        .trim();
+
+    String resolvedCategory = serverCategory;
+    if (resolvedCategory.isEmpty) {
+      if (type == 'earn_ad' || cleanReason.toLowerCase().contains('ad')) {
+        resolvedCategory = 'ad';
+      } else if (mk.startsWith('STREAK') ||
+          cleanReason.toLowerCase().contains('streak')) {
+        resolvedCategory = 'streak';
+      } else if (type == 'earn_welcome' || mk == 'WELCOME_BONUS') {
+        resolvedCategory = 'welcome';
+      } else if (mk.startsWith('ACH:')) {
+        resolvedCategory = 'achievement';
+      } else if (cleanReason.toLowerCase().contains('recovery')) {
+        resolvedCategory = 'recovery';
+      } else if (mk.startsWith('MOCK:')) {
+        resolvedCategory = 'mock';
+      } else if (mk.startsWith('ASSESS:') || mk.startsWith('REVIEW:')) {
+        resolvedCategory = 'assessment';
+      } else if (type == 'spend') {
+        resolvedCategory = 'spend';
+      } else {
+        resolvedCategory = 'assessment';
+      }
+    }
+
+    String resolvedSubtitle = serverSubtitle;
+    if (resolvedSubtitle.isEmpty) {
+      switch (resolvedCategory) {
+        case 'ad':
+          resolvedSubtitle = 'Video reward';
+          break;
+        case 'streak':
+          resolvedSubtitle = 'Check-in reward';
+          break;
+        case 'welcome':
+          resolvedSubtitle = 'Starter credit';
+          break;
+        case 'achievement':
+          resolvedSubtitle = 'Achievement reward';
+          break;
+        default:
+          resolvedSubtitle = '';
+      }
+    }
+
     return CoinTransactionItem(
       id: json['id'] as String? ?? '',
-      type: json['type'] as String? ?? 'earn_milestone',
+      type: type,
       amount: (json['amount'] as num?)?.toInt() ?? 0,
       balanceAfter: (json['balanceAfter'] as num?)?.toInt() ?? 0,
-      reason: json['reason'] as String? ?? '',
+      reason: cleanReason.isEmpty ? 'Ace Coins' : cleanReason,
+      subtitle: resolvedSubtitle,
+      txCategory: resolvedCategory,
       itemKey: json['itemKey'] as String?,
       milestoneKey: json['milestoneKey'] as String?,
       createdAt: json['createdAt'] as String? ?? '',
@@ -92,6 +156,7 @@ class WalletOverview {
   final int assessmentCost;
   final int masteryXp;
   final String readinessTier;
+  final LevelProgressData level;
   final int aiPlanPasses;
   final int assessmentPasses;
   final List<String> unlockedAssessmentUnits;
@@ -105,14 +170,15 @@ class WalletOverview {
     this.balance = 25,
     this.lifetimeEarned = 25,
     this.lifetimeSpent = 0,
-    this.dailyCoinAdsRemaining = 5,
-    this.dailyCoinAdsLimit = 5,
+    this.dailyCoinAdsRemaining = 10,
+    this.dailyCoinAdsLimit = 10,
     this.dailyCoinAdsCooldownSeconds = 0,
     this.nextCoinAdAvailableAt,
     this.coinsPerAd = 10,
     this.assessmentCost = 15,
     this.masteryXp = 0,
     this.readinessTier = 'Starter',
+    this.level = const LevelProgressData(),
     this.aiPlanPasses = 0,
     this.assessmentPasses = 0,
     this.unlockedAssessmentUnits = const [],
@@ -129,8 +195,8 @@ class WalletOverview {
       lifetimeEarned: (json['lifetimeEarned'] as num?)?.toInt() ?? 25,
       lifetimeSpent: (json['lifetimeSpent'] as num?)?.toInt() ?? 0,
       dailyCoinAdsRemaining:
-          (json['dailyCoinAdsRemaining'] as num?)?.toInt() ?? 5,
-      dailyCoinAdsLimit: (json['dailyCoinAdsLimit'] as num?)?.toInt() ?? 5,
+          (json['dailyCoinAdsRemaining'] as num?)?.toInt() ?? 10,
+      dailyCoinAdsLimit: (json['dailyCoinAdsLimit'] as num?)?.toInt() ?? 10,
       dailyCoinAdsCooldownSeconds:
           (json['dailyCoinAdsCooldownSeconds'] as num?)?.toInt() ?? 0,
       nextCoinAdAvailableAt: json['nextCoinAdAvailableAt'] as String?,
@@ -138,6 +204,12 @@ class WalletOverview {
       assessmentCost: (json['assessmentCost'] as num?)?.toInt() ?? 15,
       masteryXp: (json['masteryXp'] as num?)?.toInt() ?? 0,
       readinessTier: json['readinessTier'] as String? ?? 'Starter',
+      level: json['level'] is Map<String, dynamic>
+          ? LevelProgressData.fromJson(json['level'] as Map<String, dynamic>)
+          : LevelProgressData(
+              totalXp: (json['masteryXp'] as num?)?.toInt() ?? 0,
+              title: json['readinessTier'] as String? ?? 'Starter',
+            ),
       aiPlanPasses: (json['aiPlanPasses'] as num?)?.toInt() ?? 0,
       assessmentPasses: (json['assessmentPasses'] as num?)?.toInt() ?? 0,
       unlockedAssessmentUnits:

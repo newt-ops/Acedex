@@ -19,6 +19,7 @@ import mockExamsRoutes from '../modules/mock-exams/mock-exams.routes';
 import { creditsRoutes } from '../modules/credits/credits.routes';
 import { avatarPresetsRoutes } from '../modules/avatar-presets/avatar-presets.routes';
 import { learningRoutes } from '../modules/learning/learning.routes';
+import { bootstrapRoutes } from '../modules/bootstrap/bootstrap.routes';
 
 const router = Router();
 
@@ -78,6 +79,9 @@ router.use('/credits', creditsRoutes);
 
 // Public Gender-Scoped Profile Avatar Presets (Apple Memojis)
 router.use('/avatar-presets', avatarPresetsRoutes);
+
+// Single round-trip cold-start bootstrap for Home
+router.use('/bootstrap', bootstrapRoutes);
 
 // AcedexCore Learning Algorithm (Next-Best-Action, Spaced Review, Adaptive Drill)
 router.use('/learning', learningRoutes);

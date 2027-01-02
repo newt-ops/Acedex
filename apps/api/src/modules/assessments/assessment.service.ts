@@ -279,7 +279,7 @@ export class AssessmentService {
           userId: userObjectId,
           milestoneKey: `ASSESS:${unit.code}`,
           amount: ACE_COINS_CONFIG.ASSESSMENT_PASS_REWARD,
-          reason: `Passed Unit Assessment (${unit.code} · ${percentage}%)`,
+          reason: 'Assessment Passed',
           metadata: { unitCode: unit.code, percentage, passed },
         });
         totalCoinsAwarded += assessAward.coinsAwarded;

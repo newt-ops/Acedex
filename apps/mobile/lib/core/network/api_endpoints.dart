@@ -7,6 +7,7 @@ class ApiEndpoints {
   static const String registerPhone = '/api/v1/auth/register-phone';
   static const String checkPhone = '/api/v1/auth/check-phone';
   static const String me = '/api/v1/auth/me';
+  static const String bootstrap = '/api/v1/bootstrap';
   static const String refresh = '/api/v1/auth/refresh';
   static const String mediaUpload = '/api/v1/media/upload';
 
@@ -48,6 +49,9 @@ class ApiEndpoints {
   // Ace Coins Economy & Rewards Store
   static const String economyWallet = '/api/v1/economy/wallet';
   static const String economySpend = '/api/v1/economy/spend';
+  static const String economyAchievements = '/api/v1/economy/achievements';
+  static const String economyClaimAchievement =
+      '/api/v1/economy/achievements/claim';
 
   // Live Progress & Performance Analytics
   static const String progressAnalytics = '/api/v1/progress/analytics';

@@ -1,11 +1,13 @@
 import { Types } from 'mongoose';
 import {
+  CoinTxCategory,
   EconomyStoreItem,
   EconomyStoreItemKey,
   SpendCoinsRequest,
   SpendCoinsResponse,
   WalletOverviewResponse,
 } from '@acedex/contracts';
+import { computeLevelFromXp } from './level.helper';
 import {
   IStudentProgressDocument,
   StudentProgressModel,
@@ -31,8 +33,8 @@ export const ACE_COINS_CONFIG = {
   DAILY_STREAK_REWARD: 5,
   SEVEN_DAY_STREAK_BONUS: 50,
   DEFAULT_COINS_PER_AD: 10,
-  DEFAULT_DAILY_COIN_ADS_LIMIT: 5,
-  DEFAULT_COIN_AD_COOLDOWN_MINUTES: 10,
+  DEFAULT_DAILY_COIN_ADS_LIMIT: 10,
+  DEFAULT_COIN_AD_COOLDOWN_MINUTES: 0,
   STREAK_REPAIR_EXPIRY_DAYS: 3,
   UNIT_ASSESSMENT_COST: 15,
   MOCK_EXAM_COST: 50,
@@ -41,21 +43,20 @@ export const ACE_COINS_CONFIG = {
   MISTAKE_RECOVERY_MAX_PER_ATTEMPT: 5,
   RECOVERY_BRIDGE_PASS_REWARD: 3,
   REVIEW_REMASTERY_REWARD: 2,
+  DAILY_STREAK_XP: 10,
+  AD_WATCH_XP: 5,
   UNIT_COMPLETE_XP: 10,
   MODULE_COMPLETE_XP: 25,
-  ASSESSMENT_PASS_XP: 20,
+  ASSESSMENT_PASS_XP: 25,
   ASSESSMENT_EFFORT_XP: 5,
+  MOCK_EXAM_PASS_XP: 50,
   RECOVERY_BRIDGE_XP: 15,
   REVIEW_REMASTERY_XP: 15,
   HINT_STEP2_COST: 2,
 } as const;
 
 export function getReadinessTierFromXp(xp: number): string {
-  if (xp >= 1500) return 'Exam Ready';
-  if (xp >= 700) return 'Honors';
-  if (xp >= 300) return 'Momentum';
-  if (xp >= 100) return 'Rising';
-  return 'Starter';
+  return computeLevelFromXp(xp).title;
 }
 
 const BASE_STORE_CATALOG: EconomyStoreItem[] = [
@@ -143,7 +144,8 @@ export class EconomyService {
       await CoinTransactionModel.syncIndexes();
       this._indexesVerified = true;
     } catch (err: any) {
-      logger.warn({ err: err?.message }, 'Could not verify coin transaction indexes');
+      logger.error({ err: err?.message }, 'Failed to verify coin transaction indexes; will retry');
+      this._indexesVerified = false;
     }
   }
 
@@ -205,7 +207,7 @@ export class EconomyService {
         type: 'earn_welcome',
         amount: ACE_COINS_CONFIG.WELCOME_BONUS,
         balanceAfter: progress.wallet.balance,
-        reason: 'Welcome Bonus — First Study Steps',
+        reason: 'Welcome Bonus',
         milestoneKey: 'WELCOME_BONUS',
       });
 
@@ -236,7 +238,7 @@ export class EconomyService {
           type: 'earn_welcome',
           amount: ACE_COINS_CONFIG.WELCOME_BONUS,
           balanceAfter: progress.wallet.balance,
-          reason: 'Welcome Bonus — First Study Steps',
+          reason: 'Welcome Bonus',
           milestoneKey: 'WELCOME_BONUS',
         });
       }
@@ -282,6 +284,8 @@ export class EconomyService {
         { $set: { 'policies.bonusCoins.coinsPerAd': ACE_COINS_CONFIG.DEFAULT_COINS_PER_AD } }
       );
     }
+    const rawDaily = policy?.dailyLimit;
+    const rawCooldown = policy?.cooldownMinutes;
     return {
       enabled: policy?.enabled ?? true,
       coinsPerAd:
@@ -289,12 +293,12 @@ export class EconomyService {
           ? ACE_COINS_CONFIG.DEFAULT_COINS_PER_AD
           : (policy?.coinsPerAd ?? ACE_COINS_CONFIG.DEFAULT_COINS_PER_AD),
       dailyLimit:
-        typeof policy?.dailyLimit === 'number' && policy.dailyLimit > 0
-          ? policy.dailyLimit
+        typeof rawDaily === 'number' && rawDaily > 0 && rawDaily !== 5
+          ? rawDaily
           : ACE_COINS_CONFIG.DEFAULT_DAILY_COIN_ADS_LIMIT,
       cooldownMinutes:
-        typeof policy?.cooldownMinutes === 'number' && policy.cooldownMinutes >= 0
-          ? policy.cooldownMinutes
+        typeof rawCooldown === 'number' && rawCooldown >= 0 && rawCooldown !== 10
+          ? rawCooldown
           : ACE_COINS_CONFIG.DEFAULT_COIN_AD_COOLDOWN_MINUTES,
     };
   }
@@ -398,7 +402,7 @@ export class EconomyService {
       type: 'earn_milestone',
       amount: reward,
       balanceAfter: updated.wallet.balance,
-      reason: `Mistake Recovery (${unitCode} · ${uniqueFresh.length} fixed)`,
+      reason: 'Mistake Recovery',
       metadata: { unitCode, recoveredCount: uniqueFresh.length },
     });
 
@@ -461,6 +465,23 @@ export class EconomyService {
   }): Promise<{ awarded: boolean; coinsAwarded: number; newCoinBalance: number }> {
     const progress = await this.ensureWalletInitialized(params.userId);
     const userObjectId = new Types.ObjectId(params.userId);
+
+    const existingTx = await CoinTransactionModel.exists({
+      userId: userObjectId,
+      milestoneKey: params.milestoneKey,
+    });
+    if (existingTx) {
+      // Self-heal rewardedMilestoneKeys so wallet state and ledger stay strictly consistent
+      await StudentProgressModel.updateOne(
+        { userId: userObjectId },
+        { $addToSet: { 'wallet.rewardedMilestoneKeys': params.milestoneKey } }
+      );
+      return {
+        awarded: false,
+        coinsAwarded: 0,
+        newCoinBalance: progress.wallet?.balance ?? 0,
+      };
+    }
 
     const updated = await StudentProgressModel.findOneAndUpdate(
       {
@@ -622,8 +643,11 @@ export class EconomyService {
       type: 'earn_ad',
       amount: policy.coinsPerAd,
       balanceAfter: updated.wallet.balance,
-      reason: `Watched Rewarded Ad (+${policy.coinsPerAd} AC)`,
+      reason: 'Rewarded Ad',
+      metadata: { category: 'ad' },
     });
+
+    await this.awardMasteryXp(userObjectId, ACE_COINS_CONFIG.AD_WATCH_XP);
 
     const remaining = Math.max(0, policy.dailyLimit - (updated.wallet.dailyCoinAdsCount ?? 0));
 
@@ -711,7 +735,7 @@ export class EconomyService {
       type: 'spend',
       amount: -cost,
       balanceAfter: charged.wallet.balance,
-      reason: `Unlocked Assessment (${normalizedCode})`,
+      reason: 'Assessment Unlocked',
       itemKey: 'unit_assessment',
       metadata: { unitCode: normalizedCode },
     });
@@ -852,13 +876,103 @@ export class EconomyService {
       }
     }
     const masteryXp = progress.wallet?.masteryXp ?? 0;
+    const level = computeLevelFromXp(masteryXp);
+
+    const formatLedgerRow = (t: any): {
+      reason: string;
+      subtitle: string;
+      txCategory: CoinTxCategory;
+    } => {
+      const mk = String(t.milestoneKey || '');
+      const meta = (t.metadata || {}) as Record<string, unknown>;
+      const rawReason = String(t.reason || '').trim();
+      const stripParens = (s: string) => s.replace(/\s*\([^)]*\)\s*/g, ' ').trim();
+
+      if (t.type === 'earn_welcome' || mk === 'WELCOME_BONUS') {
+        return {
+          reason: 'Welcome Bonus',
+          subtitle: 'Starter credit',
+          txCategory: 'welcome',
+        };
+      }
+      if (t.type === 'earn_ad' || mk === '') {
+        if (t.type === 'earn_ad') {
+          return {
+            reason: 'Rewarded Ad',
+            subtitle: 'Video reward',
+            txCategory: 'ad',
+          };
+        }
+      }
+      if (mk.startsWith('STREAK:') || mk.startsWith('STREAK_7:') || /streak/i.test(rawReason)) {
+        const day = Number(meta.streakDay || 0);
+        return {
+          reason: 'Daily Streak',
+          subtitle: day > 0 ? `Day ${day} streak` : 'Check-in reward',
+          txCategory: 'streak',
+        };
+      }
+      if (mk.startsWith('ACH:') || /achievement/i.test(rawReason)) {
+        return {
+          reason: typeof meta.title === 'string' && meta.title.trim() ? meta.title.trim() : 'Achievement Unlocked',
+          subtitle: 'Achievement reward',
+          txCategory: 'achievement',
+        };
+      }
+      if (/mistake recovery/i.test(rawReason)) {
+        const count = Number(meta.recoveredCount || 0);
+        const unit = typeof meta.unitCode === 'string' ? meta.unitCode : '';
+        return {
+          reason: 'Mistake Recovery',
+          subtitle: count > 0 ? `${count} fixed${unit ? ` · ${unit}` : ''}` : (unit || 'Retry bonus'),
+          txCategory: 'recovery',
+        };
+      }
+      if (mk.startsWith('MOCK:')) {
+        return {
+          reason: 'Mock Exam Passed',
+          subtitle: typeof meta.examCode === 'string' ? meta.examCode : 'Exam reward',
+          txCategory: 'mock',
+        };
+      }
+      if (mk.startsWith('ASSESS:') || mk.startsWith('REVIEW:')) {
+        return {
+          reason: mk.startsWith('REVIEW:') ? 'Review Mastery' : 'Assessment Passed',
+          subtitle: typeof meta.unitCode === 'string' ? meta.unitCode : 'Quiz reward',
+          txCategory: 'assessment',
+        };
+      }
+      if (t.type === 'spend') {
+        const unit = typeof meta.unitCode === 'string' ? meta.unitCode : (typeof meta.examCode === 'string' ? meta.examCode : '');
+        return {
+          reason: stripParens(rawReason) || 'Unlocked Item',
+          subtitle: unit || 'Wallet spend',
+          txCategory: 'spend',
+        };
+      }
+      return {
+        reason: stripParens(rawReason) || 'Ace Coins',
+        subtitle: '',
+        txCategory: t.amount >= 0 ? 'assessment' : 'spend',
+      };
+    };
+
+    const balance = progress.wallet?.balance ?? ACE_COINS_CONFIG.WELCOME_BONUS;
+    const lifetimeEarned = progress.wallet?.lifetimeEarned ?? ACE_COINS_CONFIG.WELCOME_BONUS;
+    const lifetimeSpent = progress.wallet?.lifetimeSpent ?? 0;
+    if (balance !== lifetimeEarned - lifetimeSpent) {
+      logger.warn(
+        { userId, balance, lifetimeEarned, lifetimeSpent },
+        'Wallet balance invariant mismatch detected'
+      );
+    }
 
     return {
       currencyName: 'Ace Coins',
       currencyCode: 'AC',
-      balance: progress.wallet?.balance ?? ACE_COINS_CONFIG.WELCOME_BONUS,
-      lifetimeEarned: progress.wallet?.lifetimeEarned ?? ACE_COINS_CONFIG.WELCOME_BONUS,
-      lifetimeSpent: progress.wallet?.lifetimeSpent ?? 0,
+      balance,
+      lifetimeEarned,
+      lifetimeSpent,
       dailyCoinAdsRemaining,
       dailyCoinAdsLimit: policy.dailyLimit,
       dailyCoinAdsCooldownSeconds,
@@ -866,7 +980,8 @@ export class EconomyService {
       coinsPerAd: policy.coinsPerAd,
       assessmentCost: ACE_COINS_CONFIG.UNIT_ASSESSMENT_COST,
       masteryXp,
-      readinessTier: getReadinessTierFromXp(masteryXp),
+      readinessTier: level.title,
+      level,
       aiPlanPasses: progress.wallet?.aiPlanPasses ?? 0,
       assessmentPasses: progress.wallet?.assessmentPasses ?? 0,
       unlockedAssessmentUnits,
@@ -875,16 +990,21 @@ export class EconomyService {
       ),
       unlockedBadges,
       storeCatalog: catalog,
-      recentTransactions: txs.map((t) => ({
-        id: t._id.toString(),
-        type: t.type,
-        amount: t.amount,
-        balanceAfter: t.balanceAfter,
-        reason: t.reason,
-        itemKey: t.itemKey,
-        milestoneKey: t.milestoneKey,
-        createdAt: new Date(t.createdAt).toISOString(),
-      })),
+      recentTransactions: txs.map((t) => {
+        const formatted = formatLedgerRow(t);
+        return {
+          id: t._id.toString(),
+          type: t.type,
+          amount: t.amount,
+          balanceAfter: t.balanceAfter,
+          reason: formatted.reason,
+          subtitle: formatted.subtitle,
+          txCategory: formatted.txCategory,
+          itemKey: t.itemKey,
+          milestoneKey: t.milestoneKey,
+          createdAt: new Date(t.createdAt).toISOString(),
+        };
+      }),
     };
   }
 

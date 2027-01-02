@@ -10,6 +10,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/ui/ui.dart';
 import '../../../core/updater/services/app_update_service.dart';
 import '../../../core/updater/widgets/app_update_modal.dart';
+import '../../achievements/screens/achievements_screen.dart';
 import '../../auth/services/auth_service.dart';
 import '../models/profile_models.dart';
 import '../widgets/about_credits_sheet.dart';
@@ -552,119 +553,115 @@ class _ProfileScreenState extends State<ProfileScreen>
 
               const SizedBox(height: 16),
 
-              // Honors shelf (surfaces the 3 coin-purchasable scholar badges)
+              // Achievements & XP Level card (replaces Honors strip)
               ValueListenableBuilder<WalletOverview?>(
                 valueListenable: EconomyService.instance.walletNotifier,
                 builder: (context, wallet, _) {
-                  final owned = (wallet?.unlockedBadges ?? const <String>[]).toSet();
-                  const badges = <({String key, String label, int cost})>[
-                    (key: 'badge_euee_gold', label: 'Gold Seal', cost: 120),
-                    (key: 'badge_stem_master', label: 'Honors', cost: 180),
-                    (key: 'badge_midnight_scholar', label: 'Night Owl', cost: 250),
-                  ];
-                  return Container(
-                    padding: const EdgeInsets.fromLTRB(16, 13, 16, 14),
-                    decoration: BoxDecoration(
-                      color: surfaceColor,
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: lineColor),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Honors',
-                          style: TextStyle(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w800,
-                            color: theme.colorScheme.onSurface,
-                          ),
+                  final level = wallet?.level;
+                  final lv = level?.level ?? 1;
+                  final lvTitle = level?.title ?? 'Starter';
+                  final totalXp = wallet?.masteryXp ?? 0;
+                  final pct = ((level?.progressPct ?? 0) / 100).clamp(0.0, 1.0);
+                  final raisedBg =
+                      isDark ? AppColors.darkRaised : AppColors.lightRaised;
+                  return InkWell(
+                    borderRadius: BorderRadius.circular(20),
+                    onTap: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const AchievementsScreen(),
                         ),
-                        const SizedBox(height: 10),
-                        Row(
-                          children: [
-                            for (int i = 0; i < badges.length; i++) ...[
-                              if (i > 0) const SizedBox(width: 8),
-                              Expanded(
-                                child: Semantics(
-                                  button: !owned.contains(badges[i].key),
-                                  label: badges[i].label,
-                                  child: InkWell(
-                                    borderRadius: BorderRadius.circular(14),
-                                    onTap: owned.contains(badges[i].key)
-                                        ? null
-                                        : () async {
-                                            final ok =
-                                                await AcedexUnlockChoiceSheet.show(
-                                              context,
-                                              title: badges[i].label,
-                                              subtitle:
-                                                  '${badges[i].cost} AC one-time',
-                                              itemKey: badges[i].key,
-                                              coinCost: badges[i].cost,
-                                            );
-                                            if (ok && mounted) {
-                                              unawaited(
-                                                EconomyService.instance
-                                                    .syncWalletSilent(),
-                                              );
-                                            }
-                                          },
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        vertical: 10,
-                                        horizontal: 6,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: owned.contains(badges[i].key)
-                                            ? accentSoft
-                                            : Colors.transparent,
-                                        borderRadius: BorderRadius.circular(14),
-                                        border: Border.all(
-                                          color: owned.contains(badges[i].key)
-                                              ? accentText
-                                              : lineColor,
-                                        ),
-                                      ),
-                                      child: Column(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          HugeIcon(
-                                            icon: i == 0
-                                                ? HugeIcons.strokeRoundedAward01
-                                                : i == 1
-                                                    ? HugeIcons
-                                                        .strokeRoundedMedal01
-                                                    : HugeIcons
-                                                        .strokeRoundedMoon02,
-                                            size: 20,
-                                            color: owned.contains(badges[i].key)
-                                                ? accentText
-                                                : subtextColor,
-                                          ),
-                                          const SizedBox(height: 5),
-                                          Text(
-                                            badges[i].label,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: TextStyle(
-                                              fontSize: 11,
-                                              fontWeight: FontWeight.w700,
-                                              color: owned.contains(badges[i].key)
-                                                  ? accentText
-                                                  : subtextColor,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
+                      );
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.fromLTRB(16, 13, 14, 14),
+                      decoration: BoxDecoration(
+                        color: surfaceColor,
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: lineColor),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Container(
+                                width: 34,
+                                height: 34,
+                                decoration: BoxDecoration(
+                                  color: accentSoft,
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                alignment: Alignment.center,
+                                child: Text(
+                                  '$lv',
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w900,
+                                    fontFeatures: const [
+                                      FontFeature.tabularFigures(),
+                                    ],
+                                    color: accentText,
                                   ),
                                 ),
                               ),
+                              const SizedBox(width: 11),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Achievements',
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w800,
+                                        color: theme.colorScheme.onSurface,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 1),
+                                    Text(
+                                      'Level $lv · $lvTitle',
+                                      style: TextStyle(
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w600,
+                                        color: subtextColor,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Text(
+                                '$totalXp XP',
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w800,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                  color: accentText,
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              HugeIcon(
+                                icon: HugeIcons.strokeRoundedArrowRight01,
+                                color: subtextColor,
+                                size: 16,
+                              ),
                             ],
-                          ],
-                        ),
-                      ],
+                          ),
+                          const SizedBox(height: 10),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(999),
+                            child: LinearProgressIndicator(
+                              value: pct,
+                              minHeight: 5,
+                              backgroundColor: raisedBg,
+                              valueColor:
+                                  AlwaysStoppedAnimation<Color>(accentText),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   );
                 },

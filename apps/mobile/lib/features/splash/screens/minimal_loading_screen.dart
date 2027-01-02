@@ -51,7 +51,7 @@ class _MinimalLoadingScreenState extends State<MinimalLoadingScreen>
       end: 1.0,
     ).animate(CurvedAnimation(parent: _pulseController, curve: Curves.easeOut));
 
-    final delay = widget.duration ?? const Duration(milliseconds: 1400);
+    final delay = widget.duration ?? const Duration(milliseconds: 250);
     _timer = Timer(delay, _handleComplete);
   }
 
@@ -73,10 +73,16 @@ class _MinimalLoadingScreenState extends State<MinimalLoadingScreen>
     _pulseController.stop();
 
     final storage = AuthStorage.instance;
-    final pinLockEnabled = await storage.isAppPinLockEnabled();
-    final token = await storage.getToken();
-    final profile = await storage.getProfile();
-    final lastPhone = widget.lastPhone ?? await storage.getLastPhone();
+    final reads = await Future.wait<dynamic>([
+      storage.isAppPinLockEnabled(),
+      storage.getToken(),
+      storage.getProfile(),
+      if (widget.lastPhone == null) storage.getLastPhone(),
+    ]);
+    final pinLockEnabled = reads[0] as bool;
+    final token = reads[1] as String?;
+    final profile = reads[2];
+    final lastPhone = widget.lastPhone ?? (reads.length > 3 ? reads[3] as String? : null);
 
     if (!mounted) return;
 

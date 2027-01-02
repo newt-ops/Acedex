@@ -360,11 +360,16 @@ export class MockExamsService {
         userId: userObjectId,
         milestoneKey: `MOCK:${exam.examCode}`,
         amount: ACE_COINS_CONFIG.MOCK_EXAM_PASS_REWARD,
-        reason: `Passed Mock Exam (${exam.examCode} · ${percentage}%)`,
+        reason: 'Mock Exam Passed',
         metadata: { examCode: exam.examCode, percentage },
       });
       coinsAwarded = reward.coinsAwarded;
       newCoinBalance = reward.newCoinBalance;
+      await EconomyService.awardMasteryXp(
+        userObjectId,
+        ACE_COINS_CONFIG.MOCK_EXAM_PASS_XP,
+        `MOCK_XP:${exam.examCode}`
+      );
     }
 
     return {

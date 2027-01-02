@@ -73,9 +73,6 @@ class _StudyScreenState extends State<StudyScreen> {
     );
     unawaited(AuthStorage.instance.getCompletedUnits());
     unawaited(EconomyService.instance.loadCachedUnlockedAssessments());
-    if (EconomyService.instance.walletNotifier.value == null) {
-      unawaited(EconomyService.instance.syncWalletSilent());
-    }
     if (widget.initialCurriculum != null && widget.initialCurriculum!.isNotEmpty) {
       _curriculumMap = Map.from(widget.initialCurriculum!);
       _activeSubjectId = _curriculumMap.keys.first;
@@ -517,7 +514,7 @@ class _StudyScreenState extends State<StudyScreen> {
         context,
         title: 'Unlock ${unit.code} Assessment',
         subtitle:
-            'Pay 15 Ace Coins (AC) once to permanently unlock ${unit.code} Assessment (or watch 1 rewarded ad). Earn +5 AC when you pass (≥70%)!',
+            'Pay 15 AC once to permanently unlock ${unit.code}. Earn +5 AC when you pass (≥70%).',
         itemKey: 'unit_assessment',
         coinCost: 15,
         targetUnitId: unitCode,
@@ -603,7 +600,7 @@ class _StudyScreenState extends State<StudyScreen> {
         context,
         title: 'Unlock ${unit.code} Assessment',
         subtitle:
-            'Pay 15 Ace Coins (AC) once to permanently unlock ${unit.code} Assessment (or watch 1 rewarded ad). Earn +5 AC when you pass (≥70%)!',
+            'Pay 15 AC once to permanently unlock ${unit.code}. Earn +5 AC when you pass (≥70%).',
         itemKey: 'unit_assessment',
         coinCost: 15,
         targetUnitId: unitCode,

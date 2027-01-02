@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { SpendCoinsRequestSchema } from '@acedex/contracts';
+import { ClaimAchievementRequestSchema, SpendCoinsRequestSchema } from '@acedex/contracts';
 import { requireAuth } from '../../middleware/auth.middleware';
 import { validate } from '../../middleware/validate';
 import { asyncHandler } from '../../common/utils/async-handler';
@@ -17,6 +17,16 @@ router.post(
   '/spend',
   validate({ body: SpendCoinsRequestSchema }),
   asyncHandler(EconomyController.spendCoins)
+);
+
+// GET /api/v1/economy/achievements - Student XP level & claimable achievements
+router.get('/achievements', asyncHandler(EconomyController.getAchievements));
+
+// POST /api/v1/economy/achievements/claim - Claim an unlocked achievement reward
+router.post(
+  '/achievements/claim',
+  validate({ body: ClaimAchievementRequestSchema }),
+  asyncHandler(EconomyController.claimAchievement)
 );
 
 export const economyRoutes = router;

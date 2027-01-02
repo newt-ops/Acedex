@@ -4,6 +4,7 @@ import 'package:hugeicons/hugeicons.dart';
 import '../../ads/ads.dart';
 import '../../network/api_exception.dart';
 import '../../theme/app_colors.dart';
+import '../../ui/modals/acedex_spring_sheet.dart';
 import '../../ui/ui.dart';
 import '../models/economy_models.dart';
 import '../services/economy_service.dart';
@@ -45,10 +46,9 @@ class AcedexWalletSheet extends StatefulWidget {
     AcedexAdsRepository? adsRepository,
     WalletOverview? initialOverview,
   }) {
-    return showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+    return AcedexSpringSheet.show<void>(
+      context,
+      maxHeightFactor: 0.90,
       barrierColor: Colors.black.withValues(alpha: 0.56),
       builder: (_) => AcedexWalletSheet(
         economyRepository: economyRepository,
@@ -394,6 +394,27 @@ class _AcedexWalletSheetState extends State<AcedexWalletSheet> {
     });
   }
 
+  List<List<dynamic>> _iconForTx(CoinTransactionItem tx) {
+    if (!tx.isEarn) return HugeIcons.strokeRoundedShoppingCart01;
+    switch (tx.txCategory) {
+      case 'streak':
+        return HugeIcons.strokeRoundedFire;
+      case 'ad':
+        return HugeIcons.strokeRoundedPlayCircle;
+      case 'achievement':
+        return HugeIcons.strokeRoundedAward01;
+      case 'welcome':
+        return HugeIcons.strokeRoundedGift;
+      case 'recovery':
+        return HugeIcons.strokeRoundedRefresh;
+      case 'mock':
+      case 'assessment':
+        return HugeIcons.strokeRoundedCheckmarkBadge01;
+      default:
+        return HugeIcons.strokeRoundedCoins01;
+    }
+  }
+
   Widget _buildTransactionRow({
     required ThemeData theme,
     required Color line,
@@ -405,10 +426,12 @@ class _AcedexWalletSheetState extends State<AcedexWalletSheet> {
   }) {
     final isEarn = tx.isEarn;
     final statusColor = isEarn ? successColor : errorColor;
-    final txIcon = isEarn
-        ? HugeIcons.strokeRoundedArrowDownLeft01
-        : HugeIcons.strokeRoundedArrowUpRight01;
+    final txIcon = _iconForTx(tx);
     final timeText = _formatTxTime(tx.createdAt);
+    final metaLine = [
+      if (tx.subtitle.isNotEmpty) tx.subtitle,
+      if (timeText.isNotEmpty) timeText,
+    ].join(' · ');
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -426,7 +449,7 @@ class _AcedexWalletSheetState extends State<AcedexWalletSheet> {
                 height: 34,
                 decoration: BoxDecoration(
                   color: statusColor.withValues(alpha: 0.13),
-                  shape: BoxShape.circle,
+                  borderRadius: BorderRadius.circular(10),
                 ),
                 alignment: Alignment.center,
                 child: HugeIcon(
@@ -442,18 +465,18 @@ class _AcedexWalletSheetState extends State<AcedexWalletSheet> {
                   children: [
                     Text(
                       tx.reason,
-                      maxLines: 2,
+                      maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 12.5,
+                        fontSize: 13,
                         fontWeight: FontWeight.w700,
                         color: theme.colorScheme.onSurface,
                       ),
                     ),
-                    if (timeText.isNotEmpty) ...[
+                    if (metaLine.isNotEmpty) ...[
                       const SizedBox(height: 2),
                       Text(
-                        timeText,
+                        metaLine,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -471,7 +494,7 @@ class _AcedexWalletSheetState extends State<AcedexWalletSheet> {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Text(
-                    isEarn ? '+${tx.amount} AC' : '-${tx.amount.abs()} AC',
+                    isEarn ? '+${tx.amount} AC' : '−${tx.amount.abs()} AC',
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w800,
@@ -481,7 +504,7 @@ class _AcedexWalletSheetState extends State<AcedexWalletSheet> {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    'Bal: ${tx.balanceAfter} AC',
+                    'Bal ${tx.balanceAfter} AC',
                     style: TextStyle(
                       fontSize: 10.5,
                       fontWeight: FontWeight.w600,
@@ -498,7 +521,7 @@ class _AcedexWalletSheetState extends State<AcedexWalletSheet> {
           Divider(
             height: 1,
             thickness: 0.7,
-            indent: 62,
+            indent: 60,
             endIndent: 14,
             color: line,
           ),
@@ -580,7 +603,7 @@ class _AcedexWalletSheetState extends State<AcedexWalletSheet> {
                       button: true,
                       label: 'Close',
                       child: AcedexBounceable(
-                        onTap: () => Navigator.of(context).pop(),
+                        onTap: () => closeAcedexSpringSheet(context),
                         child: Container(
                           width: 32,
                           height: 32,
@@ -611,8 +634,13 @@ class _AcedexWalletSheetState extends State<AcedexWalletSheet> {
                       physics: NeverScrollableScrollPhysics(),
                       child: AcedexWalletTransactionsSkeleton(),
                     )
-                  : SingleChildScrollView(
-                      physics: const BouncingScrollPhysics(),
+                  : RefreshIndicator(
+                      color: accent,
+                      onRefresh: _loadWallet,
+                      child: SingleChildScrollView(
+                        physics: const BouncingScrollPhysics(
+                          parent: AlwaysScrollableScrollPhysics(),
+                        ),
                       padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -665,15 +693,8 @@ class _AcedexWalletSheetState extends State<AcedexWalletSheet> {
                                           const SizedBox(height: 4),
                                           Row(
                                             children: [
-                                              HugeIcon(
-                                                icon: HugeIcons
-                                                    .strokeRoundedArrowDownLeft01,
-                                                color: successColor,
-                                                size: 13,
-                                              ),
-                                              const SizedBox(width: 3),
                                               Text(
-                                                '+${wallet.lifetimeEarned}',
+                                                'Earned +${wallet.lifetimeEarned}',
                                                 style: TextStyle(
                                                   fontSize: 11.5,
                                                   fontWeight: FontWeight.w700,
@@ -683,16 +704,18 @@ class _AcedexWalletSheetState extends State<AcedexWalletSheet> {
                                                   color: successColor,
                                                 ),
                                               ),
-                                              const SizedBox(width: 10),
-                                              HugeIcon(
-                                                icon: HugeIcons
-                                                    .strokeRoundedArrowUpRight01,
-                                                color: errorColor,
-                                                size: 13,
-                                              ),
-                                              const SizedBox(width: 3),
+                                              const SizedBox(width: 8),
                                               Text(
-                                                '-${wallet.lifetimeSpent}',
+                                                '·',
+                                                style: TextStyle(
+                                                  fontSize: 11.5,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: subtext,
+                                                ),
+                                              ),
+                                              const SizedBox(width: 8),
+                                              Text(
+                                                'Spent −${wallet.lifetimeSpent}',
                                                 style: TextStyle(
                                                   fontSize: 11.5,
                                                   fontWeight: FontWeight.w700,
@@ -709,51 +732,143 @@ class _AcedexWalletSheetState extends State<AcedexWalletSheet> {
                                     ),
                                   ],
                                 ),
-                                if (wallet.masteryXp > 0 ||
-                                    wallet.aiPlanPasses > 0) ...[
-                                  const SizedBox(height: 10),
-                                  Wrap(
-                                    spacing: 8,
-                                    runSpacing: 6,
+                                const SizedBox(height: 10),
+                                Wrap(
+                                  spacing: 8,
+                                  runSpacing: 6,
+                                  children: [
+                                    AcedexBadge(
+                                      label:
+                                          'Lv ${wallet.level.level} ${wallet.readinessTier}',
+                                      variant: AcedexBadgeVariant.primary,
+                                    ),
+                                    AcedexBadge(
+                                      label: '${wallet.masteryXp} XP',
+                                      variant: AcedexBadgeVariant.neutral,
+                                    ),
+                                    if (wallet.aiPlanPasses > 0)
+                                      AcedexBadge(
+                                        label:
+                                            '${wallet.aiPlanPasses} AI Pass',
+                                        variant: AcedexBadgeVariant.success,
+                                      ),
+                                  ],
+                                ),
+                                const SizedBox(height: 14),
+                                AcedexBounceable(
+                                  onTap: wallet.dailyCoinAdsLimit > 0 &&
+                                          wallet.dailyCoinAdsRemaining <= 0
+                                      ? null
+                                      : _watchAdForCoins,
+                                  child: Opacity(
+                                    opacity: wallet.dailyCoinAdsLimit > 0 &&
+                                            wallet.dailyCoinAdsRemaining <= 0
+                                        ? 0.5
+                                        : 1.0,
+                                    child: Container(
+                                      height: 46,
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 14,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: accent,
+                                        borderRadius:
+                                            BorderRadius.circular(14),
+                                      ),
+                                      child: Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        children: [
+                                          HugeIcon(
+                                            icon: HugeIcons
+                                                .strokeRoundedPlayCircle,
+                                            color: onAccent,
+                                            size: 18,
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Text(
+                                            wallet.dailyCoinAdsLimit > 0 &&
+                                                    wallet
+                                                            .dailyCoinAdsRemaining <=
+                                                        0
+                                                ? 'Daily Limit Reached'
+                                                : 'Watch Ad',
+                                            style: TextStyle(
+                                              fontSize: 13.5,
+                                              fontWeight: FontWeight.w800,
+                                              color: onAccent,
+                                            ),
+                                          ),
+                                          if (!(wallet.dailyCoinAdsLimit > 0 &&
+                                              wallet.dailyCoinAdsRemaining <=
+                                                  0)) ...[
+                                            const SizedBox(width: 8),
+                                            Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                horizontal: 7,
+                                                vertical: 2,
+                                              ),
+                                              decoration: BoxDecoration(
+                                                color: onAccent.withValues(
+                                                  alpha: 0.16,
+                                                ),
+                                                borderRadius:
+                                                    BorderRadius.circular(999),
+                                              ),
+                                              child: Text(
+                                                '+${wallet.coinsPerAd} AC',
+                                                style: TextStyle(
+                                                  fontSize: 11,
+                                                  fontWeight: FontWeight.w800,
+                                                  color: onAccent,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                if (wallet.dailyCoinAdsLimit > 0) ...[
+                                  const SizedBox(height: 8),
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
-                                      if (wallet.masteryXp > 0)
-                                        AcedexBadge(
-                                          label:
-                                              '${wallet.masteryXp} XP · ${wallet.readinessTier}',
-                                          variant: AcedexBadgeVariant.primary,
+                                      for (int i = 0;
+                                          i <
+                                              wallet.dailyCoinAdsLimit
+                                                  .clamp(0, 10);
+                                          i++) ...[
+                                        if (i > 0) const SizedBox(width: 4),
+                                        Container(
+                                          width: 6,
+                                          height: 6,
+                                          decoration: BoxDecoration(
+                                            shape: BoxShape.circle,
+                                            color: i <
+                                                    wallet.dailyCoinAdsRemaining
+                                                ? accent
+                                                : line,
+                                          ),
                                         ),
-                                      if (wallet.aiPlanPasses > 0)
-                                        AcedexBadge(
-                                          label:
-                                              'AI Passes: ${wallet.aiPlanPasses}',
-                                          variant: AcedexBadgeVariant.success,
+                                      ],
+                                      const SizedBox(width: 8),
+                                      Text(
+                                        '${wallet.dailyCoinAdsRemaining} of ${wallet.dailyCoinAdsLimit} left',
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w600,
+                                          fontFeatures: const [
+                                            FontFeature.tabularFigures(),
+                                          ],
+                                          color: subtext,
                                         ),
+                                      ),
                                     ],
                                   ),
                                 ],
-                                const SizedBox(height: 14),
-                                AcedexButton(
-                                  label: wallet.dailyCoinAdsCooldownSeconds > 0
-                                      ? 'Next Ad in ${(wallet.dailyCoinAdsCooldownSeconds / 60).ceil()}m'
-                                      : wallet.dailyCoinAdsLimit > 0 &&
-                                              wallet.dailyCoinAdsRemaining <= 0
-                                          ? 'Daily Limit (0/${wallet.dailyCoinAdsLimit})'
-                                          : wallet.dailyCoinAdsLimit > 0
-                                              ? 'Watch Ad (+${wallet.coinsPerAd} AC · ${wallet.dailyCoinAdsRemaining}/${wallet.dailyCoinAdsLimit})'
-                                              : 'Watch Ad (+${wallet.coinsPerAd} AC)',
-                                  size: AcedexButtonSize.md,
-                                  leadingIcon: HugeIcon(
-                                    icon: HugeIcons.strokeRoundedPlayCircle,
-                                    color: onAccent,
-                                    size: 18,
-                                  ),
-                                  onPressed: wallet.dailyCoinAdsCooldownSeconds >
-                                              0 ||
-                                          (wallet.dailyCoinAdsLimit > 0 &&
-                                              wallet.dailyCoinAdsRemaining <= 0)
-                                      ? null
-                                      : _watchAdForCoins,
-                                ),
                               ],
                             ),
                           ),
@@ -771,17 +886,11 @@ class _AcedexWalletSheetState extends State<AcedexWalletSheet> {
                           // 2. Bank-Statement Transaction Logs Header + Filters
                           Row(
                             children: [
-                              HugeIcon(
-                                icon: HugeIcons.strokeRoundedExchange01,
-                                color: accent,
-                                size: 15,
-                              ),
-                              const SizedBox(width: 6),
                               Expanded(
                                 child: Text(
                                   'Activity',
                                   style: TextStyle(
-                                    fontSize: 13,
+                                    fontSize: 13.5,
                                     fontWeight: FontWeight.w800,
                                     color: theme.colorScheme.onSurface,
                                   ),
@@ -872,6 +981,7 @@ class _AcedexWalletSheetState extends State<AcedexWalletSheet> {
                             ),
                         ],
                       ),
+                    ),
                     ),
             ),
           ],

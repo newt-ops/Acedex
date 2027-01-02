@@ -256,7 +256,7 @@ class _AcedexUnlockChoiceSheetState extends State<AcedexUnlockChoiceSheet> {
                 AcedexButton(
                   label: canAfford
                       ? 'Unlock with ${widget.coinCost} AC'
-                      : 'Need ${widget.coinCost} AC (Balance: $balance AC)',
+                      : 'Need ${widget.coinCost} AC · Balance $balance',
                   size: AcedexButtonSize.lg,
                   isLoading: _spending,
                   leadingIcon: HugeIcon(
@@ -266,20 +266,20 @@ class _AcedexUnlockChoiceSheetState extends State<AcedexUnlockChoiceSheet> {
                   ),
                   onPressed: canAfford && !_spending ? _handleSpendCoins : null,
                 ),
-                const SizedBox(height: 10),
-                AcedexButton(
-                  label: widget.adRewardType == AcedexRewardType.bonusCoins
-                      ? 'Watch 1 Ad (+10 AC & Unlock)'
-                      : 'Or Watch 1 Rewarded Ad',
-                  variant: AcedexButtonVariant.soft,
-                  size: AcedexButtonSize.lg,
-                  leadingIcon: HugeIcon(
-                    icon: HugeIcons.strokeRoundedPlayCircle,
-                    color: accent,
-                    size: 18,
+                if (widget.adRewardType != AcedexRewardType.bonusCoins) ...[
+                  const SizedBox(height: 10),
+                  AcedexButton(
+                    label: 'Or Watch 1 Rewarded Ad',
+                    variant: AcedexButtonVariant.soft,
+                    size: AcedexButtonSize.lg,
+                    leadingIcon: HugeIcon(
+                      icon: HugeIcons.strokeRoundedPlayCircle,
+                      color: accent,
+                      size: 18,
+                    ),
+                    onPressed: _spending ? null : _handleWatchAd,
                   ),
-                  onPressed: _spending ? null : _handleWatchAd,
-                ),
+                ],
               ],
             );
           },

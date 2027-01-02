@@ -268,7 +268,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Physics · Unit 1'), findsOneWidget);
-      expect(find.text('· Weight: 14%'), findsOneWidget);
+      expect(find.textContaining('Weight:'), findsNothing);
       expect(find.text('Completed'), findsOneWidget);
       expect(find.text('Summary'), findsOneWidget);
       expect(find.text('Formulas'), findsOneWidget);

@@ -161,7 +161,7 @@ void main() {
       expect(find.text('WEEKLY'), findsNothing);
       expect(find.byTooltip('Weekly Standing'), findsOneWidget);
       expect(find.text('Top 5%'), findsOneWidget);
-      expect(find.text('2,480 XP'), findsOneWidget);
+      expect(find.text('0 XP'), findsOneWidget);
 
       await tester.tap(find.text('Top 5%'));
       await tester.pump();
@@ -170,7 +170,7 @@ void main() {
       expect(find.text('ALL-TIME'), findsNothing);
       expect(find.byTooltip('All-Time Standing'), findsOneWidget);
       expect(find.text('Top 3%'), findsOneWidget);
-      expect(find.text('18,940 XP'), findsOneWidget);
+      expect(find.text('0 XP'), findsOneWidget);
       await tester.pump(const Duration(seconds: 4));
     });
 

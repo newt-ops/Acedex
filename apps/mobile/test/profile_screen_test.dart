@@ -7,6 +7,7 @@ import 'package:acedex/core/storage/auth_storage.dart';
 import 'package:acedex/core/theme/app_theme.dart';
 import 'package:acedex/core/ui/avatars/student_avatar_widget.dart';
 import 'package:acedex/features/profile/screens/profile_screen.dart';
+import 'package:acedex/features/profile/widgets/pin_keypad_sheet.dart';
 
 void main() {
   setUp(() {
@@ -160,7 +161,12 @@ void main() {
     expect(find.text('Set New PIN'), findsOneWidget);
 
     for (int i = 1; i <= 6; i++) {
-      await tester.tap(find.text('$i'));
+      await tester.tap(
+        find.descendant(
+          of: find.byType(PinKeypadSheet),
+          matching: find.text('$i'),
+        ),
+      );
       await tester.pump(const Duration(milliseconds: 50));
     }
     await tester.pump(const Duration(milliseconds: 800));

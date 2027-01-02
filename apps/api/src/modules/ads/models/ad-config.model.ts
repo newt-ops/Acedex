@@ -65,8 +65,8 @@ const AdConfigSchema = new Schema<IAdConfigDocument>(
       bonusCoins: {
         enabled: { type: Boolean, default: true },
         coinsPerAd: { type: Number, default: 10 },
-        dailyLimit: { type: Number, default: 5, min: 1 },
-        cooldownMinutes: { type: Number, default: 10, min: 0 },
+        dailyLimit: { type: Number, default: 10, min: 1 },
+        cooldownMinutes: { type: Number, default: 0, min: 0 },
       },
     },
   },

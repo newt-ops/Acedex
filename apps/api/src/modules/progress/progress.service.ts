@@ -454,6 +454,19 @@ export class ProgressService {
   }
 
   /**
+   * Increments total rewarded ads watched for achievement tracking.
+   */
+  public static async incrementTotalAdsWatched(
+    userId: string | Types.ObjectId
+  ): Promise<void> {
+    const userObjectId = new Types.ObjectId(userId);
+    await StudentProgressModel.updateOne(
+      { userId: userObjectId },
+      { $inc: { 'examAccess.totalAdsWatched': 1 } }
+    );
+  }
+
+  /**
    * Grants exam access tickets after watching an ad
    */
   public static async grantExamTicket(
@@ -799,16 +812,17 @@ export class ProgressService {
       );
 
       const todayStr = EconomyService.getEatTodayKey();
+      const curStreak = progress.streak?.currentStreak || 1;
       const streakAward = await EconomyService.awardMilestone({
         userId: userObjectId,
         milestoneKey: `STREAK:${todayStr}`,
         amount: ACE_COINS_CONFIG.DAILY_STREAK_REWARD,
-        reason: `Daily Study Streak (${todayStr})`,
+        reason: 'Daily Streak',
+        metadata: { dateKey: todayStr, streakDay: curStreak },
       });
       totalCoinsAwarded += streakAward.coinsAwarded;
       if (streakAward.awarded) latestBalance = streakAward.newCoinBalance;
 
-      const curStreak = progress.streak?.currentStreak || 0;
       if (curStreak >= 7 && curStreak % 7 === 0) {
         const sevenAward = await EconomyService.awardMilestone({
           userId: userObjectId,
@@ -1699,16 +1713,23 @@ export class ProgressService {
     let coinsAwarded = 0;
     let newCoinBalance: number | undefined;
 
+    const curStreak = progress.streak?.currentStreak || 1;
     const streakAward = await EconomyService.awardMilestone({
       userId: userObjectId,
       milestoneKey: `STREAK:${todayKey}`,
       amount: ACE_COINS_CONFIG.DAILY_STREAK_REWARD,
-      reason: `Daily Streak (${todayKey})`,
+      reason: 'Daily Streak',
+      metadata: { dateKey: todayKey, streakDay: curStreak },
     });
     coinsAwarded += streakAward.coinsAwarded;
     newCoinBalance = streakAward.newCoinBalance;
 
-    const curStreak = progress.streak?.currentStreak || 1;
+    await EconomyService.awardMasteryXp(
+      userObjectId,
+      ACE_COINS_CONFIG.DAILY_STREAK_XP,
+      `STREAK_XP:${todayKey}`
+    );
+
     if (isNewDay && curStreak >= 7 && curStreak % 7 === 0) {
       const sevenAward = await EconomyService.awardMilestone({
         userId: userObjectId,

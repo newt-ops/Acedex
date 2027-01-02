@@ -189,12 +189,6 @@ class _UnitQuickNotesSheetState extends State<UnitQuickNotesSheet> {
     return '$subjectName · $codeSource';
   }
 
-  String? _formatExamWeightLabel(String rawWeight) {
-    final pctMatch = RegExp(r'(\d+\s*%)').firstMatch(rawWeight);
-    if (pctMatch == null) return null;
-    return 'Weight: ${pctMatch.group(1)!.replaceAll(RegExp(r'\s+'), '')}';
-  }
-
   List<String> _buildScannableSummaryPoints(List<String> rawPoints) {
     final items = <String>[];
     for (final raw in rawPoints) {
@@ -226,9 +220,6 @@ class _UnitQuickNotesSheetState extends State<UnitQuickNotesSheet> {
     final unitMetaLabel = _formatUnitMetaLabel(
       notes?.unitCode ?? widget.unit.code,
       notes?.subjectName ?? widget.subject.name,
-    );
-    final weightLabel = _formatExamWeightLabel(
-      notes?.examWeight ?? widget.unit.examWeight,
     );
     final displayTitle = notes?.unitTitle ?? widget.unit.title;
     final summaryItems = notes != null
@@ -294,15 +285,6 @@ class _UnitQuickNotesSheetState extends State<UnitQuickNotesSheet> {
                                 color: accentColor,
                               ),
                             ),
-                            if (weightLabel != null)
-                              Text(
-                                '· $weightLabel',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w500,
-                                  color: subtextColor,
-                                ),
-                              ),
                             if (widget.unit.isCompleted)
                               Row(
                                 mainAxisSize: MainAxisSize.min,

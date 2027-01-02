@@ -23,6 +23,7 @@ void main() {
               focusMinutes: 45,
               focusGoalMinutes: 60,
               standingIsAllTime: false,
+              standingXp: 120,
               onToggleStanding: () => toggled = true,
             ),
           ),
@@ -38,7 +39,7 @@ void main() {
     expect(find.text('+2.8%'), findsNothing);
     expect(find.text('45 / 60m'), findsOneWidget);
     expect(find.text('Top 5%'), findsOneWidget);
-    expect(find.text('2,480 XP'), findsOneWidget);
+    expect(find.text('120 XP'), findsOneWidget);
 
     await tester.tap(find.text('Top 5%'));
     await tester.pumpAndSettle();
@@ -61,6 +62,7 @@ void main() {
               focusMinutes: 60,
               focusGoalMinutes: 60,
               standingIsAllTime: true,
+              standingXp: 450,
               onToggleStanding: () {},
             ),
           ),
@@ -71,7 +73,7 @@ void main() {
 
     expect(find.text('+3.4%'), findsOneWidget);
     expect(find.text('Top 3%'), findsOneWidget);
-    expect(find.text('18,940 XP'), findsOneWidget);
+    expect(find.text('450 XP'), findsOneWidget);
 
     // Goal hit flips Daily Focus card accent to emerald
     final focusCard = tester.widget<AcedexMetricCard>(

@@ -35,7 +35,7 @@ export class AdsService {
           streakRepair: { enabled: true, cooldownHours: 24, expiryDays: 3 },
           examAccess: { enabled: true, ticketsPerAd: 1, starterTickets: 1 },
           offlinePack: { enabled: true, durationHours: 24 },
-          bonusCoins: { enabled: true, coinsPerAd: 10, dailyLimit: 5, cooldownMinutes: 10 },
+          bonusCoins: { enabled: true, coinsPerAd: 10, dailyLimit: 10, cooldownMinutes: 0 },
         },
       });
     } else {
@@ -57,6 +57,22 @@ export class AdsService {
       }
       if (config.policies?.bonusCoins?.coinsPerAd === 40) {
         config.policies.bonusCoins.coinsPerAd = 10;
+        config.markModified('policies');
+        needsSave = true;
+      }
+      if (
+        config.policies?.bonusCoins &&
+        (config.policies.bonusCoins.dailyLimit === 5 || config.policies.bonusCoins.dailyLimit === 0)
+      ) {
+        config.policies.bonusCoins.dailyLimit = 10;
+        config.markModified('policies');
+        needsSave = true;
+      }
+      if (
+        config.policies?.bonusCoins &&
+        config.policies.bonusCoins.cooldownMinutes === 10
+      ) {
+        config.policies.bonusCoins.cooldownMinutes = 0;
         config.markModified('policies');
         needsSave = true;
       }
@@ -116,12 +132,12 @@ export class AdsService {
             typeof config.policies.bonusCoins?.dailyLimit === 'number' &&
             config.policies.bonusCoins.dailyLimit > 0
               ? config.policies.bonusCoins.dailyLimit
-              : 5,
+              : 10,
           cooldownMinutes:
             typeof config.policies.bonusCoins?.cooldownMinutes === 'number' &&
             config.policies.bonusCoins.cooldownMinutes >= 0
               ? config.policies.bonusCoins.cooldownMinutes
-              : 10,
+              : 0,
         },
       },
     };
@@ -351,6 +367,7 @@ export class AdsService {
       responseData.aiPlanAdSessionId = session.adSessionId;
     } else if (session.rewardType === 'bonus_coins') {
       const adCoins = await EconomyService.awardAdCoins(userId);
+      await ProgressService.incrementTotalAdsWatched(userId);
       responseData.coinsAwarded = adCoins.coinsAwarded;
       responseData.newCoinBalance = adCoins.newCoinBalance;
       responseData.dailyCoinAdsRemaining = adCoins.dailyCoinAdsRemaining;
