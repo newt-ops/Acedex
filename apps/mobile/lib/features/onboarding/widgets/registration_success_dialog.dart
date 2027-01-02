@@ -1,6 +1,7 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
+import 'package:solar_icons/solar_icons.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/ui/buttons/acedex_button.dart';
 import '../models/student_registration_draft.dart';
@@ -106,8 +107,8 @@ class RegistrationSuccessDialog extends StatelessWidget {
                       ),
                     ),
                     alignment: Alignment.center,
-                    child: HugeIcon(
-                      icon: HugeIcons.strokeRoundedCheckmarkBadge01,
+                    child: Icon(
+                      SolarIconsBold.verifiedCheck,
                       color: accent,
                       size: 34,
                     ),

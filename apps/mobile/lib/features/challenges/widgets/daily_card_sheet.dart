@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:hugeicons/hugeicons.dart';
+import 'package:solar_icons/solar_icons.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/ui/ui.dart';
 import '../models/challenge_models.dart';
@@ -38,10 +39,8 @@ class DailyCardSheet extends StatefulWidget {
       ChallengeMood? mood,
     }) onSave,
   }) {
-    return showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+    return AcedexSpringSheet.show<void>(
+      context,
       barrierColor: Colors.black.withValues(alpha: 0.55),
       builder: (_) => DailyCardSheet(
         challenge: challenge,
@@ -329,7 +328,7 @@ class _DailyCardSheetState extends State<DailyCardSheet> {
                             (
                               ChallengeMood.sharp,
                               'Sharp',
-                              HugeIcons.strokeRoundedFire
+                              SolarIconsBold.fire
                             ),
                           ]) ...[
                             Expanded(
@@ -361,7 +360,7 @@ class _DailyCardSheetState extends State<DailyCardSheet> {
                                       mainAxisAlignment:
                                           MainAxisAlignment.center,
                                       children: [
-                                        HugeIcon(
+                                        AcedexIcon(
                                           icon: item.$3,
                                           size: 16,
                                           color: _mood == item.$1

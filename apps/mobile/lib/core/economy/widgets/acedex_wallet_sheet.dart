@@ -1,10 +1,10 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
+import 'package:solar_icons/solar_icons.dart';
 import '../../ads/ads.dart';
 import '../../network/api_exception.dart';
 import '../../theme/app_colors.dart';
-import '../../ui/modals/acedex_spring_sheet.dart';
 import '../../ui/ui.dart';
 import '../models/economy_models.dart';
 import '../services/economy_service.dart';
@@ -283,8 +283,8 @@ class _AcedexWalletSheetState extends State<AcedexWalletSheet> {
                         border: Border.all(color: line),
                       ),
                       alignment: Alignment.center,
-                      child: HugeIcon(
-                        icon: HugeIcons.strokeRoundedCalendar03,
+                      child: Icon(
+                        SolarIconsBold.calendar,
                         color: accent,
                         size: 14,
                       ),
@@ -394,24 +394,24 @@ class _AcedexWalletSheetState extends State<AcedexWalletSheet> {
     });
   }
 
-  List<List<dynamic>> _iconForTx(CoinTransactionItem tx) {
-    if (!tx.isEarn) return HugeIcons.strokeRoundedShoppingCart01;
+  IconData _iconForTx(CoinTransactionItem tx) {
+    if (!tx.isEarn) return SolarIconsBold.cartLarge2;
     switch (tx.txCategory) {
       case 'streak':
-        return HugeIcons.strokeRoundedFire;
+        return SolarIconsBold.fire;
       case 'ad':
-        return HugeIcons.strokeRoundedPlayCircle;
+        return SolarIconsBold.playCircle;
       case 'achievement':
-        return HugeIcons.strokeRoundedAward01;
+        return SolarIconsBold.cupStar;
       case 'welcome':
-        return HugeIcons.strokeRoundedGift;
+        return SolarIconsBold.gift;
       case 'recovery':
-        return HugeIcons.strokeRoundedRefresh;
+        return SolarIconsBold.restartCircle;
       case 'mock':
       case 'assessment':
-        return HugeIcons.strokeRoundedCheckmarkBadge01;
+        return SolarIconsBold.verifiedCheck;
       default:
-        return HugeIcons.strokeRoundedCoins01;
+        return SolarIconsBold.starCircle;
     }
   }
 
@@ -452,8 +452,8 @@ class _AcedexWalletSheetState extends State<AcedexWalletSheet> {
                   borderRadius: BorderRadius.circular(10),
                 ),
                 alignment: Alignment.center,
-                child: HugeIcon(
-                  icon: txIcon,
+                child: Icon(
+                  txIcon,
                   color: statusColor,
                   size: 16,
                 ),
@@ -666,8 +666,8 @@ class _AcedexWalletSheetState extends State<AcedexWalletSheet> {
                                         borderRadius: BorderRadius.circular(13),
                                       ),
                                       alignment: Alignment.center,
-                                      child: const HugeIcon(
-                                        icon: HugeIcons.strokeRoundedCoins01,
+                                      child: const Icon(
+                                        SolarIconsBold.starCircle,
                                         color: coinGold,
                                         size: 22,
                                       ),
@@ -779,9 +779,8 @@ class _AcedexWalletSheetState extends State<AcedexWalletSheet> {
                                         mainAxisAlignment:
                                             MainAxisAlignment.center,
                                         children: [
-                                          HugeIcon(
-                                            icon: HugeIcons
-                                                .strokeRoundedPlayCircle,
+                                          Icon(
+                                            SolarIconsBold.playCircle,
                                             color: onAccent,
                                             size: 18,
                                           ),

@@ -35,11 +35,9 @@ class CandidateAvatarPickerSheet extends StatefulWidget {
     String? gender,
     required ValueChanged<String> onShowToast,
   }) {
-    return showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
+    return AcedexSpringSheet.show(
+      context,
       isDismissible: true,
-      backgroundColor: Colors.transparent,
       barrierColor: Colors.black.withValues(alpha: 0.55),
       builder: (ctx) => CandidateAvatarPickerSheet(
         studentName: studentName,

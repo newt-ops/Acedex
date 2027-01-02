@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
+import 'package:solar_icons/solar_icons.dart';
 import '../../../core/economy/economy.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/ui/animations/bounceable.dart';
@@ -972,8 +973,8 @@ class _SyllabusUnitAccordionState extends State<SyllabusUnitAccordion> {
     final theme = Theme.of(context);
     return Row(
       children: [
-        HugeIcon(
-          icon: HugeIcons.strokeRoundedAward01,
+        Icon(
+          SolarIconsBold.cupStar,
           color: primaryColor,
           size: 18,
         ),
@@ -1061,8 +1062,8 @@ class _SyllabusUnitAccordionState extends State<SyllabusUnitAccordion> {
                   ? const Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        HugeIcon(
-                          icon: HugeIcons.strokeRoundedLockKey,
+                        Icon(
+                          SolarIconsBold.lockKeyhole,
                           color: Colors.white,
                           size: 13,
                         ),

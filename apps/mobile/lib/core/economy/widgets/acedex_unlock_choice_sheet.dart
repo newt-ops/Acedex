@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:hugeicons/hugeicons.dart';
+import 'package:solar_icons/solar_icons.dart';
 import '../../ads/ads.dart';
 import '../../network/api_exception.dart';
 import '../../theme/app_colors.dart';
@@ -40,10 +40,8 @@ class AcedexUnlockChoiceSheet extends StatefulWidget {
     EconomyRepository? economyRepository,
     AcedexAdsRepository? adsRepository,
   }) async {
-    final result = await showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+    final result = await AcedexSpringSheet.show<bool>(
+      context,
       builder: (_) => AcedexUnlockChoiceSheet(
         title: title,
         subtitle: subtitle,
@@ -200,8 +198,8 @@ class _AcedexUnlockChoiceSheetState extends State<AcedexUnlockChoiceSheet> {
                         borderRadius: BorderRadius.circular(13),
                       ),
                       alignment: Alignment.center,
-                      child: const HugeIcon(
-                        icon: HugeIcons.strokeRoundedCoins01,
+                      child: const Icon(
+                        SolarIconsBold.starCircle,
                         color: Color(0xFFF59E0B),
                         size: 22,
                       ),
@@ -259,8 +257,8 @@ class _AcedexUnlockChoiceSheetState extends State<AcedexUnlockChoiceSheet> {
                       : 'Need ${widget.coinCost} AC · Balance $balance',
                   size: AcedexButtonSize.lg,
                   isLoading: _spending,
-                  leadingIcon: HugeIcon(
-                    icon: HugeIcons.strokeRoundedCoins01,
+                  leadingIcon: Icon(
+                    SolarIconsBold.starCircle,
                     color: onAccent,
                     size: 18,
                   ),
@@ -272,8 +270,8 @@ class _AcedexUnlockChoiceSheetState extends State<AcedexUnlockChoiceSheet> {
                     label: 'Or Watch 1 Rewarded Ad',
                     variant: AcedexButtonVariant.soft,
                     size: AcedexButtonSize.lg,
-                    leadingIcon: HugeIcon(
-                      icon: HugeIcons.strokeRoundedPlayCircle,
+                    leadingIcon: Icon(
+                      SolarIconsBold.playCircle,
                       color: accent,
                       size: 18,
                     ),

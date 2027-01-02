@@ -1,6 +1,6 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
-import 'package:hugeicons/hugeicons.dart';
+import 'package:solar_icons/solar_icons.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/ui/ui.dart';
 import '../models/challenge_models.dart';
@@ -71,8 +71,8 @@ class ChallengeStartedModal {
                           ),
                         ),
                         alignment: Alignment.center,
-                        child: HugeIcon(
-                          icon: HugeIcons.strokeRoundedCheckmarkCircle02,
+                        child: Icon(
+                          SolarIconsBold.checkCircle,
                           size: 30,
                           color: accentText,
                         ),
@@ -118,8 +118,8 @@ class ChallengeStartedModal {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              HugeIcon(
-                                icon: HugeIcons.strokeRoundedNotification01,
+                              Icon(
+                                SolarIconsBold.bell,
                                 size: 13.5,
                                 color: accentText,
                               ),

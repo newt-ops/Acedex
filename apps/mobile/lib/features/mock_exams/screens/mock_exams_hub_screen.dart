@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
+import 'package:solar_icons/solar_icons.dart';
 import '../../../core/economy/economy.dart';
 import '../../../core/models/user_profile.dart';
 import '../../../core/theme/app_colors.dart';
@@ -118,8 +119,8 @@ class _MockExamsHubScreenState extends State<MockExamsHubScreen> {
           'Costs ${exam.unlockCostCoins} AC once (Balance: $balance AC). Includes unlimited retakes & PDF prints.',
       confirmLabel: 'Unlock · ${exam.unlockCostCoins} AC',
       cancelLabel: 'Cancel',
-      icon: HugeIcon(
-        icon: HugeIcons.strokeRoundedSquareLock02,
+      icon: Icon(
+        SolarIconsBold.lockKeyhole,
         color: AppColors.primary(context),
         size: 22,
       ),
@@ -594,8 +595,8 @@ class _MockExamsHubScreenState extends State<MockExamsHubScreen> {
                           label: 'Locked',
                           variant: AcedexButtonVariant.surface,
                           size: AcedexButtonSize.sm,
-                          leadingIcon: HugeIcon(
-                            icon: HugeIcons.strokeRoundedSquareLock02,
+                          leadingIcon: Icon(
+                            SolarIconsBold.lockKeyhole,
                             color: subtext,
                             size: 15,
                           ),

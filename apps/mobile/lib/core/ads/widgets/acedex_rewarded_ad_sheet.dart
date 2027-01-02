@@ -42,11 +42,10 @@ class AcedexRewardedAdSheet extends StatefulWidget {
     String? subtitle,
     AcedexAdsRepository? adsRepository,
   }) {
-    return showModalBottomSheet<AcedexClaimRewardResult>(
-      context: context,
+    return AcedexSpringSheet.show<AcedexClaimRewardResult>(
+      context,
       isDismissible: false,
       enableDrag: false,
-      backgroundColor: Colors.transparent,
       builder: (_) => AcedexRewardedAdSheet(
         rewardType: rewardType,
         targetUnitId: targetUnitId,

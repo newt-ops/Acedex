@@ -2,9 +2,11 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:hugeicons/hugeicons.dart';
+import 'package:solar_icons/solar_icons.dart';
 import '../../../main.dart';
 import '../../theme/app_colors.dart';
 import '../animations/bounceable.dart';
+import '../display/acedex_icon.dart';
 
 /// The 3 canonical Acedex Theme Toggle variants:
 /// - [capsule]: Compact 3-way icon capsule (System / Light / Dark) for headers
@@ -103,9 +105,24 @@ class _CapsuleThemeToggle extends StatelessWidget {
         : (isDark ? AppColors.darkSubtext : AppColors.lightSubtext);
 
     const modes = [
-      (ThemeMode.system, HugeIcons.strokeRoundedLaptop, 'System'),
-      (ThemeMode.light, HugeIcons.strokeRoundedSun02, 'Light'),
-      (ThemeMode.dark, HugeIcons.strokeRoundedMoon02, 'Dark'),
+      (
+        ThemeMode.system,
+        HugeIcons.strokeRoundedLaptop,
+        SolarIconsBold.laptop,
+        'System',
+      ),
+      (
+        ThemeMode.light,
+        HugeIcons.strokeRoundedSun02,
+        SolarIconsBold.sun,
+        'Light',
+      ),
+      (
+        ThemeMode.dark,
+        HugeIcons.strokeRoundedMoon02,
+        SolarIconsBold.moon,
+        'Dark',
+      ),
     ];
 
     final idx = modes.indexWhere((m) => m.$1 == currentMode);
@@ -149,8 +166,9 @@ class _CapsuleThemeToggle extends StatelessWidget {
               Row(
                 children: List.generate(modes.length, (i) {
                   final mode = modes[i].$1;
-                  final icon = modes[i].$2;
-                  final tooltip = modes[i].$3;
+                  final outlineIcon = modes[i].$2;
+                  final filledIcon = modes[i].$3;
+                  final tooltip = modes[i].$4;
                   final isSelected = activeIndex == i;
 
                   final double targetAngle = switch (mode) {
@@ -183,8 +201,8 @@ class _CapsuleThemeToggle extends StatelessWidget {
                                 angle: angle,
                                 child: child,
                               ),
-                              child: HugeIcon(
-                                icon: icon,
+                              child: AcedexIcon(
+                                icon: isSelected ? filledIcon : outlineIcon,
                                 size: compact ? 14.5 : 15.5,
                                 color: isSelected
                                     ? activeIconColor
@@ -223,9 +241,27 @@ class _LabeledThemeToggle extends StatelessWidget {
     final inactiveText = isDark ? AppColors.darkSubtext : AppColors.lightSubtext;
 
     const modes = [
-      (ThemeMode.system, HugeIcons.strokeRoundedLaptop, 'Auto', 'System'),
-      (ThemeMode.light, HugeIcons.strokeRoundedSun02, 'Light', 'Light'),
-      (ThemeMode.dark, HugeIcons.strokeRoundedMoon02, 'Dark', 'Dark'),
+      (
+        ThemeMode.system,
+        HugeIcons.strokeRoundedLaptop,
+        SolarIconsBold.laptop,
+        'Auto',
+        'System',
+      ),
+      (
+        ThemeMode.light,
+        HugeIcons.strokeRoundedSun02,
+        SolarIconsBold.sun,
+        'Light',
+        'Light',
+      ),
+      (
+        ThemeMode.dark,
+        HugeIcons.strokeRoundedMoon02,
+        SolarIconsBold.moon,
+        'Dark',
+        'Dark',
+      ),
     ];
 
     final idx = modes.indexWhere((m) => m.$1 == currentMode);
@@ -277,9 +313,10 @@ class _LabeledThemeToggle extends StatelessWidget {
                     Row(
                       children: List.generate(modes.length, (i) {
                         final mode = modes[i].$1;
-                        final icon = modes[i].$2;
-                        final label = modes[i].$3;
-                        final tooltip = modes[i].$4;
+                        final outlineIcon = modes[i].$2;
+                        final filledIcon = modes[i].$3;
+                        final label = modes[i].$4;
+                        final tooltip = modes[i].$5;
                         final isSelected = activeIndex == i;
 
                         return Tooltip(
@@ -303,8 +340,10 @@ class _LabeledThemeToggle extends StatelessWidget {
                                     child: Row(
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
-                                        HugeIcon(
-                                          icon: icon,
+                                        AcedexIcon(
+                                          icon: isSelected
+                                              ? filledIcon
+                                              : outlineIcon,
                                           size: 14,
                                           color: isSelected
                                               ? activeText
@@ -450,11 +489,11 @@ class _OrbitThemeToggle extends StatelessWidget {
                       child: Center(
                         child: AnimatedSwitcher(
                           duration: const Duration(milliseconds: 220),
-                          child: HugeIcon(
+                          child: Icon(
+                            activeThemeDark
+                                ? SolarIconsBold.moon
+                                : SolarIconsBold.sun,
                             key: ValueKey<bool>(activeThemeDark),
-                            icon: activeThemeDark
-                                ? HugeIcons.strokeRoundedMoon02
-                                : HugeIcons.strokeRoundedSun02,
                             size: 15,
                             color: AppColors.onAccentLight,
                           ),

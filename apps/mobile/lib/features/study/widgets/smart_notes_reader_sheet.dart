@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:hugeicons/hugeicons.dart';
+import 'package:solar_icons/solar_icons.dart';
 import '../../../core/math/acedex_math_formula.dart';
 import '../../../core/math/acedex_math_text.dart';
 import '../../../core/math/latex_normalizer.dart';
+import '../../../core/ui/display/acedex_icon.dart';
+import '../../../core/ui/modals/acedex_spring_sheet.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/ui/animations/bounceable.dart';
 import '../../../core/ui/progress/acedex_dots_loader.dart';
@@ -39,10 +42,8 @@ class SmartNotesReaderSheet extends StatefulWidget {
     required VoidCallback onToggleComplete,
     required VoidCallback onDrillTopic,
   }) {
-    return showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+    return AcedexSpringSheet.show(
+      context,
       barrierColor: Colors.black.withValues(alpha: 0.55),
       builder: (ctx) => SmartNotesReaderSheet(
         topic: topic,
@@ -226,9 +227,9 @@ class _SmartNotesReaderSheetState extends State<SmartNotesReaderSheet> {
                         ),
                         const SizedBox(width: 5),
                         _buildHeaderBtn(
-                          child: HugeIcon(
+                          child: AcedexIcon(
                             icon: _isBookmarked
-                                ? HugeIcons.strokeRoundedBookmark02
+                                ? SolarIconsBold.bookmark
                                 : HugeIcons.strokeRoundedBookmark01,
                             color: _isBookmarked ? accent : subtextColor,
                             size: 14,
@@ -407,9 +408,9 @@ class _SmartNotesReaderSheetState extends State<SmartNotesReaderSheet> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        HugeIcon(
+                        AcedexIcon(
                           icon: _isCompleted
-                              ? HugeIcons.strokeRoundedCheckmarkCircle02
+                              ? SolarIconsBold.checkCircle
                               : HugeIcons.strokeRoundedCircle,
                           color: _isCompleted
                               ? (isDark

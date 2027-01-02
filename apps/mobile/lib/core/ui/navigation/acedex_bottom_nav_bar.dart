@@ -1,17 +1,25 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
+import 'package:solar_icons/solar_icons.dart';
 import '../../theme/app_colors.dart';
+import '../display/acedex_icon.dart';
 import '../progress/acedex_dots_loader.dart';
 
 /// Navigation item model for [AcedexBottomNavBar]
 class AcedexNavItem {
   final dynamic icon;
+  final dynamic activeIcon;
   final String label;
   final Widget Function(BuildContext context, Color color, double size)?
   customIconBuilder;
 
-  const AcedexNavItem({required this.label, this.icon, this.customIconBuilder});
+  const AcedexNavItem({
+    required this.label,
+    this.icon,
+    this.activeIcon,
+    this.customIconBuilder,
+  });
 }
 
 /// Acedex Canonical Apple iOS Floating Concave Notch Bottom Navigation Bar
@@ -52,22 +60,30 @@ class AcedexBottomNavBar extends StatefulWidget {
   /// 3: Progress (Performance analytics & mastery)
   /// 4: Profile (Verified Student ID pass & settings)
   static List<AcedexNavItem> get defaultItems => [
-    const AcedexNavItem(label: 'Home', icon: HugeIcons.strokeRoundedHome01),
+    const AcedexNavItem(
+      label: 'Home',
+      icon: HugeIcons.strokeRoundedHome01,
+      activeIcon: SolarIconsBold.home2,
+    ),
     const AcedexNavItem(
       label: 'Study',
       icon: HugeIcons.strokeRoundedBookOpen01,
+      activeIcon: SolarIconsBold.bookBookmark,
     ),
     const AcedexNavItem(
       label: 'AI Study',
       icon: HugeIcons.strokeRoundedAiBrain03,
+      activeIcon: SolarIconsBold.magicStick_3,
     ),
     const AcedexNavItem(
       label: 'Progress',
       icon: HugeIcons.strokeRoundedAnalytics01,
+      activeIcon: SolarIconsBold.chart_2,
     ),
     const AcedexNavItem(
       label: 'Profile',
       icon: HugeIcons.strokeRoundedUserCircle,
+      activeIcon: SolarIconsBold.userCircle,
     ),
   ];
 
@@ -528,6 +544,7 @@ class AcedexBottomNavBarState extends State<AcedexBottomNavBar>
                         item,
                         onAccentColor,
                         22.0,
+                        isActive: true,
                       ),
                     ),
                   ],
@@ -544,20 +561,19 @@ class AcedexBottomNavBarState extends State<AcedexBottomNavBar>
     BuildContext context,
     AcedexNavItem item,
     Color color,
-    double size,
-  ) {
+    double size, {
+    bool isActive = false,
+  }) {
     if (item.customIconBuilder != null) {
       return item.customIconBuilder!(context, color, size);
     }
-    if (item.icon is List<List<dynamic>>) {
-      return HugeIcon(
-        icon: item.icon as List<List<dynamic>>,
+    final iconToRender = isActive ? (item.activeIcon ?? item.icon) : item.icon;
+    if (iconToRender is List<List<dynamic>> || iconToRender is IconData) {
+      return AcedexIcon(
+        icon: iconToRender,
         color: color,
         size: size,
       );
-    }
-    if (item.icon is IconData) {
-      return Icon(item.icon as IconData, color: color, size: size);
     }
     return Icon(Icons.star, color: color, size: size);
   }

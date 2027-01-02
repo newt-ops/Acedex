@@ -8,6 +8,7 @@ import '../../../core/math/latex_normalizer.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/api_endpoints.dart';
 import '../../../core/offline/offline_vault_service.dart';
+import '../../../core/ui/modals/acedex_spring_sheet.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/ui/animations/bounceable.dart';
 import '../../../core/ui/feedback/acedex_skeleton.dart';
@@ -36,10 +37,8 @@ class UnitQuickNotesSheet extends StatefulWidget {
     required VoidCallback onCompleteAndUnlockAssessment,
     String? primaryActionLabel,
   }) {
-    return showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+    return AcedexSpringSheet.show(
+      context,
       builder: (ctx) => UnitQuickNotesSheet(
         unit: unit,
         subject: subject,

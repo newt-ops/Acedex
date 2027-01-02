@@ -56,13 +56,67 @@ class AchievementItem {
     required this.claimed,
   });
 
+  String get categoryLabel {
+    switch (category) {
+      case 'time':
+        return 'Time';
+      case 'streak':
+        return 'Streak';
+      case 'ads':
+        return 'Ads';
+      default:
+        return 'Units';
+    }
+  }
+
+  static String _formatMinutes(int minutes) {
+    final safe = minutes < 0 ? 0 : minutes;
+    if (safe < 60) return '${safe}m';
+    final hrs = safe ~/ 60;
+    final rem = safe % 60;
+    return rem == 0 ? '${hrs}h' : '${hrs}h ${rem}m';
+  }
+
   String get progressLabel {
     if (category == 'time') {
-      final curHrs = current >= 60 ? '${(current / 60).toStringAsFixed(current % 60 == 0 ? 0 : 1)}h' : '${current}m';
-      final tgtHrs = target >= 60 ? '${(target / 60).toStringAsFixed(0)}h' : '${target}m';
-      return '$curHrs / $tgtHrs';
+      return '${_formatMinutes(current)} / ${_formatMinutes(target)}';
+    }
+    if (category == 'streak') {
+      return '$current / $target days';
+    }
+    if (category == 'ads') {
+      return '$current / $target ads';
     }
     return '$current / $target';
+  }
+
+  String get remainingLabel {
+    if (claimed) return 'Reward added to balance';
+    if (unlocked) return 'Ready to claim';
+    final left = (target - current).clamp(0, target);
+    if (category == 'time') {
+      return '${_formatMinutes(left)} remaining';
+    }
+    if (category == 'streak') {
+      return '$left ${left == 1 ? 'day' : 'days'} remaining';
+    }
+    if (category == 'ads') {
+      return '$left ${left == 1 ? 'ad' : 'ads'} remaining';
+    }
+    return '$left ${left == 1 ? 'unit' : 'units'} remaining';
+  }
+
+  String get description {
+    switch (category) {
+      case 'time':
+        return 'Spend ${_formatMinutes(target)} actively studying in Acedex.';
+      case 'streak':
+        return 'Keep an active daily streak for $target consecutive days.';
+      case 'ads':
+        return 'Watch $target optional rewarded ads to unlock bonus rewards.';
+      default:
+        return 'Complete $target syllabus ${target == 1 ? 'unit' : 'units'} across your subjects.';
+    }
   }
 
   factory AchievementItem.fromJson(Map<String, dynamic> json) {

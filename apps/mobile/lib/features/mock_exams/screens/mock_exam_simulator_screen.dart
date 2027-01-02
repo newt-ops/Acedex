@@ -172,10 +172,8 @@ class _MockExamSimulatorScreenState extends State<MockExamSimulatorScreen> {
   }
 
   void _openNavigatorSheet() {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+    AcedexSpringSheet.show<void>(
+      context,
       builder: (sheetCtx) {
         final theme = Theme.of(sheetCtx);
         final isDark = theme.brightness == Brightness.dark;

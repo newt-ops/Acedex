@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hugeicons/hugeicons.dart';
+import 'package:solar_icons/solar_icons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:acedex/core/models/student_avatar.dart';
 import 'package:acedex/core/models/user_profile.dart';
@@ -47,6 +48,12 @@ void main() {
     );
   }
 
+  Finder findFilledIcon(IconData iconData) {
+    return find.byWidgetPredicate(
+      (w) => w is Icon && w.icon == iconData,
+    );
+  }
+
   group('AcedexHeaderBar Widget Tests', () {
     testWidgets('renders 64px flat header with avatar medallion, camera badge, greeting stack, coin pill, and theme toggle without notification bell', (tester) async {
       await tester.pumpWidget(
@@ -69,10 +76,10 @@ void main() {
         findsOneWidget,
       );
 
-      // Verify single-initial fallback and camera edit badge in medallion
+      // Verify single-initial fallback and filled camera edit badge in medallion
       expect(find.byType(AcedexAvatarMedallion), findsOneWidget);
       expect(find.text('A'), findsOneWidget);
-      expect(findHugeIcon(HugeIcons.strokeRoundedCamera01), findsOneWidget);
+      expect(findFilledIcon(SolarIconsBold.camera), findsOneWidget);
 
       // Verify Coin Pill and Theme Toggle Button are rendered cleanly
       expect(find.byType(AcedexCoinPill), findsOneWidget);
@@ -94,13 +101,13 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final coinIcon = tester.widget<HugeIcon>(
-        findHugeIcon(HugeIcons.strokeRoundedCoins01),
+      final coinIcon = tester.widget<Icon>(
+        findFilledIcon(SolarIconsBold.starCircle),
       );
       expect(coinIcon.color, AppColors.accentTextDark);
 
-      final themeIcon = tester.widget<HugeIcon>(
-        findHugeIcon(HugeIcons.strokeRoundedMoon02),
+      final themeIcon = tester.widget<Icon>(
+        findFilledIcon(SolarIconsBold.moon),
       );
       expect(themeIcon.color, AppColors.accentTextDark);
     });

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:hugeicons/hugeicons.dart';
+import 'package:solar_icons/solar_icons.dart';
 import '../../models/student_avatar.dart';
 import '../../theme/app_colors.dart';
 import '../animations/bounceable.dart';
@@ -117,8 +117,8 @@ class AcedexAvatarMedallion extends StatelessWidget {
                     ),
                   ),
                   alignment: Alignment.center,
-                  child: HugeIcon(
-                    icon: HugeIcons.strokeRoundedCamera01,
+                  child: Icon(
+                    SolarIconsBold.camera,
                     color: Colors.white,
                     size: badgeSize * 0.56,
                   ),
@@ -185,8 +185,8 @@ class AcedexCoinPill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          HugeIcon(
-            icon: HugeIcons.strokeRoundedCoins01,
+          Icon(
+            SolarIconsBold.starCircle,
             color: iconColor,
             size: iconSize,
           ),
@@ -251,9 +251,9 @@ class AcedexThemeCircleButton extends StatelessWidget {
     final iconColor = isDark ? AppColors.accentTextDark : AppColors.accentLight;
 
     final (icon, tooltip) = switch (currentMode) {
-      ThemeMode.light => (HugeIcons.strokeRoundedSun02, 'Light Mode'),
-      ThemeMode.dark => (HugeIcons.strokeRoundedMoon02, 'Dark Mode'),
-      ThemeMode.system => (HugeIcons.strokeRoundedLaptop, 'System Mode'),
+      ThemeMode.light => (SolarIconsBold.sun, 'Light Mode'),
+      ThemeMode.dark => (SolarIconsBold.moon, 'Dark Mode'),
+      ThemeMode.system => (SolarIconsBold.laptop, 'System Mode'),
     };
 
     return Tooltip(
@@ -289,9 +289,9 @@ class AcedexThemeCircleButton extends StatelessWidget {
                   ),
                 );
               },
-              child: HugeIcon(
+              child: Icon(
+                icon,
                 key: ValueKey(currentMode),
-                icon: icon,
                 color: iconColor,
                 size: iconSize,
               ),

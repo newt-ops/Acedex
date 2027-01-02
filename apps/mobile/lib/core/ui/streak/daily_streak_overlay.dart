@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:hugeicons/hugeicons.dart';
+import 'package:solar_icons/solar_icons.dart';
 import '../../theme/app_colors.dart';
 import '../buttons/acedex_button.dart';
 import 'streak_burst_overlay.dart';
@@ -521,8 +521,8 @@ class _DailyStreakOverlayState extends State<DailyStreakOverlay>
                                           child: Row(
                                             mainAxisSize: MainAxisSize.min,
                                             children: [
-                                              HugeIcon(
-                                                icon: HugeIcons.strokeRoundedCoins01,
+                                              Icon(
+                                                SolarIconsBold.starCircle,
                                                 size: 15,
                                                 color: accent,
                                               ),

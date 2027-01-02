@@ -452,14 +452,17 @@ void main() {
 
       // Account modal opens from the active phone chip and omits redundant labels
       await tester.tap(find.text('+251 91 234 5678'));
+      await tester.pump();
       await tester.pump(const Duration(milliseconds: 350));
       expect(find.text('Active Account'), findsOneWidget);
       expect(find.text('ACEDEX CANDIDATE ACCOUNT'), findsNothing);
       expect(find.text('Currently selected candidate number'), findsNothing);
 
-      // Dismiss bottom sheet
+      // Dismiss bottom sheet (allow 280ms cushioned fall + route pop to complete)
       await tester.tapAt(const Offset(20, 20));
-      await tester.pump(const Duration(milliseconds: 350));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 320));
+      await tester.pump(const Duration(milliseconds: 100));
 
       // Enter wrong 6-digit PIN
       for (final digit in ['1', '2', '3', '4', '5', '6']) {

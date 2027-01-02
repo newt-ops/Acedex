@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../../core/ui/modals/acedex_spring_sheet.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/ui/animations/bounceable.dart';
 
@@ -25,10 +26,8 @@ class GradeTrackSheet extends StatefulWidget {
     int? registeredGrade,
     required ValueChanged<int> onSelectGrade,
   }) {
-    return showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+    return AcedexSpringSheet.show(
+      context,
       builder: (ctx) => GradeTrackSheet(
         selectedGrade: selectedGrade,
         stream: stream,

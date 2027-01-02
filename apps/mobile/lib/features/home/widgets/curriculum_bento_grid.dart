@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:hugeicons/hugeicons.dart';
+import 'package:solar_icons/solar_icons.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/ui/display/acedex_metric_card.dart';
 
@@ -101,7 +101,7 @@ class CurriculumBentoGrid extends StatelessWidget {
               // Card 1: Units Mastered
               Expanded(
                 child: AcedexMetricCard(
-                  icon: HugeIcons.strokeRoundedBookOpen01,
+                  icon: SolarIconsBold.bookBookmark,
                   label: 'Units Mastered',
                   value: '$unitsMastered / $totalUnits',
                   accentColor: emeraldAccent,
@@ -113,7 +113,7 @@ class CurriculumBentoGrid extends StatelessWidget {
               // Card 2: EUEE Accuracy
               Expanded(
                 child: AcedexMetricCard(
-                  icon: HugeIcons.strokeRoundedTarget01,
+                  icon: SolarIconsBold.target,
                   label: 'EUEE Accuracy',
                   value: '${accuracyPercentage.toStringAsFixed(1)}%',
                   accentColor: infoAccent,
@@ -136,7 +136,7 @@ class CurriculumBentoGrid extends StatelessWidget {
               // Card 3: Daily Focus
               Expanded(
                 child: AcedexMetricCard(
-                  icon: HugeIcons.strokeRoundedClock01,
+                  icon: SolarIconsBold.clockCircle,
                   label: 'Daily Focus',
                   value: '$focusMinutes / ${focusGoalMinutes}m',
                   accentColor: focusAccent,
@@ -150,8 +150,8 @@ class CurriculumBentoGrid extends StatelessWidget {
               Expanded(
                 child: AcedexMetricCard(
                   icon: standingIsAllTime
-                      ? HugeIcons.strokeRoundedAward01
-                      : HugeIcons.strokeRoundedCalendar03,
+                      ? SolarIconsBold.cupStar
+                      : SolarIconsBold.calendar,
                   label: 'Stream Standing',
                   value: standingIsAllTime ? 'Top 3%' : 'Top 5%',
                   accentColor: standingAccent,

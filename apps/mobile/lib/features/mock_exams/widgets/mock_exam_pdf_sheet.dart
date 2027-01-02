@@ -20,9 +20,8 @@ class MockExamPdfSheet extends StatelessWidget {
     BuildContext context, {
     required String examTitle,
   }) {
-    return showModalBottomSheet<MockExamPdfMode>(
-      context: context,
-      backgroundColor: Colors.transparent,
+    return AcedexSpringSheet.show<MockExamPdfMode>(
+      context,
       barrierColor: Colors.black.withValues(alpha: 0.5),
       builder: (sheetCtx) => MockExamPdfSheet(
         examTitle: examTitle,

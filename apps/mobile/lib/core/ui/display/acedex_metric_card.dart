@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:hugeicons/hugeicons.dart';
 import '../../theme/app_colors.dart';
 import '../animations/bounceable.dart';
+import 'acedex_icon.dart';
 
 /// Reusable zero-glow analytics KPI card with a tinted icon badge,
 /// optional top-right mini sparkline or trailing slot, bold tabular metric
 /// above its label, and a flush animated bottom progress/accent bar.
 class AcedexMetricCard extends StatelessWidget {
-  final List<List<dynamic>> icon;
+  final dynamic icon;
   final String label;
   final String value;
   final Color accentColor;
@@ -82,7 +82,7 @@ class AcedexMetricCard extends StatelessWidget {
                         borderRadius: BorderRadius.circular(10),
                       ),
                       alignment: Alignment.center,
-                      child: HugeIcon(
+                      child: AcedexIcon(
                         icon: icon,
                         color: accentColor,
                         size: 16,

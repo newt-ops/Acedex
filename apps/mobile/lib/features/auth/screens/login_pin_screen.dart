@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:hugeicons/hugeicons.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/storage/auth_storage.dart';
+import '../../../core/ui/modals/acedex_spring_sheet.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/ui/animations/bounceable.dart';
 import '../../../core/ui/layout/acedex_app_background.dart';
@@ -311,10 +312,8 @@ class _LoginPinScreenState extends State<LoginPinScreen> {
     HapticFeedback.selectionClick();
     final formattedPhone = _formatDisplayPhone(widget.phone);
 
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
+    AcedexSpringSheet.show<void>(
+      context,
       builder: (sheetCtx) {
         final theme = Theme.of(sheetCtx);
         final isDark = theme.brightness == Brightness.dark;

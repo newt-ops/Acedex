@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
+import 'package:solar_icons/solar_icons.dart';
 import '../../../core/config/feature_flags.dart';
 import '../../../core/economy/economy.dart';
 import '../../../core/models/student_avatar.dart';
@@ -421,8 +422,8 @@ class _ProfileScreenState extends State<ProfileScreen>
                                           border: Border.all(color: lineColor),
                                         ),
                                         alignment: Alignment.center,
-                                        child: HugeIcon(
-                                          icon: HugeIcons.strokeRoundedCamera01,
+                                        child: Icon(
+                                          SolarIconsBold.camera,
                                           color: theme.colorScheme.onSurface,
                                           size: 11,
                                         ),
@@ -722,7 +723,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                   if (FeatureFlags.isBetaBuild)
                     _ProfileActionRow(
                       key: const Key('test_streak_animation_button'),
-                      icon: HugeIcons.strokeRoundedFire,
+                      icon: SolarIconsBold.fire,
                       label: 'Test Streak Animation',
                       onTap: () {
                         DailyStreakOverlay.show(

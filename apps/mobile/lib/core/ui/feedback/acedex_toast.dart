@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:hugeicons/hugeicons.dart';
+import 'package:solar_icons/solar_icons.dart';
 import '../../theme/app_colors.dart';
 
 enum AcedexToastType {
@@ -176,22 +176,22 @@ class _AcedexToastWidgetState extends State<_AcedexToastWidget>
     final isDark = theme.brightness == Brightness.dark;
     final topPadding = MediaQuery.paddingOf(context).top;
 
-    final (Color iconColor, List<List<dynamic>> iconData) = switch (widget.type) {
+    final (Color iconColor, IconData iconData) = switch (widget.type) {
       AcedexToastType.success => (
           isDark ? AppColors.darkSuccess : AppColors.success,
-          HugeIcons.strokeRoundedCheckmarkCircle02,
+          SolarIconsBold.checkCircle,
         ),
       AcedexToastType.warning => (
           isDark ? const Color(0xFFFBBF24) : const Color(0xFFD97706),
-          HugeIcons.strokeRoundedAlert02,
+          SolarIconsBold.dangerTriangle,
         ),
       AcedexToastType.error => (
           isDark ? const Color(0xFFF87171) : const Color(0xFFDC2626),
-          HugeIcons.strokeRoundedCancelCircle,
+          SolarIconsBold.closeCircle,
         ),
       AcedexToastType.info => (
           isDark ? AppColors.accentTextDark : AppColors.accentLight,
-          HugeIcons.strokeRoundedInformationCircle,
+          SolarIconsBold.infoCircle,
         ),
     };
 
@@ -255,8 +255,8 @@ class _AcedexToastWidgetState extends State<_AcedexToastWidget>
                             borderRadius: BorderRadius.circular(11),
                           ),
                           alignment: Alignment.center,
-                          child: HugeIcon(
-                            icon: iconData,
+                          child: Icon(
+                            iconData,
                             color: iconColor,
                             size: 19,
                           ),

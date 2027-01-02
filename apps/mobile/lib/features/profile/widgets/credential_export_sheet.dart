@@ -20,10 +20,8 @@ class CredentialExportSheet extends StatefulWidget {
     required ProfileCandidateRecord record,
     required ValueChanged<String> onShowToast,
   }) {
-    return showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+    return AcedexSpringSheet.show(
+      context,
       barrierColor: Colors.black.withValues(alpha: 0.55),
       builder: (ctx) => CredentialExportSheet(
         record: record,

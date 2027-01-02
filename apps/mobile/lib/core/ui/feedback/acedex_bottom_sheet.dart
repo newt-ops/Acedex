@@ -1,6 +1,7 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../../theme/app_colors.dart';
+import '../modals/acedex_spring_sheet.dart';
 
 /// Apple iOS-Style Frosted Glass Bottom Modal Sheet
 ///
@@ -16,12 +17,10 @@ Future<T?> showAcedexBottomSheet<T>(
   final theme = Theme.of(context);
   final isDark = theme.brightness == Brightness.dark;
 
-  return showModalBottomSheet<T>(
-    context: context,
+  return AcedexSpringSheet.show<T>(
+    context,
     isDismissible: isDismissible,
     enableDrag: enableDrag,
-    isScrollControlled: true,
-    backgroundColor: Colors.transparent,
     barrierColor: Colors.black.withValues(alpha: 0.4),
     builder: (context) {
       return BackdropFilter(

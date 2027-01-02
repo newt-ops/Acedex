@@ -121,10 +121,8 @@ class AboutCreditsSheet extends StatelessWidget {
   const AboutCreditsSheet({super.key});
 
   static Future<void> show(BuildContext context) {
-    return showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+    return AcedexSpringSheet.show(
+      context,
       barrierColor: Colors.black.withValues(alpha: 0.55),
       builder: (_) => const AboutCreditsSheet(),
     );

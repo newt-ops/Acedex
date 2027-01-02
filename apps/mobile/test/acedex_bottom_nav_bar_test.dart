@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hugeicons/hugeicons.dart';
+import 'package:solar_icons/solar_icons.dart';
 import 'package:acedex/core/ui/ui.dart';
 
 void main() {
@@ -37,6 +38,21 @@ void main() {
 
       // Verify no floating text readout above the bar
       expect(find.text('AI Study'), findsNothing);
+
+      // Verify hybrid icons: active AI Study slot renders filled Solar icon,
+      // inactive slots keep HugeIcons stroke-rounded outlines.
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is Icon && w.icon == SolarIconsBold.magicStick_3,
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is HugeIcon && w.icon == HugeIcons.strokeRoundedHome01,
+        ),
+        findsOneWidget,
+      );
 
       // Tap 'Home' slot (Slot 0)
       final homeSlotFinder = find.byKey(const Key('nav-slot-0'));

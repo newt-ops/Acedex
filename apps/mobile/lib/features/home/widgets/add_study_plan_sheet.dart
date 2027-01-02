@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:hugeicons/hugeicons.dart';
+import '../../../core/ui/modals/acedex_spring_sheet.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/ui/animations/bounceable.dart';
 import '../../../core/ui/inputs/acedex_wheel_picker.dart';
@@ -65,10 +66,8 @@ class AddStudyPlanSheet extends StatefulWidget {
     BuildContext context, {
     required ValueChanged<StudyTaskItem> onSave,
   }) {
-    return showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+    return AcedexSpringSheet.show(
+      context,
       barrierColor: Colors.black.withValues(alpha: 0.54),
       builder: (_) => AddStudyPlanSheet(onSave: onSave),
     );

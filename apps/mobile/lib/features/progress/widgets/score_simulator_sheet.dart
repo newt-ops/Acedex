@@ -33,10 +33,8 @@ class ScoreSimulatorSheet extends StatefulWidget {
       Map<String, int> aimedScores,
     ) onApplyTarget,
   }) {
-    return showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+    return AcedexSpringSheet.show(
+      context,
       barrierColor: Colors.black.withValues(alpha: 0.55),
       builder: (ctx) => ScoreSimulatorSheet(
         subjects: subjects,

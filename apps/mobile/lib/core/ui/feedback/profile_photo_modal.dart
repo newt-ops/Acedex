@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
+import 'package:solar_icons/solar_icons.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../models/student_avatar.dart';
 import '../../models/user_profile.dart';
@@ -350,8 +351,8 @@ class _ProfilePhotoModalState extends State<ProfilePhotoModal> {
                               ],
                             ),
                             alignment: Alignment.center,
-                            child: const HugeIcon(
-                              icon: HugeIcons.strokeRoundedCamera01,
+                            child: const Icon(
+                              SolarIconsBold.camera,
                               color: Colors.white,
                               size: 14,
                             ),
@@ -565,8 +566,8 @@ class _ProfilePhotoModalState extends State<ProfilePhotoModal> {
                           ? const Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                HugeIcon(
-                                  icon: HugeIcons.strokeRoundedCheckmarkBadge01,
+                                Icon(
+                                  SolarIconsBold.verifiedCheck,
                                   color: Colors.white,
                                   size: 16,
                                 ),

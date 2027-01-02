@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:hugeicons/hugeicons.dart';
+import 'package:solar_icons/solar_icons.dart';
 import '../../models/student_avatar.dart';
 import '../../models/user_profile.dart';
 import '../../economy/economy.dart';
 import '../../storage/auth_storage.dart';
 import '../../theme/app_colors.dart';
+import '../display/acedex_icon.dart';
 import '../feedback/acedex_toast.dart';
 import '../../../features/profile/widgets/candidate_avatar_picker_sheet.dart';
 import '../../../main.dart';
@@ -131,9 +133,24 @@ class _AcedexHeaderBarState extends State<AcedexHeaderBar> {
             dark ? AppColors.darkText : AppColors.lightText;
 
         final modes = [
-          (ThemeMode.system, HugeIcons.strokeRoundedLaptop, 'System'),
-          (ThemeMode.light, HugeIcons.strokeRoundedSun02, 'Light'),
-          (ThemeMode.dark, HugeIcons.strokeRoundedMoon02, 'Dark'),
+          (
+            ThemeMode.system,
+            HugeIcons.strokeRoundedLaptop,
+            SolarIconsBold.laptop,
+            'System',
+          ),
+          (
+            ThemeMode.light,
+            HugeIcons.strokeRoundedSun02,
+            SolarIconsBold.sun,
+            'Light',
+          ),
+          (
+            ThemeMode.dark,
+            HugeIcons.strokeRoundedMoon02,
+            SolarIconsBold.moon,
+            'Dark',
+          ),
         ];
 
         return SafeArea(
@@ -167,8 +184,9 @@ class _AcedexHeaderBarState extends State<AcedexHeaderBar> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: modes.map((item) {
                           final mode = item.$1;
-                          final icon = item.$2;
-                          final label = item.$3;
+                          final outlineIcon = item.$2;
+                          final filledIcon = item.$3;
+                          final label = item.$4;
                           final isSelected = currentMode == mode;
 
                           return Semantics(
@@ -208,8 +226,10 @@ class _AcedexHeaderBarState extends State<AcedexHeaderBar> {
                                         borderRadius: BorderRadius.circular(8),
                                       ),
                                       alignment: Alignment.center,
-                                      child: HugeIcon(
-                                        icon: icon,
+                                      child: AcedexIcon(
+                                        icon: isSelected
+                                            ? filledIcon
+                                            : outlineIcon,
                                         color: isSelected
                                             ? primaryColor
                                             : unselectedIconColor.withValues(

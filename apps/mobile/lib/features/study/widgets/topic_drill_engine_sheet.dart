@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:hugeicons/hugeicons.dart';
+import 'package:solar_icons/solar_icons.dart';
 import '../../../core/economy/economy.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/api_endpoints.dart';
@@ -404,9 +405,8 @@ class _TopicDrillEngineSheetState extends State<TopicDrillEngineSheet>
     final total = widget.questions.length;
     final answered = _submittedQuestions.length;
 
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: Colors.transparent,
+    AcedexSpringSheet.show<void>(
+      context,
       builder: (sheetCtx) {
         final theme = Theme.of(sheetCtx);
         final isDark = theme.brightness == Brightness.dark;
@@ -932,8 +932,10 @@ class _TopicDrillEngineSheetState extends State<TopicDrillEngineSheet>
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    HugeIcon(
-                      icon: HugeIcons.strokeRoundedBulb,
+                    AcedexIcon(
+                      icon: (_showHint || hintStep > 0)
+                          ? SolarIconsBold.lightbulb
+                          : HugeIcons.strokeRoundedBulb,
                       color: (_showHint || hintStep > 0) ? accentText : textColor,
                       size: 13,
                     ),
@@ -984,8 +986,10 @@ class _TopicDrillEngineSheetState extends State<TopicDrillEngineSheet>
                       ),
                     ),
                     alignment: Alignment.center,
-                    child: HugeIcon(
-                      icon: HugeIcons.strokeRoundedBookmark02,
+                    child: AcedexIcon(
+                      icon: isBookmarked
+                          ? SolarIconsBold.bookmark
+                          : HugeIcons.strokeRoundedBookmark02,
                       color: isBookmarked ? accentText : subtextColor,
                       size: 14,
                     ),
@@ -1446,8 +1450,8 @@ class _TopicDrillEngineSheetState extends State<TopicDrillEngineSheet>
                           borderRadius: BorderRadius.circular(22),
                         ),
                         alignment: Alignment.center,
-                        child: HugeIcon(
-                          icon: HugeIcons.strokeRoundedAward01,
+                        child: Icon(
+                          SolarIconsBold.cupStar,
                           color: successColor,
                           size: 32,
                         ),

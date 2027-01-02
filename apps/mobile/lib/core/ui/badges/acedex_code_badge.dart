@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:hugeicons/hugeicons.dart';
 import '../../theme/app_colors.dart';
+import '../display/acedex_icon.dart';
 
 /// Compact rounded code badge used uniformly across syllabus units (`U1`) and AI topic modules (`M1`).
 class AcedexCodeBadge extends StatelessWidget {
@@ -60,7 +60,7 @@ class AcedexCodeBadge extends StatelessWidget {
 
 /// Consistent rounded icon tile used inside grouped settings & profile rows.
 class AcedexIconTile extends StatelessWidget {
-  final List<List<dynamic>> icon;
+  final dynamic icon;
   final Color? iconColor;
   final Color? backgroundColor;
   final double size;
@@ -88,7 +88,7 @@ class AcedexIconTile extends StatelessWidget {
         borderRadius: BorderRadius.circular(borderRadius),
       ),
       alignment: Alignment.center,
-      child: HugeIcon(
+      child: AcedexIcon(
         icon: icon,
         color: iconColor ?? theme.colorScheme.onSurface,
         size: iconSize,

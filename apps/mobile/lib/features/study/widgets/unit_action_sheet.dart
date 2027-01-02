@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
 import '../../../core/economy/economy.dart';
+import '../../../core/ui/modals/acedex_spring_sheet.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/ui/animations/bounceable.dart';
 import '../../../core/ui/badges/acedex_code_badge.dart';
@@ -55,10 +56,8 @@ class UnitActionSheet extends StatefulWidget {
     FutureOr<void> Function(StudyUnit)? onUnlockUnitAssessment,
     FutureOr<void> Function(StudyUnit)? onTakeUnitAssessment,
   }) {
-    return showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+    return AcedexSpringSheet.show<void>(
+      context,
       builder: (_) => UnitActionSheet(
         unit: unit,
         subject: subject,

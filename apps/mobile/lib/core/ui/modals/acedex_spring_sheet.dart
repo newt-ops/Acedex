@@ -15,9 +15,10 @@ class AcedexSpringSheet {
   static Future<T?> show<T>(
     BuildContext context, {
     required WidgetBuilder builder,
-    double maxHeightFactor = 0.90,
+    double maxHeightFactor = 0.92,
     Color? barrierColor,
     bool isDismissible = true,
+    bool enableDrag = true,
   }) {
     return Navigator.of(context, rootNavigator: true).push<T>(
       _AcedexSpringSheetRoute<T>(
@@ -25,6 +26,7 @@ class AcedexSpringSheet {
         maxHeightFactor: maxHeightFactor,
         barrierColor: barrierColor ?? Colors.black.withValues(alpha: 0.56),
         isDismissible: isDismissible,
+        enableDrag: enableDrag,
       ),
     );
   }
@@ -35,12 +37,14 @@ class _AcedexSpringSheetRoute<T> extends PageRoute<T> {
   final double maxHeightFactor;
   final Color _barrierColor;
   final bool isDismissible;
+  final bool enableDrag;
 
   _AcedexSpringSheetRoute({
     required this.builder,
     required this.maxHeightFactor,
     required Color barrierColor,
     required this.isDismissible,
+    required this.enableDrag,
   }) : _barrierColor = barrierColor;
 
   @override
@@ -62,7 +66,7 @@ class _AcedexSpringSheetRoute<T> extends PageRoute<T> {
   Duration get transitionDuration => const Duration(milliseconds: 360);
 
   @override
-  Duration get reverseTransitionDuration => const Duration(milliseconds: 280);
+  Duration get reverseTransitionDuration => Duration.zero;
 
   @override
   Widget buildPage(
@@ -74,6 +78,7 @@ class _AcedexSpringSheetRoute<T> extends PageRoute<T> {
       maxHeightFactor: maxHeightFactor,
       barrierColor: _barrierColor,
       isDismissible: isDismissible,
+      enableDrag: enableDrag,
       child: builder(context),
     );
   }
@@ -84,12 +89,14 @@ class _AcedexSpringSheetHost extends StatefulWidget {
   final double maxHeightFactor;
   final Color barrierColor;
   final bool isDismissible;
+  final bool enableDrag;
 
   const _AcedexSpringSheetHost({
     required this.child,
     required this.maxHeightFactor,
     required this.barrierColor,
     required this.isDismissible,
+    required this.enableDrag,
   });
 
   @override
@@ -130,13 +137,10 @@ class _AcedexSpringSheetHostState extends State<_AcedexSpringSheetHost>
       value: 0.0,
     );
 
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      _scrimController.forward();
-      _sheetController.animateWith(
-        SpringSimulation(_openSpring, 1.0, 0.0, 0.0),
-      );
-    });
+    _scrimController.forward();
+    _sheetController.animateWith(
+      SpringSimulation(_openSpring, 1.0, 0.0, 0.0),
+    );
   }
 
   @override
@@ -280,28 +284,33 @@ class _AcedexSpringSheetHostState extends State<_AcedexSpringSheetHost>
                     ),
                   );
                 },
-                child: NotificationListener<_DismissSheetNotification>(
-                  onNotification: (_) {
-                    _dismiss();
-                    return true;
-                  },
-                  child: GestureDetector(
-                    onVerticalDragUpdate: _onDragUpdate,
-                    onVerticalDragEnd: _onDragEnd,
-                    child: LayoutBuilder(
-                      builder: (context, constraints) {
-                        return _MeasureHeightBox(
-                          onHeight: (h) {
-                            if (h > 0 && (h - _sheetHeight).abs() > 1) {
-                              _sheetHeight = h;
-                            }
-                          },
-                          child: ConstrainedBox(
-                            constraints: BoxConstraints(maxHeight: maxHeight),
-                            child: widget.child,
-                          ),
-                        );
-                      },
+                child: Semantics(
+                  explicitChildNodes: true,
+                  child: NotificationListener<_DismissSheetNotification>(
+                    onNotification: (_) {
+                      _dismiss();
+                      return true;
+                    },
+                    child: GestureDetector(
+                      excludeFromSemantics: true,
+                      onVerticalDragUpdate:
+                          widget.enableDrag ? _onDragUpdate : null,
+                      onVerticalDragEnd: widget.enableDrag ? _onDragEnd : null,
+                      child: LayoutBuilder(
+                        builder: (context, constraints) {
+                          return _MeasureHeightBox(
+                            onHeight: (h) {
+                              if (h > 0 && (h - _sheetHeight).abs() > 1) {
+                                _sheetHeight = h;
+                              }
+                            },
+                            child: ConstrainedBox(
+                              constraints: BoxConstraints(maxHeight: maxHeight),
+                              child: widget.child,
+                            ),
+                          );
+                        },
+                      ),
                     ),
                   ),
                 ),
